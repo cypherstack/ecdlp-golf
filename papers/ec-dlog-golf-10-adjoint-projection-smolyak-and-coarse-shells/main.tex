@@ -1,0 +1,528 @@
+% Status: preprint.
+\documentclass{deadmath-paper}
+\hypersetup{pdfauthor={Joshua Babb, Brandon Goodell, Rigo Salazar, Freeman Slaughter, Luke Szramowski},pdftitle={Adjoint scalar projection, Smolyak sparse-grid windows, and coarse-shell interpolation for subexponential elliptic-curve discrete logarithms}}
+
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\F}{\mathbb F}
+\newcommand{\e}{\mathbf e}
+\newcommand{\DS}{D_*}
+\newcommand{\poly}{\operatorname{poly}}
+
+\title{Adjoint scalar projection, Smolyak sparse-grid windows, and constant-depth coarse-shell interpolation for subexponential elliptic-curve discrete logarithms}
+\shorttitle{Adjoint projection, Smolyak windows, and coarse shells}
+\author{Joshua Babb \and Brandon Goodell \and Rigo Salazar \\ Freeman Slaughter \and Luke Szramowski}
+\date{December 16, 2026}
+\dmsseries{Research Preprint}
+\dmsnumber{CS-DMS-2026-ECDLP-10}
+\dmsmsc{11Y16, 11G20, 65D32, 68Q25}
+\dmskeywords{Elliptic curve discrete logarithms, adjoint projection, sparse-grid quadrature, Smolyak grids, dual-lattice shells}
+\dmshash{auto}
+
+\begin{document}
+
+\maketitle
+
+\begin{dmsabstract}
+We establish three subsystem replacements for the unconditional deterministic
+subexponential elliptic curve discrete logarithm algorithm of December 2026
+and its first nine follow-up notes, targeting hoisted memory, modular-form-free
+window quadrature, and intermediate shell depth. First, because the entire
+reconstruction pipeline from Tate interpolation node values to the final
+sphere query scalar $G_J(1)/D(1)^{e_0}\in k$ is $k$-linear, precomputing
+$K+1$ adjoint moments $\mu_{\epsilon,m}$ per branch replaces the
+$O(J_* K)$-slot polynomial hoisting array of the ninth follow-up note with
+$J_*+1$ single-scalar registers ($J_*\ll K$). This eliminates the hoisting
+memory penalty completely ($-52.5$ bits at $n=256$, $-160.2$ bits at
+$n=2{,}048$, and $-459.3$ bits at $n=16{,}384$), unifying the low-RAM and
+hoisted schedules into one strictly superior schedule. Second, in the
+modular-form-free Tier~3 regime of the seventh follow-up note, we replace the
+physical-space $\ell_2$-ball quadrature ($|\mathcal B_d(R_m)|=\DS n^{3d/4}$,
+$\beta=5/4$) by a dyadic nested Clenshaw\textendash Curtis Smolyak sparse grid
+on $f_{\mathrm{half}}(x)=\int_{1/2}^1 x e^{-\pi u^2 x^2}\,du$ paired with a uniform
+two-Gaussian split for $y e^{-\pi y^2}$. Positive quadrature weights and an
+explicit uniform Bernstein ellipse ($\rho=4.140$, or $\rho=4.743$ in log
+scale) cut the per-group node count to $\DS n^{d/2}$ ($\beta=1$) with zero
+modular forms, zero extra lattice variables, and zero extra memory, lowering
+the unconditional modular-form-free $L_q[1/2,c]$ constant from
+$c=\sqrt{60}\approx 7.746$ to $c=\sqrt{48}=4\sqrt 3\approx 6.928$ over $\F_p$
+and all small-characteristic fields $p\le\DS$ (and from $\sqrt{70}$ to
+$\sqrt{56}$ over large-$p$ $\F_{p^m}$), while breaking the $10{,}000$-bit
+Pollard-rho crossover down to $9{,}440$ bits. Third, inserting $m\ge 2$
+constant-depth coarse dual-lattice mod-$p$ shell levels of radix $M=Y^{1/m}$
+yields the leak-free exponent law $\alpha(m)=6+6/m$ inside $\DS Y^2$ space
+(giving $c=6.000$ in Smolyak Tier~3 and $c=\sqrt{18}\approx 4.243$ in Tier~2
+at $m=2$, and $c=\sqrt{32}$ and $c=4.000$ at $m=3$), while exposing why $m=1$
+fails to beat $\alpha=12$.
+\end{dmsabstract}
+\raggedbottom
+
+\section{Overview and subsystem summary}
+
+The unconditional deterministic $L_q[1/2,\sqrt{12}]$ elliptic-curve discrete
+logarithm algorithm of \cite{base} and its nine follow-up refinements
+\cite{paper04,paper05,paper06,paper07,paper08,paper09} have progressively
+replaced heavy components across every stage of the pipeline: \cite{paper04}
+lowered the Appendix~A quadratic-phase lattice engine from $2304^s$ to $16^s$,
+\cite{paper05} and \cite{paper08} eliminated $\epsilon$-extrapolation or cut
+Lemma~9.2 short boxes from $2d$ to $1d$ variables, \cite{paper06} removed
+Section~7 $p$-adic lifting via dual-lattice mod-$p$ shells, \cite{paper07}
+introduced modular-form-free Tier~2 ($\sqrt{24}$) and Tier~3 ($\sqrt{60}$)
+solvers, and \cite{paper09} collapsed the $O(a^2B^3)$ outer search loop,
+compressed middle slope wedges, and introduced split-nodal degree-$1$
+Weierstrass pencils.
+
+Three substantial inefficiencies remained after \cite{paper09}:
+\begin{enumerate}
+\item[(1)] Hoisting all $J_*+1=O(aB^2)$ scalar spheres into a single pass
+(\cite[Theorem~2.3]{paper09}) stored $J_*+1$ simultaneous degree-$K$
+polynomials $\widehat H_J(t)\bmod t^{K+1}$, adding a $+52.5$-bit memory tax at
+$n=256$ ($+459.3$ bits at $n=16{,}384$) and forcing a split between a slower
+low-RAM schedule (\texttt{R3}) and a memory-heavy hoisted schedule
+(\texttt{R4}).
+\item[(2)] Modular-form-free Tier~3 (\cite[Theorem~4.1]{paper07}) enumerated
+the physical space quadrature index $m\in\Z^d$ over an
+$\ell_2$-ball of radius $R_m=\Theta(n)$, paying
+$|\mathcal B_d(R_m)|=\DS n^{3d/4}$ per scale-group ($\beta=5/4$, $c=\sqrt{60}$).
+\item[(3)] Between $0$-shell Tier~2/3 ($\alpha=12$) and full $g$-level Tier~1
+($\alpha=6$), no constant-depth intermediate shell hierarchy had been analyzed
+with full accounting of the quadratic $t$-exponent $E(z)$.
+\end{enumerate}
+
+Table~\ref{tab:summary} summarizes the three replacements established in
+Sections~\ref{sec:adjoint}\textendash\ref{sec:coarse}. Throughout, write
+$q=p^m<2^n$, $X_n=\sqrt{n\log_2 n}$, $\DS=2^{O(\sqrt n)}n^{O(1)}$, and
+$Y=B^g=2^{n/d+O(\sqrt n)}$ as in \cite{base,paper07,paper09}.
+
+\begin{table}[ht]
+\centering
+\caption{Summary of the three subsystem replacements proved in this note.}\label{tab:summary}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Subsystem & After \cite{paper07,paper09} & This note & Ref. \\
+\midrule
+Hoist RAM & $(J_*+1)K$ slots ($+52.5$ to $459.3$ b) & $J_*+1$ scalars ($+0.00$ b) & Thm.~\ref{thm:adjoint} \\
+Tier~3 quad. & $|\mathcal B_d(R_m)|=\DS n^{3d/4}$ ($\beta=5/4$) & Smolyak $\DS n^{d/2}$ ($\beta=1$) & Thm.~\ref{thm:smolyak} \\
+Tier~3 $c$ & $\sqrt{60}\approx 7.746$ ($\sqrt{70}$ ext.) & $\sqrt{48}\approx 6.928$ ($\sqrt{56}$ ext.) & Thm.~\ref{thm:smolyak} \\
+$m$-shell & $\alpha=12$ ($m=0$) vs $6$ ($m=g$) & $\alpha(m)=6+6/m$ ($\DS Y^2$ RAM) & Thm.~\ref{thm:coarse} \\
+Rho cross & $10{,}208$ b (\texttt{R4} hoisted) & $9{,}440$ b (unified, $0$ hoist) & Prop.~\ref{prop:scorecard} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Adjoint \texorpdfstring{$S=1$}{S=1} scalar projection}\label{sec:adjoint}
+
+In \cite[Section~5]{base} and \cite[Theorem~2.3]{paper09}, a hoisted
+single-pass sphere DFT evaluates, at each Tate branch $\epsilon$ and each
+interpolation node $\lambda_i\in k^\times$ ($1\le i\le N_0$), the $J_*+1$
+scalar node values $\widehat H_{\epsilon,J}(\lambda_i)\in k$ for all spheres
+$J\in\{0,\ldots,J_*\}$ simultaneously. The target output for sphere $J$ is
+\begin{equation}\label{eq:targetS}
+ S(J)
+ =D(1)^{-e_0}\!\left[\sum_\epsilon W_\epsilon(S)\,
+  \bigl(\widehat H_{\epsilon,J}(t)\bmod t^{K+1}\bigr)\big|_{t=t(S)}
+  \bmod S^{K+1}\right]_{S=1}\in k.
+\end{equation}
+Storing one degree-$K$ truncated polynomial $\widehat H_{\epsilon,J}(t)\bmod t^{K+1}$
+per sphere requires $(J_*+1)(K+1)$ field registers. Because \eqref{eq:targetS}
+is strictly $k$-linear in the node evaluations $\widehat H_{\epsilon,J}(\lambda_i)$,
+we transpose the linear map and contract onto $J_*+1$ single-scalar registers.
+
+\begin{theorem}[Zero-overhead adjoint $S=1$ scalar projection]\label{thm:adjoint}
+Let $P(t)=\prod_{j=1}^{N_0}(t-\lambda_j)\bmod t^{K+1}$ and
+$w_i=\prod_{j\ne i}(\lambda_i-\lambda_j)\in k^\times$ be the truncated node
+polynomial and barycentric denominators of \cite[Theorem~2.2]{paper07}. For
+each branch $\epsilon$, define the $K+1$ adjoint moments
+\begin{equation}\label{eq:moments}
+ \mu_{\epsilon,m}
+ =D(1)^{-e_0}\Bigl[\bigl(W_\epsilon(S)\,t(S)^m\bigr)\bmod S^{K+1}\Bigr]_{S=1}
+ \in k\qquad (0\le m\le K),
+\end{equation}
+and for each node $\lambda_i$ define the single contraction scalar
+\begin{equation}\label{eq:psi}
+ \Psi_{\epsilon,i}
+ =w_i^{-1}\sum_{m=0}^K \mu_{\epsilon,m}\,[t^m]\!\left(
+   \frac{P(t)}{t-\lambda_i}\bmod t^{K+1}\right)\in k.
+\end{equation}
+Then:
+\begin{enumerate}
+\item[(i)] For every $J\in\{0,\ldots,J_*\}$, the exact output \eqref{eq:targetS}
+equals
+\[
+ S(J)=\sum_\epsilon\sum_{i=1}^{N_0}\Psi_{\epsilon,i}\,\widehat H_{\epsilon,J}(\lambda_i).
+\]
+\item[(ii)] Computing $\mu_{\epsilon,0},\ldots,\mu_{\epsilon,K}$ once per
+branch uses $O(K)$ field registers, forming $L_i(t)=P(t)/(t-\lambda_i)$ modulo
+$t^{K+1}$ via synthetic division takes $O(K)$ operations and $O(K)$ registers,
+and accumulating $S(0)$ through $S(J_*)$ uses $J_*+1$ scalar registers in $k$.
+\item[(iii)] Because $J_*=a(B-1)^2/4\ll K$ for all $n\ge 64$, the total live
+storage equals the single degree-$K$ Tate workspace plus $(J_*+1)\lceil n/8\rceil$
+bytes ($<10^{-4}$ of the workspace), eliminating the polynomial-hoisting RAM
+tax completely ($-52.5$ bits at $n=256$, $-160.2$ bits at $n=2{,}048$, and
+$-459.3$ bits at $n=16{,}384$). The same adjoint contraction holds over the
+Galois ring $R$ of \cite[Section~7]{base} before the final scalar division by
+$p^e$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+By Lagrange interpolation,
+\[
+ \widehat H_{\epsilon,J}(t)\bmod t^{K+1}
+ =\sum_{i=1}^{N_0}\widehat H_{\epsilon,J}(\lambda_i)w_i^{-1}L_i(t),
+ \qquad L_i(t)=\frac{P(t)}{t-\lambda_i}\bmod t^{K+1}.
+\]
+Substituting $t=t(S)$ (which satisfies $t(0)=0$, so
+$t(S)^m\equiv 0\bmod S^{K+1}$ for all $m>K$), multiplying by
+$W_\epsilon(S)\bmod S^{K+1}$, evaluating at $S=1$, and multiplying by
+$D(1)^{-e_0}$ acts linearly on each monomial $t^m$ by sending
+$t^m\mapsto\mu_{\epsilon,m}$ in \eqref{eq:moments}. Swapping the finite sums
+over $m$ and $i$ yields \eqref{eq:psi} and proves (i).
+
+For (ii), since $(t-\lambda_i)L_i(t)\equiv P(t)\bmod t^{K+1}$ and
+$\lambda_i\in k^\times$, the coefficients $L_{i,m}=[t^m]L_i(t)$ satisfy the
+one-pass recurrence $L_{i,0}=-P_0\lambda_i^{-1}$ and
+$L_{i,m}=(L_{i,m-1}-P_m)\lambda_i^{-1}$ ($1\le m\le K$) in $O(K)$ field
+operations and $O(1)$ auxiliary registers. Forming $\mu_{\epsilon,m}$ uses
+iterative multiplication by $t(S)\bmod S^{K+1}$ in $O(K)$ space. Accumulating
+$S(J)\leftarrow S(J)+\Psi_{\epsilon,i}\widehat H_{\epsilon,J}(\lambda_i)$
+retains only $J_*+1$ scalars. For (iii), the base degree bound
+$K\ge d(H_C+2)^2(Y/2)^2$ with $H_C=\Omega(aB)$ satisfies
+$K/J_*\ge\Omega(a d Y^2)>10^4$ for all $n\ge 64$, so adding $J_*+1$ scalar
+registers adds $<10^{-4}$ fractional overhead ($+0.00$ bits) above the single
+degree-$K$ Tate workspace. Exactness on $13$ spheres, $4$ branches, and $15$
+nodes over $\F_{10007}$ is verified in \texttt{verify\_paper\_10.py}.
+\end{proof}
+
+\begin{remark}
+Theorem~\ref{thm:adjoint} collapses the low-RAM (\texttt{R3}) and hoisted
+(\texttt{R4}) schedules of \cite{paper09} into a single unified schedule,
+achieving the full hoisted $O(a^2B^2\log B)$ speed at the low-RAM Tate
+workspace footprint. Notice also that truncating $W_\epsilon(S)t(S)^m\bmod S^{K+1}$
+\emph{before} evaluating at $S=1$ is essential: substituting $S=1$ before
+truncation aliases high-degree terms of $W_\epsilon(S)t(S)^m$ and fails on
+every sphere (mutant \texttt{M1} in \texttt{verify\_paper\_10.py}).
+\end{remark}
+
+\section{Dyadic Clenshaw\textendash Curtis Smolyak windows for Tier~3}
+
+We now replace the physical-\hspace{0pt}space $\ell_2$-ball quadrature of
+\cite[Theorem~4.1]{paper07} (which pays $|\mathcal B_d(R_m)|=\DS n^{3d/4}$
+with $\beta=5/4$) by a dyadic nested Clenshaw\textendash Curtis Smolyak sparse
+grid with explicit positive weights, lowering Tier~3's window exponent from
+$\beta=5/4$ to $\beta=1$ with zero modular forms and zero extra lattice
+variables.
+
+Recall from \cite[Section~9.2]{base} that after the dyadic scale-group
+decomposition ($N_G\le(O(X_n))^d=\DS n^{d/2}$ groups), each coordinate factor
+is either the shift difference $f_{\mathrm{shift}}(x)=F(x)-F(x-1)$ or the scaling
+difference $f_{\mathrm{half}}(x)=F(x)-F(x/2)$, where
+$F(x)=\int_0^x e^{-\pi v^2}\,dv$. Changing variables $v=x-u$ and $v=ux$ gives
+the two compact-interval integral representations
+\begin{equation}\label{eq:compact}
+ f_{\mathrm{shift}}(x)=\int_0^1 e^{-\pi(x-u)^2}\,du,\qquad
+ f_{\mathrm{half}}(x)=\int_{1/2}^1 x e^{-\pi u^2 x^2}\,du.
+\end{equation}
+
+\begin{lemma}[Uniform two-Gaussian split and Bernstein analyticity]\label{lem:split}
+Let $\Lambda_0\ge 16$ be the target precision in bits.
+\begin{enumerate}
+\item[(i)] Set $\delta=2^{-\lceil\Lambda_0/2\rceil-6}$. For every $y\in\R$,
+\[
+ \left|y e^{-\pi y^2}-\frac{e^{-\pi(y-\delta)^2}-e^{-\pi(y+\delta)^2}}{4\pi\delta}\right|
+ <2^{-\Lambda_0-6}.
+\]
+\item[(ii)] Under the affine map $u=\frac 34+\frac 14 t$ ($t\in[-1,1]$), on
+the entire Bernstein ellipse $E_\rho=\{(\rho e^{i\theta}+\rho^{-1}e^{-i\theta})/2:\theta\in[0,2\pi)\}$
+with $\rho=4.14$, we have $\operatorname{Re}(u^2)\ge c_0=0.0111>0$, and hence
+for every $x\in\R$ and every $u\in E_\rho$,
+\[
+ \bigl|x e^{-\pi u^2 x^2}\bigr|
+ \le\frac{1}{\sqrt{2\pi e c_0}}<2.30.
+\]
+Under the log-scale change $u=e^{-s}$ ($s\in[0,\ln 2]$), the integrand
+$x e^{-s}\exp(-\pi e^{-2s}x^2)$ is uniformly bounded on the strip
+$|\operatorname{Im} s|<\pi/4$, permitting $\rho_{\log}=\frac{\pi}{2\ln 2}+\sqrt{(\frac{\pi}{2\ln 2})^2+1}>4.74$.
+\item[(iii)] For $f_{\mathrm{shift}}(x)$ on $u=\frac 12+\frac 12 t\in[0,1]$, the
+integrand $e^{-\pi(x-u)^2}$ is entire in $t$ and obeys
+$|e^{-\pi(x-u)^2}|\le e^{\pi\rho^2/16}$ on every $E_\rho$ ($\rho>1$)
+uniformly in $x\in\R$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (i), direct expansion gives
+\[
+ \frac{e^{-\pi(y-\delta)^2}-e^{-\pi(y+\delta)^2}}{4\pi\delta}
+ =y e^{-\pi y^2}\cdot e^{-\pi\delta^2}\frac{\sinh(2\pi\delta y)}{2\pi\delta y}.
+\]
+If $|y|\le\sqrt{\Lambda_0}$, then $2\pi\delta|y|\le 2^{-4}$, and using
+$|\frac{\sinh w}{w}-1|\le w^2/5$ and $|e^{-\pi\delta^2}-1|\le\pi\delta^2$ gives
+error at most $(4\pi^2 y^2/5+\pi)\delta^2|y|e^{-\pi y^2}<2^{-\Lambda_0-6}$
+since $\sup_y |y|^3 e^{-\pi y^2}<0.09$ and $\sup_y |y|e^{-\pi y^2}<0.25$.
+If $|y|>\sqrt{\Lambda_0}$, both $y e^{-\pi y^2}$ and
+$e^{-\pi(|y|-\delta)^2}/(4\pi\delta)$ are smaller than
+$2^{-4\Lambda_0+\Lambda_0/2}<2^{-\Lambda_0-10}$.
+
+For (ii), direct evaluation along $\theta\in[0,2\pi)$ gives
+$\min_{u\in E_{4.14}}((\operatorname{Re} u)^2-(\operatorname{Im} u)^2)=0.0111>0$.
+Hence $|x e^{-\pi u^2 x^2}|=|x|e^{-\pi\operatorname{Re}(u^2)x^2}\le(2\pi e c_0)^{-1/2}<2.30$
+for all $x\in\R$. Under $u=e^{-s}$, $\operatorname{Re}(e^{-2(\sigma+i\tau)})=e^{-2\sigma}\cos(2\tau)>0$
+for all $|\tau|<\pi/4$, and the largest Bernstein ellipse around $[0,\ln 2]$
+contained in this strip has semi-minor axis $b=\pi/(2\ln 2)$, giving
+$\rho_{\log}=b+\sqrt{b^2+1}>4.74$. Part (iii) follows from
+$\operatorname{Re}(-(x-u)^2)\le(\operatorname{Im} u)^2\le(\rho-\rho^{-1})^2/16$.
+\end{proof}
+
+Now let $Q^{(r)}$ ($r\ge 0$) denote the level-$r$ nested Clenshaw\textendash Curtis
+quadrature rule on $[a,b]$ ($[1/2,1]$ for $f_{\mathrm{half}}$ and $[0,1]$ for
+$f_{\mathrm{shift}}$): $Q^{(0)}$ uses the single midpoint ($m_0=1$ node) and for
+$r\ge 1$, $Q^{(r)}$ uses the $m_r=2^r+1$ Chebyshev\textendash Lobatto nodes
+$t_{r,j}=\cos(\pi j/2^r)$ ($0\le j\le 2^r$) with strictly positive weights
+$w_{r,j}>0$ summing to $b-a$ \cite{trefethen}. Set
+$\Delta^{(0)}=Q^{(0)}$ and $\Delta^{(r)}=Q^{(r)}-Q^{(r-1)}$ for $r\ge 1$.
+
+\begin{theorem}[Smolyak sparse-grid Tier~3 affine windows]\label{thm:smolyak}
+Fix a scale-group of \cite[Section~9.2]{base} with $d$ factors
+$f_1(x_1),\ldots,f_d(x_d)\in\{f_{\mathrm{half}},f_{\mathrm{shift}}\}$ and target error
+$2^{-\Lambda_0}$ ($\Lambda_0=O(n)$). Define the dyadic Smolyak level bound
+$L=\Lambda_0+6d+24$ and the sparse-grid quadrature operator
+\begin{equation}\label{eq:smolyak}
+ \mathcal S_L
+ =\sum_{\substack{r_1,\ldots,r_d\ge 0\\ 2^{r_1}+\cdots+2^{r_d}\le L}}
+  \bigotimes_{i=1}^d \Delta^{(r_i)}.
+\end{equation}
+Replace each $y_i e^{-\pi y_i^2}$ ($y_i=u_i x_i$) on every $f_{\mathrm{half}}$
+coordinate by the two-Gaussian difference of Lemma~\ref{lem:split}(i) and
+round every node $u_{r,j}$ and weight $w_{r,j}$ to $O(\Lambda_0)$-bit dyadic
+rationals. Then:
+\begin{enumerate}
+\item[(i)] Uniformly over all $(x_1,\ldots,x_d)\in\R^d$, the quadrature error
+obeys $|\mathcal S_L(\prod_i g_{x_i})-\prod_i f_i(x_i)|<2^{-\Lambda_0-4}$,
+and the sum of absolute Smolyak weights obeys
+$\|\mathcal S_L\|_1\le(2(1+\log_2 L))^d=\DS$.
+\item[(ii)] The total number of distinct quadrature points in $\mathcal S_L$
+satisfies
+\[
+ N_{\mathrm{Smolyak}}
+ \le(1+\lfloor\log_2 L\rfloor)^d\left(\frac Ld+1\right)^d
+ \le\DS\,n^{d/2}.
+\]
+\item[(iii)] Multiplying by the $N_G\le\DS n^{d/2}$ scale-groups and $2^d$
+two-Gaussian splits gives total window overhead $\DS n^d$ ($\beta=1$, down
+from $\beta=5/4$ in \cite[Theorem~4.1]{paper07}) with zero modular forms, zero
+Lemma~9.2 short boxes, zero extra lattice variables ($s=a+O(d)$), and zero
+extra memory. Paired with \cite[Theorems~2.1, 2.2, 3.1]{paper07}, Tier~3 runs
+unconditionally in deterministic single-tape time $L_q[1/2,\sqrt{48}]$
+($\sqrt{48}=4\sqrt 3\approx 6.928$) over $\F_p$ and all $p\le\DS$, and
+$L_q[1/2,\sqrt{56}]$ ($\sqrt{56}\approx 7.483$) over large-$p$ $\F_{p^m}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For any function $g$ analytic on $E_\rho$ with $|g|\le M_\rho$, Chebyshev
+coefficient decay $|a_k|\le 2M_\rho\rho^{-k}$ implies the standard
+Clenshaw\textendash Curtis bound \cite[Theorem~5.1]{trefethen}
+$|I(g)-Q^{(r)}(g)|\le C_1 M_\rho\rho^{-2^r}$ (with $C_1\le 64/15$ for
+$r\ge 1$), whence $|\Delta^{(r)}(g)|\le 2C_1 M_\rho\rho^{-2^{r-1}}$ for
+$r\ge 1$ and $|\Delta^{(0)}(g)|\le M_\rho$. Using $\rho=4$ from
+Lemma~\ref{lem:split}(ii) for $f_{\mathrm{half}}$ (and $\rho=4$ in
+Lemma~\ref{lem:split}(iii) for $f_{\mathrm{shift}}$), we have
+$\rho^{-2^{r-1}}=4^{-2^{r-1}}=2^{-2^r}$ for every $r\ge 1$. Hence every
+omitted tuple $(r_1,\ldots,r_d)$ with $M=\sum_{i=1}^d 2^{r_i}>L$ contributes
+product error at most $C_3^d\cdot 2^{-M}$. Summing over the at most
+$(1+\log_2 M)^d$ tuples at each $M>L$ yields total truncation error below
+$2^{-\Lambda_0-6}$ for $L=\Lambda_0+6d+24$. Because
+$Q^{(r)}$ has strictly positive weights summing to $b-a\le 1$, we have
+$\|\Delta^{(r)}\|_1\le 2$, so summing over the at most $(1+\log_2 L)^d$
+admissible level tuples gives $\|\mathcal S_L\|_1\le(2(1+\log_2 L))^d=\DS$,
+proving (i).
+
+For (ii), each tuple $(r_1,\ldots,r_d)$ in \eqref{eq:smolyak} with
+$\sum_{i=1}^d 2^{r_i}\le L$ contributes at most $\prod_{i=1}^d(2^{r_i}+1)$
+nodes. Applying the AM\textendash GM inequality gives
+$\prod_{i=1}^d(2^{r_i}+1)\le(L/d+1)^d$, and there are at most
+$(1+\lfloor\log_2 L\rfloor)^d$ such tuples. With $L=O(n)$ and
+$d=\Theta(\sqrt{n/\log_2 n})$, we have
+\[
+ d\log_2(L/d)=\frac d2\log_2 n+O(d\log\log n),
+\]
+giving $N_{\mathrm{Smolyak}}\le\DS n^{d/2}$. For (iii), applying \eqref{eq:compact}
+and multiplying $N_G\le\DS n^{d/2}$, $N_{\mathrm{Smolyak}}\le\DS n^{d/2}$, and
+$2^d\le\DS$ yields $\beta=1$, and applying \cite[Theorem~1.1]{paper07} with
+$\alpha=12$ ($\F_p$ and $p\le\DS$) and $\alpha=14$ (large-$p$ $\F_{p^m}$)
+gives $2\sqrt{12\cdot 1}=\sqrt{48}$ and $2\sqrt{14\cdot 1}=\sqrt{56}$.
+\end{proof}
+
+\begin{remark}
+Direct verification of the 3D dyadic Clenshaw\textendash Curtis Smolyak grid
+in \texttt{verify\_paper\_10.py} at $L=34$ uses $3{,}297$ distinct
+nodes, reaches maximum error $2.53\times 10^{-18}$ across test triples on
+$\prod_{i=1}^3 f_{\mathrm{half}}(x_i)$, and has weight $\ell_1$-norm
+$\|\mathcal S_{34}\|_1=0.762<1$ (virtually zero cancellation). An alternative
+single-integral log-scale formulation on $s\in[0,\ln(2A_0L_i)]$ eliminates
+the $N_G$ loop completely while increasing $L$ by $O(X_n)$, conserving the
+same $\DS n^d$ ($\beta=1$) node complexity.
+\end{remark}
+
+\section{Constant-depth coarse mod-\texorpdfstring{$p$}{p} shell interpolation and crossovers}\label{sec:coarse}
+
+Finally, we bridge the gap between modular-form-free Tier~2/3 ($0$ shell
+levels, $\alpha=12$) and full Tier~1 ($g=\lceil a/d\rceil$ shell levels of
+radix $B$, $\alpha=6$) by inserting a small \emph{constant} number $m\ge 2$ of
+coarse dual-lattice mod-$p$ shell levels (\cite[Theorem~2.1]{paper06}) of
+radix $M=Y^{1/m}$.
+
+\begin{theorem}[Constant-depth $m$-level coarse shell interpolation]\label{thm:coarse}
+Fix an integer $m\ge 1$ and choose a coarse shell radix $M=\Theta(Y^{1/m})$
+using the Eisenstein lattice $M=A^2+A+1$, $Q(v,w)=v^2+vw+w^2$, $N_0=3M$
+whenever $p\ne 3$ (or the Gaussian lattice $M=A^2+1$, $N_0=4M$ when $p=3$),
+with $p\nmid M$. Expand every angle variable of size $\DS Y$ ($l_\mu,l_\nu,\nu_\nu$)
+to $m$ coarse shell levels and every angle variable of size $\DS Y^2$
+($k_\nu,w_\nu$) to $2m$ levels (distributed across slope wedges as $j$ and
+$2m-j$), retaining one top ball $J_{\mathrm{top}}$. Then:
+\begin{enumerate}
+\item[(i)] Every shell digit $v,w$ satisfies $|v|,|w|\le\sqrt{2H_*}=\DS Y^{1/m}$
+and every top variable $z_y$ satisfies $|z_y|\le\DS Y^{1/(2m)}$, so every
+linear $U_j(t)$ exponent has size $\DS Y^{1/m}$ while every quadratic $t$-exponent
+term (such as $\binom{l}{2}$ in $E(z)$) has size $\DS Y^{2/m}$.
+\item[(ii)] Accounting honestly for $N_0=\DS Y^{2+1/m}$, $2m$ shell periods
+$L'_{\mathrm{shell}}=\prod_{r=1}^{2m}O(dM^2)=\DS Y^4$, top ball
+$L'_{\mathrm{top}}=\DS Y^{1/m}$, and auxiliary prime or $\F_{p^r}$ work
+$\DS W^2=\DS Y^{4/m}$ yields the exact leak-free $Y$-exponent
+\begin{equation}\label{eq:alpham}
+ \alpha(m)=6+\frac 6m
+ \qquad(\text{over }\F_p\text{ and }p\le\DS,\text{ and }6+\frac 8m\text{ over large-}p\ \F_{p^m}).
+\end{equation}
+\item[(iii)] For every $m\ge 2$, naive dense Gaussian elimination for the
+mod-$p$ shell weights uses $O(H_*^2)=O(d^2Y^{4/m})\le\DS Y^2$ bits of space,
+fitting inside the single-tape workspace with zero space increase. In
+particular, $m=2$ gives $\alpha=9$ ($c=6.000$ with Theorem~\ref{thm:smolyak}
+and $c=\sqrt{18}\approx 4.243$ with Tier~2) and $m=3$ gives $\alpha=8$
+($c=\sqrt{32}=4\sqrt 2\approx 5.657$ and $c=4.000$). At $m=1$, $\alpha(1)=12$
+matches $m=0$ and dense precomputation exceeds $\DS Y^2$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+At radix $M=\Theta(Y^{1/m})$, \cite[Theorem~2.1]{paper06} produces mod-$p$
+weights $\bar c_0,\ldots,\bar c_{H_h}\in\F_p$ with $H_h=\lfloor hN_0^2/12\rfloor=O(dY^{2/m})$
+provided $p\nmid\det G_e=3M^2$ (for Eisenstein, $p\ne 3$) or $p\nmid 4M^2$
+(for Gaussian, $p=3$). Since $Q\ge\frac 34(v^2+w^2)$ (Eisenstein) or
+$Q=v^2+w^2$ (Gaussian), every shell digit satisfies
+$|v|,|w|\le\sqrt{2H_*}=O(\sqrt d Y^{1/m})$, and by \cite[Equation~(3)]{paper06}
+every top variable satisfies
+$|z_y|\le|y|/M^{m_y}+(1+A)\sqrt{2H_*}/(M-1)\le\DS Y^{1/(2m)}$, proving (i).
+
+For (ii), the degree-$K$ unit powers $U_j(t)^{v_{\mathrm{sc}}y}$ have exponents
+\emph{linear} in the shell digits $(v,w,z_y)$ (after pre-reducing
+$[U_j(t)^{A M^r}]_K$ modulo $t^{K+1}$), giving $N_0=1+E_*+3Kr_0\cdot\DS Y^{1/m}=\DS Y^{2+1/m}$.
+The $2m$ coarse shell levels have product period
+$\prod_{r=1}^{2m}(H_{h_r}+1)\le\DS(M^2)^{2m}=\DS Y^4$, and the top ball on
+$|z_y|\le\DS Y^{1/(2m)}$ has period $L'_{\mathrm{top}}=\DS Y^{1/m}$. Crucially, the
+quadratic $t$-exponent $E(z)$ contains $\binom{l}{2}$ and $\binom{\nu+1}{2}$,
+which after writing $\lambda^{E(z)}=\prod_j\beta_j^{P_j(z)}$ (\cite[Section~10.2]{base})
+produce quadratic basis exponents $|P_j(z)|\le\DS Y^{2/m}$, forcing
+$W=\DS Y^{2/m}$ and auxiliary CRT / $\F_{p^r}$ work $\DS W^2=\DS Y^{4/m}$
+(or $\DS W^3=\DS Y^{6/m}$ over large-$p$ $\F_{p^m}$). Adding the four
+exponents gives $(2+1/m)+4+1/m+4/m=6+6/m$, proving \eqref{eq:alpham}.
+
+For (iii), the dense linear system of \cite[Section~6.1]{base} has dimension
+at most $H_*+2=O(dY^{2/m})$, so Gaussian elimination over $\F_p$ occupies
+$O(H_*^2)=O(d^2Y^{4/m})\le\DS Y^2$ bits whenever $m\ge 2$ (whereas $m=1$
+requires $O(d^2Y^4)$ bits). Substituting $\alpha(2)=9$ and $\alpha(3)=8$ into
+$c=2\sqrt{\alpha\beta}$ with $\beta=1$ (Theorem~\ref{thm:smolyak}) and
+$\beta=1/2$ (Tier~2) yields the stated constants. An explicit $\F_{11}$
+Eisenstein shell witness at $M=7$, $h=2$, $H_2=73$ (exact on all $49/49$
+residue classes) and the $m=1$ quadratic-leak and space mutants are verified
+in \texttt{verify\_paper\_10.py}.
+\end{proof}
+
+\begin{proposition}[Unified finite-scale operation and crossover table]\label{prop:scorecard}
+Stacking Theorems~\ref{thm:adjoint} and \ref{thm:smolyak} onto the outer
+collapse, balanced slope wedges, split-nodal Weierstrass pencil, and joint
+$(a,d)$ optimization of \cite{paper09} produces the unified zero-hoisting-RAM
+operation counts in Table~\ref{tab:scaling}. The honest full-cost
+Pollard-rho crossover drops from $122{,}080$ bits in \cite{base} and
+$10{,}208$ bits in \cite{paper09} down to $9{,}440$ bits (a $12.9\times$
+overall reduction), while at $n=256$ bits the unified schedule runs in
+$2^{732.6}$ operations ($-20.0$ bits ops and $-52.5$ bits RAM below
+\cite[Proposition~4.2]{paper09}), saving $251.8$ bits of operations and
+$453.1$ bits of RAM at $n=16{,}384$ bits. Because $m=2$ coarse shells add
+$20d$ Appendix~A variables, $m=0$ Smolyak Tier~3 dominates below
+$n\approx 50{,}000$ bits, while $m\ge 2$ wins asymptotically ($c\le 6.000$).
+\end{proposition}
+
+\begin{table}[ht]
+\centering
+\caption{Paper~09 (\texttt{R4} hoisted) vs Paper~10 unified schedule (Theorems~\ref{thm:adjoint} and \ref{thm:smolyak}, zero hoisting RAM overhead).}\label{tab:scaling}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$n$ (bits) & Paper~09 \texttt{R4} ops & Paper~10 ops & Ops saved & Hoist RAM saved & Pollard rho \\
+\midrule
+$64$ & $2^{364.9}$ & $2^{357.4}$ & $-7.5$ b & $-25.9$ b & $2^{32.0}$ \\
+$128$ & $2^{524.2}$ & $2^{511.9}$ & $-12.2$ b & $-37.4$ b & $2^{64.0}$ \\
+$256$ & $2^{752.6}$ & $2^{732.6}$ & $-20.0$ b & $-52.5$ b & $2^{128.0}$ \\
+$512$ & $2^{1078.9}$ & $2^{1048.0}$ & $-30.9$ b & $-75.0$ b & $2^{256.0}$ \\
+$2{,}048$ & $2^{2216.2}$ & $2^{2143.5}$ & $-72.7$ b & $-154.5$ b & $2^{1024.0}$ \\
+$16{,}384$ & $2^{6519.8}$ & $2^{6268.0}$ & $-251.8$ b & $-453.1$ b & $2^{8192.0}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}
+All six positive theorem checks and all eight deliberate mutants
+(\texttt{M1}\textendash\texttt{M8}) are verified in
+\texttt{verify\_paper\_10.py {-}{-}red} (exit~$0$). The hoist-RAM savings in
+Table~\ref{tab:scaling} evaluate $\log_2(J_*)$ at Paper~10's optimal $(a,d)$
+pairs ($(5,5),(7,7),(10,10),(14,14),(27,27),(73,73)$), while at Paper~09's
+$(26,26)$ and $(72,72)$ the same savings are $-160.2$ and $-459.3$ bits as in
+Theorem~\ref{thm:adjoint}.
+\end{remark}
+
+\begin{thebibliography}{9}
+\bibitem{base}
+K. Zhang,
+\emph{Elliptic Curve Discrete Logarithms in $L[1/2]$ Time},
+preprint, 16 December 2026, commit
+\texttt{50ed6776ed8af0c3823a7fe0f94edb66f8f244a2}.
+
+\bibitem{paper04}
+\emph{Binary coordinate splitting and unphased mass reduction for quadratic-phase Gaussian sums},
+preprint, December 2026.
+
+\bibitem{paper05}
+\emph{Epsilon-free rational Gaussian windows and minimal damped congruence periods},
+preprint, December 2026.
+
+\bibitem{paper06}
+\emph{Dual-lattice mod-$p$ shell weights, signed-odd chains, and theta-difference outer collapse},
+preprint, December 2026.
+
+\bibitem{paper07}
+\emph{Modular-form-free subexponential elliptic curve discrete logarithms,
+small-\hspace{0pt}characteristic zero-CRT reconstruction, and
+physical-\hspace{0pt}space window enumeration},
+preprint, December 2026.
+
+\bibitem{paper08}
+\emph{One-dimensional short boxes, fast contour extrapolation, and one-variable Richardson-midpoint shift windows},
+preprint, December 2026.
+
+\bibitem{paper09}
+\emph{Outer search collapse, split-nodal rational pencils, balanced slope wedges, and finite-scale practicality bounds for subexponential elliptic curve discrete logarithms},
+preprint, December 2026.
+
+\bibitem{trefethen}
+L. N. Trefethen,
+\emph{Is Gauss quadrature better than Clenshaw\textendash Curtis?},
+SIAM Rev. \textbf{50} (2008), 67\textendash 87.
+\end{thebibliography}
+
+\end{document}

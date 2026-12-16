@@ -1,0 +1,681 @@
+% Status: preprint.
+\documentclass{deadmath-paper}
+\hypersetup{pdfauthor={Joshua Babb, Brandon Goodell, Rigo Salazar, Freeman Slaughter, Luke Szramowski},pdftitle={Modular-form-free subexponential elliptic-curve discrete logarithms, small-characteristic zero-CRT reconstruction, and physical-space window enumeration}}
+
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\F}{\mathbb F}
+\newcommand{\e}{\mathbf e}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\DS}{D_*}
+\newcommand{\poly}{\operatorname{poly}}
+\newcommand{\Vol}{\operatorname{Vol}}
+
+\title{Modular-form-free subexponential elliptic-curve discrete logarithms, small-characteristic zero-CRT reconstruction, and physical-space window enumeration}
+\shorttitle{Modular-form-free subexponential ECDLP}
+\author{Joshua Babb \and Brandon Goodell \and Rigo Salazar \\ Freeman Slaughter \and Luke Szramowski}
+\date{December 16, 2026}
+\dmsseries{Research Preprint}
+\dmsnumber{CS-DMS-2026-ECDLP-07}
+\dmsmsc{11Y16, 11G20, 11H06, 68Q25}
+\dmskeywords{Elliptic-curve discrete logarithms, modular-form-free subexponential algorithms, small-characteristic interpolation, physical-space Gaussian windows, lattice Gaussian sums}
+\dmshash{auto}
+
+\begin{document}
+
+\maketitle
+
+\begin{dmsabstract}
+We construct and analyze two modular-form-free simplifications of the December
+2026 unconditional $L_q[1/2,\sqrt{12}]$ elliptic-curve discrete logarithm
+algorithm, stacking directly on the unphased binary-splitting lattice engine,
+epsilon-free rational Gaussian convolution, minimal damped congruence periods,
+and signed-odd chains of the preceding six follow-up notes. First, replacing
+the entire Weil-representation shell machinery of Section~6 and the $p$-adic
+lifting of Section~7 by a single weighted AM\textendash GM ellipsoid
+$J_{\mathrm{ball}}\le\DS Y^4$ closes an unweighted-ball quadratic-product leak
+($|\nu k|\sim Y^4$) while enforcing total exponent weight $W\le\DS Y^2$ on a
+single damped congruence period $L'_{\mathrm{ball}}=\DS Y^4$. Auditing the scalar
+$t$-interpolation degree reveals an unavoidable node floor
+$N_0=1+E_*+3Kr_0J_0=\DS Y^4$ whenever base-$B$ digit shells are removed, and
+we prove that streaming modulo-$t^{K+1}$ Lagrange reconstruction achieves this
+floor in $\DS Y^2$ bits of space and $\DS Y^8$ single-tape outer transitions,
+while unsplit angles are strictly optimal among all modular-form-free
+fractional digit splits. Second, for every curve over $\F_{p^m}$ with
+$p\le\DS$ (covering all binary and small-characteristic curves), evaluating
+directly over a single deterministic extension field $\F_{p^r}$ deletes the
+auxiliary prime sieve and integer Chinese remainder theorem of Section~8.1
+completely, saving a full $Y^2$ subexponential factor and lowering the
+modular-form-free constant from $\sqrt{28}$ to $\sqrt{24}$ (matching prime
+fields $\F_p$). Third, replacing Section~9.4 and Lemma~9.2 by direct
+physical-space $\ell_2$-ball enumeration of the rational Gaussian quadrature
+index $m\in\Z^d$ eliminates every remaining modular-form call anywhere in the
+algorithm at exponent $c=\sqrt{60}$ for $\F_p$ and all $p\le\DS$ ($\sqrt{70}$
+for large-$p$ $\F_{p^m}$), while shrinking the Appendix~A rank by roughly
+$11\times$ and dropping the full-cost Pollard-rho crossover by roughly
+$16\times$, from about $209{,}000$ bits in the base preprint down to about
+$13{,}056$ bits. Finally, we record the exact Fourier level-folding wall,
+universal box-splitting floor, and complete continuous-path obstruction sealing
+rank-$s$ complex doubling in $\operatorname{Re}(\Omega)>0$.
+\end{dmsabstract}
+\raggedbottom
+
+\section{Overview and unified master exponent law}
+
+The unconditional deterministic $L_q[1/2,\sqrt{12}]$ elliptic-curve discrete
+logarithm algorithm of \cite{base} combines three heavy components:
+multi-level base-$B$ redundant digit shells derived from Weil representations
+of $\mathrm{SL}_2(\Z)$ on finite quadratic modules (\cite[Section~6]{base}),
+$p$-adic denominator clearing (\cite[Section~7]{base}), and Fourier-domain
+affine window decomposition (\cite[Section~9]{base}, which invokes the
+characteristic-zero case of Lemma~6.1 inside Lemma~9.2). The six follow-up
+notes \cite{paper01,paper02,paper03,paper04,paper05,paper06} sharpened each
+subsystem: \cite{paper04} lowered deterministic quadratic-phase Gaussian sum
+evaluation in rank $s$ from $2304^s$ to $16^s\poly(N+P)$ multitape time and
+$4^s\poly(N+P)$ space, \cite{paper05} deleted Section~9.2's
+$\epsilon$-extrapolation via the rational Gaussian triple
+$(a,b,\sigma_1^2)=(1/4,7/4,15/16)$, shrank damped congruence periods to
+$L'_i=m_i+1$, and tightened the elementary prime bound to
+$J=8T\lceil\log_2(2T)\rceil$ (explicitly noting its $Y^2$ saving in
+shell-free variants in \cite[Section~4]{paper05}), and \cite{paper06} deleted
+Section~7 via dual-lattice mod-$p$ cusp-$0$ duality while halving chain lengths
+to $t\le d+1$ and lowering single-tape outer transitions from $\DS Y^{10}$ to
+$\DS Y^4$.
+
+Throughout this note, let $q=p^m<2^n$, $X_n=\sqrt{n\log_2 n}$, and
+$\DS=2^{O(\sqrt n)}n^{O(1)}=2^{o(X_n)}$ as in \cite{base}. Choose integer
+parameters
+\begin{equation}\label{eq:params}
+ a=\lceil\sqrt n\rceil,\quad
+ d=\bigl\lceil c_d\sqrt{n/\lceil\log_2 n\rceil}\bigr\rceil,\quad
+ g=\lceil a/d\rceil,\quad
+ Y=B^g=2^{n/d+O(\sqrt n)}.
+\end{equation}
+All three architectural tiers (Tier~1 with shells, Tier~2 without Section~6
+shells or Section~7 lifting, and Tier~3 without modular forms anywhere) obey
+one unified asymptotic balancing law.
+
+\begin{theorem}[Unified master exponent law]\label{thm:master}
+Suppose an implementation of the two-region single-tape schedule of
+\cite[Section~10]{base} has outer record work $G$ and outer space $S\le\DS Y^2$
+satisfying $(G+N_0)S\le\DS Y^\alpha$, makes $N_0$ scalar node calls of local
+space $S_0\le\DS$, and performs local node work
+$N_0 L_0\le\DS Y^\alpha n^{\beta d}$ with constants $\alpha>0$ and $\beta>0$.
+Setting $c_d=\sqrt{\alpha/\beta}$ in \eqref{eq:params} yields total
+single-tape deterministic bit time $T$ satisfying
+\begin{equation}\label{eq:master}
+ \limsup_{n\to\infty}\frac{\log_2 T}{X_n}\le c=2\sqrt{\alpha\beta}.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+By \cite[Lemma~10.3]{base}, the single-tape transition count is at most
+$\DS((G+N_0+1)(1+S+S_0)+N_0(L_0+1)(1+S_0))\le\DS Y^\alpha n^{\beta d}$.
+With $d=\lceil c_d\sqrt{n/\lceil\log_2 n\rceil}\rceil$ and
+$\log_2 Y=n/d+O(\sqrt n)$, we have
+\[
+ \frac{\log_2(Y^\alpha n^{\beta d})}{X_n}
+ =\frac{\alpha}{c_d}+\beta c_d+o(1).
+\]
+Choosing $c_d=\sqrt{\alpha/\beta}$ minimizes the right-hand side at
+$2\sqrt{\alpha\beta}$, proving \eqref{eq:master}.
+\end{proof}
+
+In Tier~1 (\cite{base,paper05,paper06}), $N_0\le\DS Y^2$, $N_f\le\DS Y^4$
+($\alpha=6$), and $n^{d/2}$ scale-groups ($\beta=1/2$) give
+$c=2\sqrt{6\cdot(1/2)}=\sqrt{12}$. Table~\ref{tab:tiers} summarizes the exact
+corrected constants proved in Sections~\ref{sec:ellipsoid}\textendash\ref{sec:tier3}
+across all three tiers.
+
+\begin{table}[ht]
+\centering
+\caption{Exact exponents, modular-form dependencies, and single-tape bounds across Tiers~1\textendash 3.}\label{tab:tiers}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Tier and field regime & Sec.~6 & Lem.~9.2 & $(\alpha,\beta)$ & $c=2\sqrt{\alpha\beta}$ & Rank $s$ \\
+\midrule
+Tier~1, all $\F_q$ (\cite{base,paper06}) & Yes & Yes & $(6,1/2)$ & $\sqrt{12}\approx 3.464$ & $\approx 11\sqrt n$ \\
+Tier~2, $\F_p$ / $p\le\DS$ (Thm.~\ref{thm:charp}) & No & Yes & $(12,1/2)$ & $\sqrt{24}\approx 4.899$ & $\sqrt n+O(d)$ \\
+Tier~2, large-$p$ $\F_{p^m}$ (Prop.~\ref{prop:crt}) & No & Yes & $(14,1/2)$ & $\sqrt{28}\approx 5.292$ & $\sqrt n+O(d)$ \\
+Tier~3, $\F_p$ / $p\le\DS$ (Thm.~\ref{thm:tier3}) & No & No & $(12,5/4)$ & $\sqrt{60}\approx 7.746$ & $\sqrt n+O(d)$ \\
+Tier~3, large-$p$ $\F_{p^m}$ (Thm.~\ref{thm:tier3}) & No & No & $(14,5/4)$ & $\sqrt{70}\approx 8.367$ & $\sqrt n+O(d)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Weighted AM\textendash GM ellipsoid and exact \texorpdfstring{$N_0=\DS Y^4$}{N0 = D* Y^4} node floor}\label{sec:ellipsoid}
+
+To eliminate Section~6's Weil-representation shell weights and Section~7's
+$p$-adic denominator clearing together, we keep only the elementary slope
+partition of \cite[Section~6.2]{base} (using signed-odd chains of length
+$t\le d+1$ from \cite{paper06}) and do not expand any angle index $(l,\nu,k)$
+in base~$B$. The variables entering the local Gaussian sum are the $a$ scalar
+digits $x$, the $h_0\le 2d+1$ ordinary theta indices $l_\mu$, and the
+$h_1\le d$ quotient triples $(l_\nu,\nu_\nu,k_\nu)$ (or $(L_\nu,w_\nu)$ in
+the $\nu=0$ difference), giving total variable count $s=a+O(d)=(1+o(1))\sqrt n$
+before window variables.
+
+\subsection{Closing the unweighted-ball leak}
+On slope part $j\in\{0,\ldots,g-1\}$ of \cite[Section~6.2]{base}, the true
+support satisfies $|l|\le 1+\sqrt{2K}$, $|\nu|\le B^{j+1}/2$, and
+$|k|\le 1+2K/B^j$, where $K\le\DS Y^2$. Imposing an unweighted Euclidean ball
+$l^2+\nu^2+k^2\le 5K^2$ fails catastrophically: the point $(\nu,k)=(K,K)$ lies
+inside the ball yet has $|\nu k|=K^2=\Theta(Y^4)$, inflating the $t$-exponent
+bound $E_*$ and total exponent weight $W$ from $\DS Y^2$ to $\DS Y^4$.
+
+\begin{theorem}[Weighted AM\textendash GM ellipsoid]\label{thm:amgm}
+Fix a choice of slope differences in \cite[Section~6.2]{base} with truncation
+order $K\le\DS Y^2$ ($Y=B^g$). Define the single integral positive-definite
+quadratic form
+\begin{equation}\label{eq:ellipsoid}
+ J_{\mathrm{ball}}(z)
+ =\sum_{\mu=1}^{h_0} K l_\mu^2
+  +\sum_{\nu:\text{ mid }j_\nu}\!\bigl(
+     B^{2(2g-j_\nu)}\nu_\nu^2+B^{2j_\nu}k_\nu^2+K l_\nu^2\bigr)
+  +\sum_{\nu:\text{ }\nu_\nu=0}\!\bigl(K L_\nu^2+w_\nu^2\bigr),
+\end{equation}
+replacing $j_\nu$ by $g$ in the last slope range $|k|\le 1+2K/Y$,
+$|\nu|\le\sqrt{2K}$, and set $m_{\mathrm{ball}}$ to be the sum of the termwise
+upper bounds of \eqref{eq:ellipsoid} over the slope-support ranges. Then:
+\begin{enumerate}
+\item[(i)] $m_{\mathrm{ball}}\le\DS Y^4$, every required support tuple satisfies
+$J_{\mathrm{ball}}(z)\le m_{\mathrm{ball}}$, and at $\nu_\nu=0$ the reflection
+$L_\nu\mapsto -L_\nu$ preserves $J_{\mathrm{ball}}$ identically.
+\item[(ii)] Every $z\in\Z^s$ with $J_{\mathrm{ball}}(z)\le m_{\mathrm{ball}}$ obeys
+$|\nu_\nu k_\nu|\le m_{\mathrm{ball}}/(2Y^2)\le\DS Y^2$, $|l_\mu|\le\DS Y$,
+$|w_\nu|\le\DS Y^2$, and shifted exponent weight $W\le\DS Y^2$.
+\item[(iii)] Applying \cite[Theorem~4.1]{paper05} imposes $J_{\mathrm{ball}}(z)\le m_{\mathrm{ball}}$
+with a single damped congruence period $L'_{\mathrm{ball}}=m_{\mathrm{ball}}+1\le\DS Y^4$,
+zero Section~6 modular forms, and zero Section~7 $p$-adic lifting.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For each middle slope $j_\nu$, substituting $|\nu_\nu|\le B^{j_\nu+1}/2$ and
+$|k_\nu|\le 1+2K/B^{j_\nu}$ gives
+$B^{2(2g-j_\nu)}\nu_\nu^2\le B^{4g+2}/4=B^2 Y^4/4$ and
+$B^{2j_\nu}k_\nu^2\le(B^{j_\nu}+2K)^2\le 9K^2\le\DS Y^4$. Each $K l^2$,
+$K L^2$, and $w^2$ term is at most $25K^2\le\DS Y^4$. Summing over
+$h_0+h_1\le 3d+1=O(\sqrt n)$ factors yields $m_{\mathrm{ball}}\le\DS Y^4$, and the
+quadratic form $K L_\nu^2+w_\nu^2$ is even in $L_\nu$, proving (i).
+
+For (ii), the arithmetic\textendash geometric mean inequality on each middle
+quotient yields
+\begin{align*}
+ 2Y^2|\nu_\nu k_\nu|
+ &=2\bigl(B^{2g-j_\nu}|\nu_\nu|\bigr)\bigl(B^{j_\nu}|k_\nu|\bigr) \\
+ &\le B^{2(2g-j_\nu)}\nu_\nu^2+B^{2j_\nu}k_\nu^2
+  \le J_{\mathrm{ball}}(z)\le m_{\mathrm{ball}},
+\end{align*}
+so $|\nu_\nu k_\nu|\le m_{\mathrm{ball}}/(2Y^2)\le\DS Y^2$. The same bound holds
+in the last range ($j_\nu=g$). Thus every triangular exponent $T_l,T_{\nu+1}$,
+cross-term $\nu k$, and Laurent exponent of $Z_v^*$ is bounded by $\DS Y^2$ on
+the ellipsoid. Shifting each individual basis polynomial $P_r(z)$ in
+\cite[Equation~(7.3)]{base} by its own ellipsoid bound
+$J_{0,r}\le\DS Y^2$ (rather than a uniform $C^2+1\sim Y^4$) yields total
+exponent sum $W=\sum_r(\max|P_r|+2J_{0,r})\le\DS Y^2$. Part (iii) is immediate
+from \cite[Theorem~4.1]{paper05} with $h=2$ tables (the scalar sphere of size
+$\DS$ and $J_{\mathrm{ball}}$ of size $m_{\mathrm{ball}}\le\DS Y^4$).
+\end{proof}
+
+\subsection{The exact \texorpdfstring{$N_0=\DS Y^4$}{N0 = D* Y^4} interpolation degree floor}
+Removing base-$B$ shells carries an unavoidable consequence for scalar
+$t$-interpolation that must be accounted for explicitly.
+
+\begin{theorem}[Exact $N_0=\DS Y^4$ degree floor and streaming Lagrange]\label{thm:nodes}
+In the shell-free setup of Theorem~\ref{thm:amgm}, let $U_r(t)=[V_r(t)]_K$ and
+$U'_r(t)=[V_r(t)^{-1}]_K$ be the degree-$K$ truncated unit series in $k[t]$
+with $K\le\DS Y^2$, and form the ordinary polynomial
+\[
+ \widehat H(t)=\sum_{z\in\mathcal S} (-1)^{\sigma(z)} t^{E(z)}
+ \prod_r U_r(t)^{P_r(z)+J_{0,r}} U'_r(t)^{J_{0,r}}\in k[t].
+\]
+Then:
+\begin{enumerate}
+\item[(i)] $\deg_t\widehat H<N_0:=1+E_*+3K r_0\max_r J_{0,r}\le\DS Y^4$.
+Conversely, whenever $U_r(t)$ has degree $K$ and $P_r(z)$ ranges through
+$[0,W]$, evaluating $\widehat H(\lambda)$ at fewer than $KW+1$ nodes fails to
+determine $\widehat H(t)\bmod t^{K+1}$ due to high-degree aliasing.
+\item[(ii)] Given $N_0$ distinct nonzero nodes $\lambda_1,\ldots,\lambda_{N_0}\in k^\times$
+(with $\lambda_i$ chosen in an $O(\log N_0)$-degree extension of $k$ if
+$q\le N_0$), streaming modulo-$t^{K+1}$ Lagrange interpolation recovers
+$\widehat H(t)\bmod t^{K+1}$ in $\DS Y^2$ bits of outer space and
+$\DS N_0 K S\le\DS Y^8$ single-tape outer transitions.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part (i) follows directly from \cite[Equation~(7.4)]{base}: each shifted pair
+$U_r(t)^{P_r(z)+J_{0,r}} U'_r(t)^{J_{0,r}}$ has $t$-degree at most
+$3K J_{0,r}$, so $K\le\DS Y^2$ and $J_{0,r}\le\DS Y^2$ force $N_0\le\DS Y^4$.
+Because $\deg_t(U_r^W)=KW$, Lagrange interpolation on any $M\le KW$ nodes
+computes $\widehat H(t)$ modulo $\prod_{j=1}^M(t-\lambda_j)$, aliasing terms
+of degrees $M,\ldots,KW$ onto degrees $0,\ldots,K$.
+
+For (ii), precompute the truncated monic polynomial
+$P(t)=\prod_{j=1}^{N_0}(t-\lambda_j)\bmod t^{K+1}$ in $N_0$ streaming steps of
+$O(K)$ field operations and $\DS Y^2$ bits of space. At each node $\lambda_i$,
+compute $w_i=\prod_{j\ne i}(\lambda_i-\lambda_j)$ in $O(N_0)$ field
+operations and $O(n)$ space, evaluate $\widehat H(\lambda_i)$ locally, and
+form the truncated basis polynomial
+\[
+ L_i(t)\bmod t^{K+1}
+ =\frac{P(t)}{t-\lambda_i}\bmod t^{K+1}
+ =-P(t)\sum_{m=0}^K \lambda_i^{-m-1} t^m\pmod{t^{K+1}}
+\]
+in $O(K^2)$ field operations (or $O(K)$ via synthetic division) and $\DS Y^2$
+bits of space. Accumulating the terms
+$\widehat H(\lambda_i)w_i^{-1}L_i(t)\bmod t^{K+1}$
+across $i=1,\ldots,N_0$ uses $\DS Y^2$ bits of space and at most
+$N_0(N_0+K^2)\cdot S\le\DS Y^8$ single-tape outer transitions.
+\end{proof}
+
+\begin{remark}
+Theorem~\ref{thm:nodes}(i) explains why removing Section~6 shells costs a full
+$Y^2$ factor in $N_0$ relative to Tier~1 ($N_0=\DS Y^2$). Counting $N_0=\DS Y^2$
+in shell-free Tier~2 would understate $\alpha$ by $2$ (yielding $c=\sqrt{20}$
+instead of the true $\sqrt{24}$ over $\F_p$ and $p\le\DS$, and $\sqrt{50}$
+instead of $\sqrt{60}$ in Tier~3). Because $Y^8\ll Y^{12}$, the single-tape
+outer transition cost of Theorem~\ref{thm:nodes}(ii) remains strictly
+subdominant to the local cost $\DS Y^{12}n^{\beta d}$.
+\end{remark}
+
+\subsection{Optimality of unsplit angles among modular-form-free digit splits}
+A natural attempt to reduce $N_0=\DS Y^4$ without modular forms is to split
+each angle of size $Y^2$ (or $Y$) into $O(1)$ digits of size $M=Y^\theta$
+($0<\theta<2$) and enforce digit bounds by extra affine intervals in
+Section~9. The next proposition proves that this trade-off never improves on
+unsplit angles ($\theta=2$).
+
+\begin{proposition}[Digit-split optimality]
+Without Section~6 shell weights, expanding each ordinary index
+$l_\mu$ ($2d$ variables of size $\DS Y$) and each quotient triple
+$(l_\nu,\nu_\nu,k_\nu)$ ($d$ triples of sizes $\DS Y$, $\DS Y$, $\DS Y^2$) in
+base $M=Y^\theta$ ($0<\theta\le 2$) with $r_1=\lceil 1/\theta\rceil$ digits for
+size-$Y$ variables and $r_2=\lceil 2/\theta\rceil$ digits for $k_\nu$, while
+constraining low digits by affine intervals, yields
+$N_{\mathrm{int}}=(1+4(r_1-1)+(r_2-1))d$ intervals with $\beta=N_{\mathrm{int}}/(2d)$ and
+$Y$-exponent $\alpha_{\F_p}(\theta)=2+5\theta$ (over $\F_p$ or $p\le\DS$) or
+$\alpha_{\mathrm{ext}}(\theta)=2+6\theta$ (over large-$p$ $\F_{p^m}$). Both
+$c_{\F_p}(\theta)=2\sqrt{\alpha_{\F_p}(\theta)\beta(\theta)}$ and
+$c_{\mathrm{ext}}(\theta)=2\sqrt{\alpha_{\mathrm{ext}}(\theta)\beta(\theta)}$ attain
+their unique minimum at unsplit $\theta=2$, giving $\sqrt{24}$ and $\sqrt{28}$
+respectively.
+\end{proposition}
+
+\begin{proof}
+With digit size $M=Y^\theta$, we have $J_{0,r}\le\DS Y^\theta$,
+$N_0=K J_0\le\DS Y^{2+\theta}$, $L'_{\mathrm{ball}}\le\DS Y^{2\theta}$, and
+auxiliary prime/extension-field work $\DS Y^{2\theta}$ (for $\F_p$ or
+$p\le\DS$) or $\DS Y^{3\theta}$ (for large-$p$ $\F_{p^m}$), giving
+$\alpha_{\F_p}=2+5\theta$ and $\alpha_{\mathrm{ext}}=2+6\theta$. At $\theta=2$,
+$r_1=r_2=1$, $\beta=1/2$, and $4\alpha_{\F_p}\beta=24$,
+$4\alpha_{\mathrm{ext}}\beta=28$. At $\theta=1$ (splitting only $k_\nu=k_0+Yk_1$),
+$r_1=1$, $r_2=2$, $\beta=1$, and $4\alpha_{\F_p}\beta=28>24$,
+$4\alpha_{\mathrm{ext}}\beta=32>28$. For any $\theta<1$, $r_1\ge 2$ and $r_2\ge 3$,
+so $N_{\mathrm{int}}\ge 7d$ ($\beta\ge 7/2$) and $\alpha_{\F_p}>2$, whence
+$4\alpha_{\F_p}\beta>28>24$ and $4\alpha_{\mathrm{ext}}\beta>28$.
+\end{proof}
+
+\section{Small-characteristic \texorpdfstring{$\F_{p^r}$}{F_{p^r}} zero-CRT reconstruction}
+
+In \cite[Section~8.1]{base}, evaluating a polynomial sum $Z(X)\in\F_p[X]$ of
+degree $D_Z=(m-1)W$ lifts every coefficient to $\Z$, finds auxiliary primes
+$\ell$ whose product exceeds $2U_Z$, interpolates $Z(X)\bmod\ell$ at $D_Z+1$
+points per prime, and recovers $Z(X)$ by integer CRT. In Tier~2 ($W=\DS Y^2$),
+the three factors $\#\{\text{primes }\ell\}=\DS Y^2$,
+$\#\{X\text{-points}\}=\DS Y^2$, and Fourier period $\ell-1=\DS Y^2$ multiply
+to $\DS Y^6$. For every field of characteristic $p\le\DS$ (including all
+binary curves $\F_{2^n}$ and ternary curves $\F_{3^n}$), we avoid lifting to
+$\Z$ altogether.
+
+\begin{theorem}[Characteristic-$p$ extension-field zero-CRT]\label{thm:charp}
+Let $k=\F_{p^m}=\F_p[X]/(f(X))$ with $p\le\DS$, and let $Z(X)=\sum_z\prod_j V_j(X)^{P_j(z)}\in\F_p[X]$
+be a scalar-node sum of total degree $D_Z=(m-1)W$ and nonzero base polynomials
+$V_j\in\F_p[X]$ with $\deg V_j<m$. Let $r\ge 1$ be the least integer such that
+$p^r>D_Z+\sum_j\deg V_j+2$. Then:
+\begin{enumerate}
+\item[(i)] $p^r\le p(D_Z+\sum_j\deg V_j+2)\le\DS W$ (hence $p^r\le\DS$ in
+Tier~1 and $p^r\le\DS Y^2$ in Tiers~2\textendash 3).
+\item[(ii)] An irreducible polynomial $g(T)\in\F_p[T]$ of degree $r$ and a
+primitive root $\rho\in\F_{p^r}^\times$ can be found deterministically in
+$O(p^r\poly(n))$ bit operations once per curve. Precomputing the $r$ discrete
+Fourier rows $\widehat c_u(b)=(p^r-1)^{-1}\sum_{t=0}^{p^r-2} c_u(\rho^t)\e(-bt/(p^r-1))$
+of the $\F_p$-basis coordinates $c_u(\rho^t)\in\{0,\ldots,p-1\}$ occupies
+$O(r p^r\poly(n))\le\DS W$ bits of right-zone space.
+\item[(iii)] Evaluating $Z(\alpha)\in\F_{p^r}$ at $D_Z+1$ elements
+$\alpha\in\F_{p^r}$ avoiding the roots of all $V_j$ requires only $p^r-1$
+quadratic-phase Gaussian sums per $\alpha$ (sharing the same inner sum across
+all $r$ basis coordinates $u=0,\ldots,r-1$), zero auxiliary primes, and zero
+integer CRT. Lagrange interpolation in $\F_{p^r}[X]$ followed by reduction
+modulo $f(X)$ recovers $Z(X)\bmod f(X)$ in $\DS W$ space.
+\item[(iv)] In Tier~2, for every field $\F_{p^m}$ with $p\le\DS$, this lowers
+the local $Y$-exponent from $\alpha=14$ to $\alpha=12$ and cuts the
+$L_q[1/2,c]$ constant from $\sqrt{28}$ to $\sqrt{24}\approx 4.899$. In Tier~1,
+it deletes Section~8.1's prime sieve and CRT completely for all $p\le\DS$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+By minimality of $r$, $p^{r-1}\le D_Z+\sum_j\deg V_j+2$, so $p^r\le\DS W$,
+proving (i). Deterministic enumeration over monic polynomials in $\F_p[T]$ of
+degree $r$ (at most $p^r$ candidates, tested by Rabin's irreducibility test
+and order checking via factorization of $p^r-1$ in $O(p^r\poly(n))$ trial
+division) yields $g(T)$ and $\rho$ once per curve. Each element
+$\rho^t\in\F_{p^r}^\times$ has $r$ coordinates $c_u(\rho^t)\in[0,p-1]$, so
+$\sum_{z} c_u(\rho^{P_\alpha(z)})\in\Z$ is a nonnegative integer of bit length
+$O(s\log C+\log p)\le\poly(n)$ (because $s=O(\sqrt n)$ and $\log C=O(n)$).
+Expanding $c_u(\rho^k)=\sum_{b=0}^{p^r-2}\widehat c_u(b)\e(bk/(p^r-1))$ reduces
+each coordinate sum to the same $p^r-1$ quadratic-phase Gaussian sums
+$\sum_z\e(b P_\alpha(z)/(p^r-1))$ weighted by $\widehat c_u(b)$. Approximating
+each sum to absolute error $1/4$ recovers the exact integer, and reducing
+modulo $p$ yields the exact $\F_{p^r}$-value $Z(\alpha)$. Since
+$|\F_{p^r}|>\sum_j\deg V_j+D_Z+1$, at least $D_Z+1$ elements $\alpha\in\F_{p^r}$
+satisfy $V_j(\alpha)\ne 0$ for all $j$, so Lagrange interpolation in
+$\F_{p^r}[X]$ recovers $Z(X)\in\F_p[X]$ uniquely in $\DS W$ space.
+
+In Tier~2 ($W\le\DS Y^2$), the total local call count is
+\[
+ N_0\cdot L'_{\mathrm{ball}}\cdot(D_Z+1)\cdot(p^r-1)\cdot n^{d/2}
+ \le\DS Y^4\cdot Y^4\cdot Y^2\cdot Y^2 n^{d/2}=\DS Y^{12}n^{d/2},
+\]
+giving $\alpha=12$ and $c=2\sqrt{12\cdot(1/2)}=\sqrt{24}$ by
+Theorem~\ref{thm:master}.
+\end{proof}
+
+\begin{proposition}[Right-zone CRT mod $f(X)$ and large-$p$ tightness]\label{prop:crt}
+When $p>\DS$, reducing each interpolated polynomial $Z(X)\bmod\ell$ modulo
+the monic polynomial $f(X)\in\Z[X]$ immediately at each auxiliary prime $\ell$ (with $J=8T\lceil\log_2(2T)\rceil\le\DS Y^2$
+from \cite[Theorem~4.1]{paper05}) keeps right-zone CRT storage at
+$O(m\log U_Z)=\DS Y^2$ bits and gives Tier~2 constants
+$c=\sqrt{24}\approx 4.899$ ($\alpha=12$) over prime fields $\F_p$ ($m=1,D_Z=0$)
+and $c=\sqrt{28}\approx 5.292$ ($\alpha=14$) over general large-$p$ $\F_{p^m}$.
+Moreover, any integer-CRT scheme recovering a $\Theta(nW)$-bit integer via
+distinct primes $\ell_1,\ldots,\ell_k$ with $\sum_i\log_2\ell_i\ge nW$ obeys
+$\sum_{i=1}^k(\ell_i-1)=\Omega(W^2 n^2/\log(nW))=\DS Y^4$, matching the
+$Y^4$ prime-period cost over $\F_p$.
+\end{proposition}
+
+\begin{proof}
+Because $f(X)\in\Z[X]$ is monic of degree $m$, reduction modulo $f(X)$ commutes
+with reduction modulo $\ell$. Maintaining $m$ CRT accumulators of
+$O(\log U_Z)=\DS Y^2$ bits on the right tape uses $\DS Y^2$ total space.
+Over $\F_p$, $D_Z=0$ removes the $X$-interpolation loop, so the local cost
+$N_0\cdot L'_{\mathrm{ball}}\cdot\#\{\ell\}\cdot(\ell-1)$ is $\DS Y^{12}$
+($\alpha=12$, $c=\sqrt{24}$). Over large-$p$ $\F_{p^m}$, the $D_Z+1=\DS Y^2$
+evaluation points contribute one extra $Y^2$ factor ($\alpha=14$, $c=\sqrt{28}$).
+For the lower bound, by Chebyshev's estimate the smallest $k$ primes whose
+log-product reaches $nW$ satisfy $\ell_k=\Theta(nW)$ and
+\[
+\sum_{i=1}^k\ell_i=\Theta((nW)^2/\log(nW))=\DS Y^4. \qedhere
+\]
+\end{proof}
+
+\section{Tier~3 physical-space \texorpdfstring{$\ell_2$}{l2}-ball window enumeration and finite-\texorpdfstring{$n$}{n} crossover}\label{sec:tier3}
+
+Tier~2 still retains the characteristic-zero case of Lemma~6.1 inside
+\cite[Lemma~9.2]{base} to collapse the $2d$ short-box variables $(m_i,k_i)$ of
+\cite{paper05}. We now delete Section~9.4, Lemma~9.2, and every modular-form
+call anywhere in the algorithm by enumerating the physical-space quadrature
+index $m\in\Z^d$ directly inside an $\ell_2$-ball.
+
+\begin{theorem}[Physical-space $\ell_2$-ball window enumeration]\label{thm:tier3}
+In the rational Gaussian convolution of \cite[Theorem~2.1]{paper05} with
+parameters $(a,b,\sigma_1^2)=(1/4,7/4,15/16)$, step $h=1/(5S_0)$,
+$S_0=\lceil\sqrt{\Lambda_0}\rceil$, and local bit precision
+$\Lambda_0=O(n)$, define the $d$-dimensional radial quadrature ball
+\[
+ \mathcal B_d(R_m)=\{m\in\Z^d:\|m\|_2\le R_m\},\qquad
+ R_m=\left\lceil\frac{10}{h}\sqrt{\Lambda_0+4d}\right\rceil=\Theta(\Lambda_0).
+\]
+Then:
+\begin{enumerate}
+\item[(i)] For every $x\in\R^d$ and both dyadic windows
+$g_\star\in\{g_{\mathrm{half}},g_{\mathrm{shift}}\}$ of \cite{paper05}, restricting the
+$d$-fold sum over $m\in\Z^d$ to $\mathcal B_d(R_m)$ incurs tail error below
+$6^d\exp(-8\pi h^2 R_m^2/49)<2^{-\Lambda_0-4}$.
+\item[(ii)] For each fixed scale-group and each fixed $m\in\mathcal B_d(R_m)$,
+the summand over $z\in\Z^s$ is already an unrestricted quadratic-phase Gaussian
+sum in dimension $s=a+O(d)$ with zero Fourier window variables $j_i,k_i$, zero
+reciprocal periods $P_q$, zero Lemma~9.2 short-box recursion, and zero modular
+forms anywhere in the algorithm.
+\item[(iii)] The number of lattice points in $\mathcal B_d(R_m)$ obeys
+$|\mathcal B_d(R_m)|\le\DS n^{3d/4}$, so multiplying by the $N_G\le\DS n^{d/2}$
+scale-groups gives $\beta=5/4$ ($N_G|\mathcal B_d(R_m)|\le\DS n^{5d/4}$).
+Paired with Theorems~\ref{thm:amgm}, \ref{thm:nodes}, and \ref{thm:charp},
+Tier~3 runs unconditionally in deterministic single-tape time
+$L_q[1/2,\sqrt{60}]$ ($\sqrt{60}\approx 7.746$) over $\F_p$ and all
+small-characteristic fields $\F_{p^m}$ ($p\le\DS$), and $L_q[1/2,\sqrt{70}]$
+($\sqrt{70}\approx 8.367$) over general large-$p$ $\F_{p^m}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+With $F(x)=\int_0^x e^{-\pi t^2}\,dt$, both $g_{\mathrm{half}}(u)=F(4u)-F(4u/7)$
+and $g_{\mathrm{shift}}(u)=F(4u)-F(4(u-1))$ in \cite{paper05} obey
+$|g_\star(u)|\le 2\exp(-16\pi u^2/49)$ (and
+$|g_{\mathrm{half}}(u)|\le\frac 12 e^{-16\pi u^2/49}$). Because
+$\exp(-\pi(x_i-m_i h)^2/\sigma_1^2)\le 1$ uniformly in $x\in\R^d$, splitting
+the Gaussian exponent $1=1/2+1/2$ bounds the omitted sum over
+$\|m\|_2>R_m$ by
+\begin{align*}
+ \sum_{\|m\|_2>R_m}\prod_{i=1}^d\frac{h}{\sigma_1}|g_\star(m_i h)|
+ &\le \exp\!\left(-\frac{8\pi h^2 R_m^2}{49}\right)
+      \left(\frac{2h}{\sigma_1}\sum_{m_1\in\Z}e^{-8\pi h^2 m_1^2/49}\right)^d \\
+ &\le \exp\!\left(-\frac{8\pi h^2 R_m^2}{49}\right)
+      \left(\frac{2}{\sigma_1}\Bigl(h+\frac{7}{2\sqrt 2}\Bigr)\right)^d \\
+ &\le 6^d\exp\!\left(-\frac{8\pi h^2 R_m^2}{49}\right).
+\end{align*}
+Since $800\pi/49>51.2>4\ln 6+\ln 2$, our choice of $R_m$ forces the
+tail below $2^{-\Lambda_0-4}$, proving (i). Part (ii) is immediate because
+fixing $m\in\mathcal B_d(R_m)$ fixes every shift $m_i h$ and real weight
+$(h/\sigma_1)g_\star(m_i h)$, leaving only the quadratic Gaussian
+$\exp(-\pi\sum_i(x_i(z)-m_i h)^2/\sigma_1^2)$ in $z\in\Z^s$.
+
+For (iii), placing a unit cube around each $m\in\mathcal B_d(R_m)$ gives
+\begin{align*}
+ |\mathcal B_d(R_m)|
+ &\le\Vol\bigl(B_d(R_m+\sqrt d/2)\bigr)
+  =\frac{\pi^{d/2}(R_m+\sqrt d/2)^d}{\Gamma(d/2+1)} \\
+ &\le\left(\frac{2\pi e}{d}\right)^{d/2}(R_m+\sqrt d/2)^d.
+\end{align*}
+With $R_m=O(n)$ and $d=\Theta(\sqrt{n/\log_2 n})$, we obtain
+\begin{align*}
+ d\log_2 R_m-\frac d2\log_2 d
+ &=d\log_2 n-\frac d4\log_2 n+O(d\log\log n) \\
+ &=\frac 34 d\log_2 n+O(d\log\log n),
+\end{align*}
+so $|\mathcal B_d(R_m)|\le\DS n^{3d/4}$. Multiplying by
+$N_G\le(2\log_2(2L))^d\le\DS n^{d/2}$ gives $\beta=1/2+3/4=5/4$. Applying
+Theorem~\ref{thm:master} with $\alpha=12$ ($\F_p$ and $p\le\DS$) and
+$\alpha=14$ (large-$p$ $\F_{p^m}$) yields $2\sqrt{12\cdot 5/4}=\sqrt{60}$ and
+$2\sqrt{14\cdot 5/4}=\sqrt{70}$.
+\end{proof}
+
+\subsection{Full-cost crossover against Pollard rho}
+Although Tier~3 has a larger asymptotic constant ($\sqrt{60}$) than Tier~2
+($\sqrt{24}$) and Tier~1 ($\sqrt{12}$), its lower-order $\DS$ footprint is
+far smaller because it drops the Appendix~A rank $s$ from $\approx 11\sqrt n$
+to $\sqrt n+O(d)$ and deletes Lemma~9.2's recursive short-box overhead
+($3^{m\ell}$ paths and $2m\ell$ extra variables) completely.
+
+\begin{proposition}[Full-cost Pollard-rho crossover]
+Accounting explicitly for all lower-order $\DS$ factors (outer search queries
+$a^2 B^3$, $2^{a+d}$ branch projections, $(2g+4)^d$ slope partitions,
+difference signs, Lemma~9.2 short-box paths and variables where present, and
+Appendix~A cost $16^s$ vs $2304^s$ in \cite{base}) and optimizing $d$ at each
+bit length $n$, the full-cost bit complexity $\log_2 T(n)$ crosses the
+Pollard-rho threshold $n/2$ at the finite-$n$ curves shown in
+Table~\ref{tab:crossover}. In particular, Tier~3 ($\alpha=12$) lowers the
+full-cost crossover by roughly $16\times$ relative to \cite{base} (from
+about $209{,}000$ bits down to about $13{,}056$ bits) and outperforms both
+Tier~2 and Tier~1 across every curve below $16{,}384$ bits.
+\end{proposition}
+
+\begin{table}[ht]
+\centering
+\caption{Full-cost $\log_2 T(n)$ (all $\DS$ factors included) and Pollard-rho ($n/2$) crossover across tiers.}\label{tab:crossover}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Algorithm variant & Rho crossover & $256$ & $2{,}048$ & $16{,}384$ \\
+\midrule
+Base preprint (\cite{base}, $2304^s$, $2d$-box) & $\approx 209{,}120$ b & $3{,}507$ & $10{,}090$ & $29{,}217$ \\
+Tier~1 + Papers~04\textendash 06 ($16^s$, $1d$-box) & $\approx 37{,}536$ b & $1{,}483$ & $4{,}270$ & $12{,}496$ \\
+Tier~2 ($\alpha=12$, $\F_p$ / $p\le\DS$) & $\approx 27{,}488$ b & $1{,}307$ & $3{,}603$ & $10{,}715$ \\
+Tier~2 ($\alpha=14$, large-$p$ $\F_{p^m}$) & $\approx 32{,}768$ b & $1{,}379$ & $3{,}870$ & $11{,}483$ \\
+Tier~3 $m$-ball ($\alpha=12$, $\F_p$ / $p\le\DS$) & $\approx 13{,}056$ b & $853$ & $2{,}485$ & $7{,}298$ \\
+Tier~3 $m$-ball ($\alpha=14$, large-$p$ $\F_{p^m}$) & $\approx 15{,}136$ b & $917$ & $2{,}663$ & $7{,}810$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Structural walls locking Tiers~1\textendash 3 and Appendix~A}
+
+We collect three sharp obstructions explaining why neither Tier~1's
+$c=\sqrt{12}$ nor Paper~04's $16^s$ Appendix~A envelope yields to elementary
+shortcuts.
+
+\begin{proposition}[Level-folding and box-splitting walls]
+The following two lower-level obstructions hold:
+\begin{enumerate}
+\item[(i)] \emph{Level-folding wall.} Merging adjacent base-$B$ levels in
+\cite[Lemma~6.1]{base} by folding $(v_0,w_0,v_1,w_1)$ modulo $B^2$ corrupts
+residue counts via carries: at $B=5$, $A=2$, $h=2$, the $25$ minimal-shell
+vectors ($R\in\{0,2\}$) folded across two levels into $\Z/625\Z$ leave $56$ of
+the $625$ residues non-uniform, whereas the unfolded four-level expansion hits
+every residue with multiplicity exactly $1$.
+\item[(ii)] \emph{Recursive box-splitting floor.} Any recursive contraction of
+an $m$-variable short box $[-B_0,B_0]^m$ in \cite[Lemma~9.2]{base} that
+shrinks width by a factor $1-\rho$ per step while splitting each coordinate
+into $b_{\mathrm{br}}\ge 3$ branches incurs total exponent slope
+$K_{\mathrm{rec}}=\frac{m}{d}\frac{\log b_{\mathrm{br}}}{\log(1/(1-\rho))}\ge\frac{m}{d}\ge 1$
+($K_{\mathrm{rec}}=4.301$ at $m=2d,b_{\mathrm{br}}=3,\rho=2/5$, dropping to
+$K_{\mathrm{rec}}=2.151$ when $m=d$).
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Part (i) is verified by exact finite enumeration of the $25\times 25=625$
+folded pairs $(d_{00}+5d_{01}+25d_{10}+125d_{11})\bmod 625$ in the companion
+script \texttt{verify\_paper\_07.py}. For (ii), reducing width $B_0$ to $O(1)$
+requires $\ell\ge\log B_0/\log(1/(1-\rho))$ steps, generating $b_{\mathrm{br}}^{m\ell}$
+paths and $2m\ell$ extra variables. Since $\rho\in(0,1)$ and $b_{\mathrm{br}}\ge 3$
+satisfy $\log b_{\mathrm{br}}/\log(1/(1-\rho))>1$ whenever $1-\rho\ge 1/b_{\mathrm{br}}$,
+we obtain $K_{\mathrm{rec}}\ge m/d$.
+\end{proof}
+
+Finally, Paper~04 \cite{paper04} reaches $16^s=4^{2s}$ by doubling a rank-$2s$
+unphased real lattice. One might hope to cut $16^s$ to $4^s$ by running the
+rank-$s$ complex doubling identity
+$F_k(\alpha)^2=\sum_\beta F_{k+1}(\alpha\oplus\beta)F_{k+1}^{(0)}(\beta)$ and
+resolving the sign of $\sqrt{F_k^2}$ by continuous homotopy along a path
+$\Omega(t)$ in the Siegel right half-plane $\{\operatorname{Re}(\Omega)>0\}$.
+The following theorem seals every continuous-path approach (scalar or matrix).
+
+\begin{theorem}[Complete continuous-path no-go seal on rank-$s$ $4^s$ continuation]
+Let $S(A,C)=\sum_{z\in\Z^s}\exp(-\pi z^t A z+2\pi i z^t C z)$ with
+$A\succ 0$ and $C=C^t\in\Q^{s\times s}$.
+\begin{enumerate}
+\item[(i)] \emph{1D real-$\tau$ doubly-exponential valley and rebound.} For
+$s=1$, $A=\epsilon$, $C=1/2+\delta$ ($0<\epsilon\ll\delta\ll 1$), along the
+real path $\tau\in[1,1/\epsilon]$ the modulus $|S(\tau A,C)|$ starts at
+$\Theta(1)$ ($\tau=1/\epsilon$), plunges at $\tau=2\delta/\epsilon$ to
+$\Theta(\delta^{-1/2}\exp(-\pi/(16\delta)))$, and rebounds at $\tau=1$ to
+$\Theta(\delta^{-1/2})$ (at $\epsilon=10^{-8},\delta=10^{-3}$:
+$0.914\to 2.003\times 10^{-84}\to 447.214$). For $\delta=2^{-\Omega(n)}$,
+tracking the square-root branch through the valley requires $2^{\Omega(n)}$
+bits of precision.
+\item[(ii)] \emph{2D complex-$\tau$ semicircle moat.} For $s=2$,
+$A=\epsilon I_2$, $C=\operatorname{diag}(1/2+\delta,1/2-\delta)$, every
+continuous curve in $\{\operatorname{Re}(\tau)>0\}$ from $\tau=1$ to
+$\tau=1/\epsilon$ intersects the semicircle $\tau=(2\delta/\epsilon)e^{i\theta}$
+($\theta\in(-\pi/2,\pi/2)$). On every point of that semicircle,
+$w_\pm=2\delta(e^{i\theta}\mp i)$ satisfy the exact identity
+\[
+ \operatorname{Re}\!\left(\frac{1}{w_+}+\frac{1}{w_-}\right)
+ =\frac{(1+\sin\theta)+(1-\sin\theta)}{4\delta\cos\theta}
+ =\frac{1}{2\delta\cos\theta}\ge\frac{1}{2\delta},
+\]
+forcing $|S_+(\tau)S_-(\tau)|\le O(\delta^{-1}\exp(-\pi/(8\delta)))$ across
+the entire semicircle ($4.013\times 10^{-168}$ at $\delta=10^{-3}$). Thus no
+scalar complex-$\tau$ detour in $\{\operatorname{Re}(\tau)>0\}$ escapes the
+exponential moat.
+\item[(iii)] \emph{1D quadratic Weyl-fractal wall.} Along any non-scalar
+detour varying $C$ at fixed small $A=\epsilon$, the logarithmic derivative
+$|S'(C)/S(C)|$ has median size $\Theta(1/\epsilon)=2^{\Omega(n)}$ across
+$C\in(0,1/2)$ (measured median $0.969/\epsilon$ at $\epsilon=10^{-3}$), forcing
+$2^{\Omega(n)}$ continuation steps to track branch phase. Consequently, any
+sub-$16^s$ Appendix~A improvement must be purely algebraic or combinatorial at
+fixed $(A,C)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), since $e^{i\pi z^2}=(-1)^z$, Poisson summation gives
+\[
+ S(\tau\epsilon,1/2+\delta)
+ =w^{-1/2}\sum_{m\in\Z}\exp\bigl(-\pi(m+1/2)^2/w\bigr),\qquad
+ w=\tau\epsilon-2i\delta.
+\]
+At $\tau=2\delta/\epsilon$, $\operatorname{Re}(1/w)=1/(4\delta)$, so the
+leading $m=0,-1$ terms have size $2|w|^{-1/2}\exp(-\pi/(16\delta))$, whereas
+at $\tau=1$ ($\epsilon\ll\delta^2$) $\operatorname{Re}(1/w)\approx\epsilon/(4\delta^2)\ll 1$
+yields $|S|\approx(2\delta)^{-1/2}$. Part (ii) multiplies the two 1D Jacobi
+expansions $S_+(\tau)$ and $S_-(\tau)$ on $\tau=(2\delta/\epsilon)e^{i\theta}$,
+where the displayed identity for $\operatorname{Re}(1/w_++1/w_-)$ is direct
+rational algebra and bounds the leading product by
+$4|w_+w_-|^{-1/2}\exp(-\pi/(8\delta))$. Part (iii) follows because the typical
+index $z^2$ in $\sum_z e^{-\pi\epsilon z^2+2\pi i C z^2}$ has scale
+$\Theta(1/\epsilon)$, so differentiating in $C$ multiplies typical terms by
+$2\pi i z^2=\Theta(1/\epsilon)$ with Weyl-sum phase dispersion preventing
+systematic cancellation outside a measure-zero set of $C$.
+\end{proof}
+
+\begin{remark}
+Every theorem, proposition, and obstruction in this note is verified
+independently by the companion script \texttt{verify\_paper\_07.py} ($7/7$
+positive checks and $7/7$ deliberate mutants rejected, including dedicated
+mutants for the unweighted-ball leak, naive $N=K+1$ aliasing, undersized
+$\F_{p^r}$, undersized Tier~3 $m$-ball radius, folded $B=5$ shells, zero-$\delta$
+rebound absence, and wrong semicircle sign).
+\end{remark}
+
+\begin{thebibliography}{9}
+\bibitem{base}
+K. Zhang,
+\emph{Elliptic Curve Discrete Logarithms in $L[1/2]$ Time},
+preprint, 16 December 2026, commit
+\texttt{50ed6776ed8af0c3823a7fe0f94edb66f8f244a2}.
+
+\bibitem{paper01}
+\emph{Parallelogram tie-recovery for lattice Gaussian sums},
+preprint, December 2026.
+
+\bibitem{paper02}
+\emph{Universal shift collapse and real-signed doubling for lattice Gaussian sums},
+preprint, December 2026.
+
+\bibitem{paper03}
+\emph{Strict Voronoi descent, LLL-free index-two extensions, and triangular tie initialization},
+preprint, December 2026.
+
+\bibitem{paper04}
+\emph{Binary coordinate splitting and unphased mass reduction for quadratic-phase Gaussian sums},
+preprint, December 2026.
+
+\bibitem{paper05}
+\emph{Epsilon-free rational Gaussian windows and minimal damped congruence periods},
+preprint, December 2026.
+
+\bibitem{paper06}
+\emph{Dual-lattice mod-$p$ shell weights, signed-odd chains, and theta-difference outer collapse},
+preprint, December 2026.
+\end{thebibliography}
+
+\end{document}

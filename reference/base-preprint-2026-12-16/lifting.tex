@@ -1,0 +1,65 @@
+\section{Interpolation before division by the common denominator}\label{sec:lifting}
+
+Here the order of the operations matters. The rational weights of Lemma~\ref{lemma:shells} need not reduce to the input field. We first clear their denominators. If a denominator has a factor $p^e$, we compute with one more base-$p$ digit than $e$. The division will take place on the low coefficients of an interpolated polynomial.
+
+\subsection{A common lift of the units}
+
+Fix an entire sum of the form \eqref{eq:normal}, a branch in \eqref{eq:branch} and one choice of differences in \eqref{eq:slope}. Leave the sphere variable $x$ free. Express the branch sum in $t$ by substituting $S(t)$. Put the branch multiplier $W_\epsilon(S)$ aside until this sum has been recovered. The low-level weights have now been multiplied by their respective common denominators. Write
+\[
+ D_{\rm w}=p^e D',\quad p\nmid D',\qquad
+ M_0=p^{e+1},\qquad R=(\Z/M_0\Z)[t_0]/(\widetilde f),
+\]
+where $\widetilde f$ is the monic lift of $f$ with its lower coefficients in $[0,p)$. An empty product gives $D_{\rm w}=1$. The number of tables is at most $2g$. Their sizes and the bit lengths of the weights and denominators are bounded by $\SM$, by Lemma~\ref{lemma:shells}. In particular $\log_2 M_0\le\log_2 D_{\rm w}+\log_2 p\le\SM$.
+
+The ring $R$ is free of rank $m$ over $\Z/M_0\Z$, with residue field $k$. Every element with nonzero residue is a unit. If $ab\equiv1\bmod p$ then $b\sum_{j=0}^e(1-ab)^j$ is an inverse of $a$. Ring operations and unit inversion cost $\SM$ bit operations by ordinary polynomial arithmetic and the Euclidean algorithm in $k$.
+
+Keep the integer signs, the indicator differences and the explicit monomial $t^E$ separate. The remaining factors in \eqref{eq:tatenet}, \eqref{eq:tatequot} and \eqref{eq:cone}, together with the external bases from \eqref{eq:normal}, are powers of units. These include $\Lambda^{-1}$ from the left side of \eqref{eq:cone}. First choose a single lift of each original unit to
+\[
+                         R[t]/(t^{K+1}).
+\]
+For example, lift every coefficient by its power-basis representatives. The constant coefficient remains invertible. Use the same lift for every redundant representation and for both sides of each signed difference. Inverse series and large powers are computed from these lifts. No elliptic curve over $R$ has to be constructed.
+
+Let $H_{\rm can}$ denote the truncated sum with the chosen lifts, using the represented angles before digit expansion. In the first difference take the finite unpaired part of \eqref{eq:reflection}. Only terms of order at most $K$ matter on the signed support. By Lemma~\ref{lemma:finite}, the sum with cleared weights and redundant digits equals
+\begin{equation}\label{eq:cleared}
+                         D_{\rm w} H_{\rm can}\pmod {t^{K+1}} .
+\end{equation}
+This is an identity over $R$. Our goal is the reduction of $H_{\rm can}$ to $k$. In particular we never choose lifts independently for different representations of the same summand.
+
+\subsection{Bounding the degree of the interpoland}
+
+Let $z$ collect the scalar digits, the redundant digits, the new variables from the parity change and the top variables. Bounding each by $C\le\SM$ is possible on the full set given by the quadratic constraints alone. The powers of the unit bases are integer-valued polynomials in $z$ of total degree at most two. For example $Z_v^*$ has exponents affine in the scalar digits and its Laurent index is affine in the angle variables. Their product is quadratic. In the first difference the Laurent index is $w$.
+
+Use the integral basis
+\begin{equation}\label{eq:ibasis}
+             1,\qquad z_i,\qquad \binom{z_i}{2},\qquad z_i z_j\ (i<j).
+\end{equation}
+The coefficients follow by finite differences at $0,e_i,2e_i,e_i+e_j$. After the parity substitution the forms are integer-valued on the entire integer lattice. Each coefficient has polynomial bit length in $n$. The number of factors in this basis is polynomial in $n$.
+
+For a factor $V^{aP(z)}$ with $P$ from \eqref{eq:ibasis}, form $U=[V^a]_K$ and $U'=[V^{-a}]_K$ in the truncated ring, writing $[\,\cdot\,]_K$ for the representative of degree at most $K$. As ordinary polynomials over $R$ use
+\begin{equation}\label{eq:positives}
+                     U(t)^{P(z)+J_0} U'(t)^{J_0},\qquad
+                     J_0=C^2+1,\quad C\ge1 .
+\end{equation}
+Both exponents are strictly positive, and their sum is at most $3J_0$. The expression agrees with the original power through degree $K$. The same representatives and shifts are used throughout this group.
+
+For now keep each signed difference intact. On its support every summand has $0\le E\le E_*\le Y^2\SM$, by the bounds on $l,\nu,k$ and the use of $T_l$ alone in the first difference. For a computable $E_*$ sum the bounds on the absolute values of the triangular terms and the products $|\nu k|$, using the level counts of the current group. If $r_0$ is the number of shifted pairs, the ordinary sum $\widehat H(t)$ has degree less than
+\begin{equation}\label{eq:nodes}
+                   N=1+E_*+3Kr_0 J_0\le Y^2\SM .
+\end{equation}
+Equation~\eqref{eq:cleared} holds for its truncation. Neither the pairing under reflection nor the inverse relation between $U$ and $U'$ has to hold at scalar nodes.
+
+\subsection{Evaluation, interpolation and reduction}
+
+Take $N$ lifts to $R$ of distinct nonzero elements of $k$. They exist for all sufficiently large $n$ because $\log_2 N=o(n)$. At a node $\lambda$, the values of $U,U'$ may even be nonzero nonunits. Only their positive powers are used. If either is zero, the whole group at that node is zero. The monomial $\lambda^E$ can use negative powers because $\lambda$ is a unit. Absorb its large coefficients by \eqref{eq:ibasis} and \eqref{eq:positives} directly in $R$.
+
+Now expand the signed differences. A point off the support cancels between the two sides at this very node, since all other data are unchanged. This is the only step at which a negative $E$ is allowed. No negative power of the formal variable $t$ occurs in $\widehat H$. Section~\ref{sec:arithmetic} evaluates the separated sums exactly in $R$.
+
+Every node difference is a unit. Ordinary Lagrange interpolation in $R[t]$ therefore recovers $\widehat H$. Retain only its coefficients of degrees $0$ through $K$. In the power basis choose representatives in $[0,M_0)$ for their individual coordinates. By \eqref{eq:cleared} each such coordinate is divisible by $p^e$. Divide these integers by $p^e$, reduce modulo $p$, and multiply by $(D'\bmod p)^{-1}$. This is well defined because changing the representative by $M_0$ changes the quotient by $p$. In this way we recover exactly $H_{\rm can}\bmod p$, without an inverse of $p$ in any ring.
+
+Perform this recovery for each group with its own $D_{\rm w}$. Sum in $k[t]/(t^{K+1})$, substitute $t(S)$, and multiply by the branch factor \eqref{eq:branch}. Summing over branches gives $G(S)$ modulo $S^{K+1}$. By \eqref{eq:K} its degree is at most $K$, so we have the full polynomial. Evaluate at $1$ and divide by $D(1)^{e_0}$. This recovers the full sum \eqref{eq:normal} with its own $K$ and $e_0$. Finally add the recovered sums for the query in $k$.
+
+\begin{example}[Why the division is late]\label{example:lift}
+Take the weights in Example~\ref{example:weights} at $p=3$. A level has integer weights $3,-45,1$ after multiplication by three. A single level requires modulus $9$ and two levels can use modulus $27$. For the zero label at one level the sum of the cleared weights is $3$. Every nonzero label gives $-45+48=3$ as well.
+
+Even if a polynomial is divisible by three modulo $t^{K+1}$, its individual node values need not be divisible by three. In $(\Z/9\Z)[t]$, $3+t^{K+1}$ at $t=1$ gives $4$. Likewise lifting two copies of the same unit independently can change the answer. Modulo four the two lifts $1,3$ of the same residue have sum zero, whereas two copies of $1$ have sum two. After division by two the residues differ. These examples explain the shared lifts and the order of reconstruction.
+\end{example}

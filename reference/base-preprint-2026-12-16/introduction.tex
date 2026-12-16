@@ -1,0 +1,74 @@
+\section{The question and the two bounds}\label{sec:introduction}
+
+Let $p$ be a prime and $f$ a monic irreducible polynomial of degree $m$ over $\F_p$.
+The field $k=\F_p[t_0]/(f)$ of size $q=p^m$ is given in its power basis. We allow all nonsingular long Weierstrass equations
+\begin{equation}\label{eq:curve}
+ E:\quad y^2+a_1xy+a_3y=x^3+a_2x^2+a_4x+a_6
+\end{equation}
+over $k$, with identity $O$. Given $P,Q\in E(k)$, the requested output is the least $i\ge0$ with $[i]P=Q$, or a separate word for absence. A second output format includes $\ord(P)$ even on failure. No order, factorization or membership promise is supplied. All integers are in binary. Write
+\[
+ n=3+\lceil\log_2 q\rceil,\qquad X_n=\sqrt{n\log_2 n},\qquad
+ L_q[1/2,c]=\exp\big((c+o(1))\scale\big).
+\]
+Thus an upper bound with constant $c$ means $\log_2 T\le(c+o(1))X_n$ as $q\to\infty$, uniformly on valid inputs.
+
+\begin{theorem}[Machine-checked existence, {\cite{verified}}]\label{thm:formal}
+For some fixed real $c>0$, a fixed deterministic single-tape machine solves the problem in worst-case bit time bounded by $L_q[1/2,c]$. The version returning the order as well has such a bound, possibly with a different constant.
+\end{theorem}
+
+\begin{theorem}[Explicit bound by mathematical analysis]\label{theorem:search}
+For each of the two output formats there is a fixed deterministic single-tape machine whose worst-case bit time is bounded by $L_q[1/2,\sqrt{12}]$.
+\end{theorem}
+
+The two theorems have the same input and output conventions. Section~\ref{sec:formal} identifies the archived proof of Theorem~\ref{thm:formal}. We give an independent argument for Theorem~\ref{theorem:search} in Sections~\ref{sec:nets}--\ref{sec:cost} and Appendix~\ref{app:gaussian}. This primarily AI-generated work awaits human review. Neither time bound predicts a practical crossover.
+
+\subsection{Where the leading constant comes from}
+
+Arrange about $\sqrt n$ small digits into $d$ groups of equal capacity. Write $Y$ for the radix of a whole group. The integer choices in \eqref{eq:parameters} give
+\begin{equation}\label{eq:scalesintro}
+ d\sim\sqrt{12}\sqrt{n/\log_2 n},\qquad
+ \log_2 Y=(1/\sqrt{12}+o(1))X_n.
+\end{equation}
+Write $\SM$ for a factor of the form $2^{O(\sqrt n)}$ in an upper bound. Fixed products and fixed powers of such factors still have this form. Their logarithms are $o(X_n)$.
+
+The key distinction for a single head is how far it needs to move during each part of the calculation. We store dense coefficient arrays on the right of an origin marker. To evaluate the sum at one interpolation node, we first evaluate the fixed series there. Their values, together with short descriptions of the exponents and constraints, fit on the left. The head stays on that side throughout the numerical sum, then brings one ring element back to the marker.
+
+\begin{center}\small
+\begin{tabular}{@{}p{.40\linewidth}lll@{}}
+\toprule
+Stage & Count & Cost per item & Total\\
+\midrule
+Operations with array access & $Y^8$ & $Y^2$ & $Y^{10}$\\
+Local node evaluations & $Y^2$ & $Y^4 n^{d/2}$ & $Y^6 n^{d/2}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+All entries suppress factors $\SM$. A node uses at most $\SM Y^4$ frequency tuples. Each tuple entails at most $d$ interval restrictions and can be handled in $\SM n^{d/2}$ steps. The two rows account for different runs of the head, so we add their costs. In units of $X_n$ the normalized logarithmic bound is
+\[
+        \max\left\{\frac{10}{\sqrt{12}},
+            \frac6{\sqrt{12}}+\frac{\sqrt{12}}2\right\}=\sqrt{12}.
+\]
+Section~\ref{sec:cost} proves that the numerical calculation never needs to retrieve an array coefficient after a node has been prepared.
+
+\subsection{How the sum identifies an integer}
+
+An elliptic net vanishes on relations among points. A polynomial quotient, evaluated even where both original terms vanish, produces a weight with the opposite support. A sum of weights could vanish by cancellation. By varying the center and the squared length of a digit vector, we arrange that a solution contributes alone to at least one sum. Once a sum is nonzero, fixing one digit at a time recovers a witness.
+
+The remaining difficulty is evaluating a sum whose individual terms need not be enumerated. We deform all points together to a nodal curve. Theta expansions on this family have quadratic exponents and signed inequalities. A signed difference for each of at most $d$ quotients leaves just one interval per quotient after expansion. A rational identity replaces many coordinate restrictions by a single quadratic test at each digit level. Simultaneous approximation of the remaining intervals uses a lattice Gaussian algorithm whose dependence on dimension $s$ is $2^{O(s)}$.
+
+\subsection{Relation to earlier work}
+
+We use $L[1/2]$ as shorthand for $L_q[1/2,c]$ with an absolute constant $c>0$. For $b=\lceil\log_2 q\rceil$, this means a bound of $2^{O(\sqrt{b\log b})}$. The claim in the abstract concerns a uniform worst-case bound over all elliptic curves and all explicitly presented finite fields.
+
+\Needspace{5\baselineskip}
+\head{Field restrictions and heuristics}
+Diem~\cite[Theorem~2]{diem} proved an expected-time bound that is subexponential for certain families of extension fields. For binary fields $\F_{2^b}$, Semaev~\cite{semaevbinary} gave a heuristic estimate of $2^{O(\sqrt{b\log b})}$ based on summation polynomials and a first fall degree assumption. Theorem~\ref{theorem:search} requires no such assumption.
+
+\head{Prime fields}
+Let $q=p>3$ be prime and suppose $Q\in\langle P\rangle$. Given the order of $P$, Akshima et al.~\cite[Corollary~2]{akshima} give an expected time bound of $2^{O(b/(\log b)^{1/4})}$. For each fixed integer $h\ge2$, Kaarelson~\cite[Theorem~1]{kaarelson} obtains expected time $p^{2/h+o(1)}$ as $p$ grows. Under a tensor contraction assumption, Liu, Zhang and Ren~\cite[Theorem~1.1]{lzr} give a deterministic bound of $2^{O(b/\sqrt{\log\log b})}$ for prime-order curves. Saroha~\cite{saroha} extends that result to arbitrary curves over prime fields and includes a membership test under the same assumption. The bounds above do not give the $L[1/2]$ rate.
+
+\head{Coordinates and elliptic nets}
+The algorithm uses the coordinates of points throughout, so Shoup's lower bound for generic group algorithms~\cite[Theorem~1]{shoup} does not apply. Lauter and Stange~\cite[Theorem~1]{lauter} related elliptic curve discrete logarithms in odd characteristic to problems about elliptic divisibility sequences. We use Stange's elliptic nets~\cite{stange} to construct weights supported on solutions, then sum the weights over spheres. The quadratic summation method grew out of earlier work on multiplicative groups of finite fields~\cite{zhang}.
+
+\head{Earlier versions}
+Our preprint of 15 December 2026~\cite{earlier} introduced the sphere and theta approach and proposed the same leading constant on multiple tapes with a smaller space bound. Here we use rational residue weights in every characteristic and count the movements of a single head. We retain dense arrays, allowing $\SM Y^2$ bits of space. The separate Lean proof~\cite{verified} uses a different search procedure.

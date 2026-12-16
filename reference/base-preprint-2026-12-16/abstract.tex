@@ -1,0 +1,12 @@
+\begin{abstract}
+We present a deterministic classical algorithm for computing discrete logarithms on arbitrary elliptic curves over finite fields $\mathbb{F}_q$. The algorithm runs in worst-case time
+\[
+L_q[1/2,\sqrt{12}]
+=\exp\!\left((\sqrt{12}+o(1))\sqrt{\ln q\,\ln\ln q}\right).
+\]
+To the best of our knowledge, this is the first publicly described classical approach to achieve an $L[1/2]$ time bound for the general elliptic curve discrete logarithm problem.
+
+Our approach reduces the search for a discrete logarithm to the evaluation of weighted sums. Given two points $P$ and $Q$, we use elliptic nets to construct a weight that is nonzero precisely when $[x]P=Q$. By representing candidate logarithms as digit vectors and summing over spheres, we can isolate individual solutions and recover their digits successively. The key to evaluating these sums efficiently is a connection between elliptic nets, theta functions and Gaussian sums over lattices.
+
+We also give an independent formal proof in Lean~4 that a different deterministic algorithm solves the same problem in worst-case time $L_q[1/2,c]$ for some absolute constant $c>0$.
+\end{abstract}

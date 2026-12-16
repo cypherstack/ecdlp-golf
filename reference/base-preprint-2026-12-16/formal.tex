@@ -1,0 +1,45 @@
+\section{The common specification and the archived proof}\label{sec:formal}
+
+\subsection{From a word to a mathematical problem}
+
+The specification in \formalurl{Specification}{Specification.lean} is independent of the evaluator. A natural number has its binary digits in increasing order of significance, with digit $\beta$ written as $1\beta$. Append $00$. The number zero has no preceding digits. A pair has the tag $01$ followed by the two words. Tuples associate to the right and lists end with number zero. These rules give a unique parse by recursion.
+
+Write residues in $[0,p)$, polynomials in ascending coefficient order and field elements with exactly $m$ coefficients. The list for $f$ includes its leading $1$. Use the number zero for $O$ and a coordinate pair for a finite point. The input is
+\[
+             ((p,f),\,(a_1,a_2,a_3,a_4,a_6),\,P,\,Q).
+\]
+Its length is $O(n)$ since $m(1+\log p)=O(n)$. Primality, irreducibility, nonsingularity and incidence are promises. No behaviour is specified on malformed words. The problem uses explicit coordinates throughout.
+
+The failure word is $00$. A successful value $i$ is the pair of numbers $(i,0)$, so $i=0$ gives $010000$. For a joint answer pair the order with the answer word. The head starts over the first input symbol in state zero and halts over the first output symbol with all other work erased. The tape is two-sided. Its blank and the symbols for bits zero and one have distinct codes $0,1,2$. The machine has a fixed finite alphabet and finite control.
+
+In \code{SearchAt}$(c)$ the machine and a clock $t:\N\to\N$ are chosen before the valid input. The machine halts in at most $t(q)$ transitions and returns the specified answer. The clock satisfies
+\[
+ \frac{\ln t(q)}{\scale}\longrightarrow c,\qquad
+ t(q)\le \exp\big((c+\epsilon)\scale\big)
+ \quad\text{eventually for every }\epsilon>0 .
+\]
+The predicate \code{OrderAndSearchAt} uses the same quantifiers and requires the order even if the logarithm is absent. The limit concerns the upper bound. The running time on a particular input can be smaller.
+
+\subsection{What was checked}
+
+\begin{proof}[Proof of Theorem~\ref{thm:formal}]
+In the versioned archive~\cite{verified}, the following declarations in the namespace \code{ECSolve} are proved in \formalurl{Verification}{Verification.lean}.
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Declaration & Proposition, with namespace omitted\\
+\midrule
+\code{elliptic\_discrete\_logarithm} & $\exists c\in\R,\quad 0<c\ \wedge\ \code{SearchAt}(c)$\\
+\code{order\_and\_logarithm} & $\exists c\in\R,\quad 0<c\ \wedge\ \code{OrderAndSearchAt}(c)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The definition of correctness quantifies over every natural solution, so in the success case the returned integer is the least one. In the other case it proves nonexistence. The predicate for a pair also specifies the least positive period. Thus the two propositions give the stated conclusions.
+
+To locate the main dependencies, \formalurl{Algorithm}{Algorithm.lean} proves correctness of the algorithm from an annihilator, primary decomposition and weighted prefix searches. The simultaneous reconstruction and the implementation of the numerical solver in \formalurl{Gauss}{Gauss.lean} discharge the prefix-cost premise of \formalurl{AlgorithmBits}{AlgorithmBits.lean}. The machine compiler accounts for bit operations and single-tape simulation. There is no unimplemented summation oracle in the two declarations above.
+\end{proof}
+
+The \tagref{} archive uses Lean 4.30.0-rc2. Its main build checks 508 local modules. The build with optional parameter results checks 522. The declaration audit allows only propositional extensionality, classical choice and the quotient axiom. Nanoda and con-leche also accepted the exported proofs of the search theorem and its expanded single-tape statement. The \href{https://github.com/kzoacn/math/tree/ec-dlog-lean-v1/lean/ec-dlog-lean/checks}{external checks} specify the two roots and their dependencies.
+
+\head{Separation of the arguments}
+The following construction uses spheres in place of the prefix queries, and a different lattice sum routine. We do not assign a numerical value to the exponent of the archived compiler. Theorem~\ref{theorem:search} will follow by counting the operations and tape movements of the construction itself.

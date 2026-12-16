@@ -1,0 +1,135 @@
+\section{A rational identity for many digits at once}\label{sec:shells}
+
+A geometric index $k$ in \eqref{eq:cone} can have size of order $Y^2\SM$. Ordinary base-$B$ digits would create one interval per place. We use redundant digits and a single quadratic test for \emph{all} coordinates at each level. The identity that makes this possible is over $\Q$. The next section explains how to use it even when the denominators are divisible by the input characteristic.
+
+\subsection{An identity on simultaneous residue classes}
+
+Let $A\ge2$ be even, $B=A^2+1$ and $N_0=4B$. For $h\ge1$ and $z\in(\Z/B)^h$ define
+\[
+ R(v,w)=\|v\|^2+\|w\|^2,\qquad
+ a_j(z)=\#\{(v,w)\in\Z^{2h}:v+Aw\equiv z\bmod B,\ R(v,w)=j\}.
+\]
+
+\begin{lemma}[Common weights]\label{lemma:shells}
+Put $H_h=\lfloor hN_0^2/12\rfloor$. There are rational numbers $c_0,\ldots,c_{H_h}$ such that
+\begin{equation}\label{eq:shellid}
+                 \sum_{j=0}^{H_h} c_j a_j(z)=1
+                 \qquad\text{for every }z .
+\end{equation}
+The weights and a positive common denominator of polynomial bit length can be found in $(B+h)^{O(1)}$ bit operations.
+\end{lemma}
+
+\begin{proof}
+Give $\Z^2$ the squared norm $2(v^2+w^2)$. The lattice $L_B$ defined by the zero residue has basis $(B,0),(-A,1)$ and Gram matrix
+\[
+ G=2B\begin{pmatrix}B&-A\\-A&1\end{pmatrix},
+ \quad \det G=4B^2,\qquad N_0G^{-1}=2\begin{pmatrix}1&A\\A&B\end{pmatrix}.
+\]
+Write $L=L_B^h$, $\cD=L^\vee/L$ and $Q_L(x)=\langle x,x\rangle/2$. The pairing $\beta$ on $\cD$ modulo one is nondegenerate. The quadratic form $Q_L$ on $\cD$ takes values in $\frac1{N_0}\Z/\Z$, and $N_0\cD=0$. Since $L\subseteq\Z^{2h}\subseteq L^\vee$, each $z$ picks out a coset $\delta_z$ on which $Q_L$ is integral.
+
+For $\Im\tau>0$ put $\ee(t)=\exp(2\pi\ii t)$ and
+\[
+ \theta_\delta(\tau)=\sum_{x\in L+\delta}\ee(\tau Q_L(x)).
+\]
+The coefficients of $\theta_{\delta_z}$ at infinity are $a_j(z)$. For $M=\left(\begin{smallmatrix}a&b\\ c&d\end{smallmatrix}\right)\in\SL_2(\Z)$ let $F|_h M=(c\tau+d)^{-h}F(M\tau)$. Put $T:\tau\mapsto\tau+1$, $S_0:\tau\mapsto-1/\tau$. On the column of theta functions these generators act by the standard Weil matrices for a finite quadratic module~\cite[Definition~5.1]{stromberg}. In our conventions they are
+\begin{align*}
+ U_T e_\delta&=\ee(Q_L(\delta))e_\delta,\\
+ U_{S_0} e_\delta&=\frac{(-\ii)^h}{\sqrt{|\cD|}}
+          \sum_{\gamma\in\cD}\ee(-\beta(\gamma,\delta))e_\gamma .
+\end{align*}
+The first is immediate. For the second apply Poisson summation~\cite[pp.~2--4]{elkies} to the Gaussian on the translate. The covolume is $\sqrt{|\cD|}$ and the rank is $2h$. The two Fourier signs agree on the theta column because $\theta_{-\gamma}=\theta_\gamma$. Use the displayed negative sign for the matrix. In particular every transform is bounded at infinity and
+\begin{equation}\label{eq:othercusp}
+  [\mathfrak q^0](\theta_{\delta_z}|_h S_0)
+       =\frac{(-\ii)^h}{(2B)^h},
+\end{equation}
+where $\mathfrak q=\ee(\tau)$. Only the zero coset contributes a constant term.
+
+\head{A common multiplier}
+We verify the congruence subgroup needed for the degree bound. For $a\in\cD$ put
+\[
+ X_a e_z=e_{z+a},\qquad Z_a e_z=\ee(\beta(a,z))e_z,\qquad
+ V_{r,s}(a)=\ee(rsQ_L(a))X_{ra}Z_{sa}.
+\]
+Conjugation by $U_T$ changes $(r,s)$ to $(r,r+s)$ and conjugation by $U_{S_0}$ changes it to $(s,-r)$. Indeed the latter sends $X_{ra}$ to $Z_{-ra}$ and $Z_{sa}$ to $X_{sa}$, and reversing their order contributes $\ee(-2rsQ_L(a))$. For a word representing $M$ the action on the column $(r,s)^t$ is therefore $J M J$, where $J$ exchanges the coordinates. The operators $V_{r,s}(a)$ depend only on $(r,s)\bmod N_0$.
+
+If $M\equiv I\bmod N_0$ the word matrix commutes with every $X_a,Z_a$. The $Z_a$ force it to be diagonal by nondegeneracy, and the $X_a$ force the diagonal entries to agree. For $M\in\Gamma_1(N_0)$, meaning $M\equiv T^b\bmod N_0$ for some $b$, the word matrix is a scalar times $U_T^b$. Consequently every integral component of the theta column transforms by the same scalar. This argument works for any word for $M$.
+
+\head{A finite vanishing test}
+Suppose $F=\sum_z b_z\theta_{\delta_z}$ is nonzero. Let $m_0=[\SL_2(\Z):\Gamma_1(N_0)]\le N_0^2$, since the bottom row modulo $N_0$ determines a left orbit under $\Gamma_1(N_0)$. Take the product of $F|_h M$ over representatives of $\Gamma_1(N_0)\backslash\SL_2(\Z)$, including the identity. It is nonzero and transforms under the full group by a character, since the factors are permuted up to constants. The relations $S_0^4=I$ and $S_0^2=(S_0T)^3$ show that the twelfth power of the character is trivial. The twelfth power of the product is a holomorphic form of weight $12hm_0$ for the full group. By the valence formula~\cite[Theorem 2.11]{stein} its order at infinity is at most $hm_0$. It is at least $12\ord_\infty F$ because the other factors are bounded. Hence vanishing through $H_h$ forces $F=0$.
+
+By \eqref{eq:othercusp} a relation on the truncated coefficient vectors must have $\sum_z b_z=0$. Over $\Q$ the functional sending each vector to one is therefore well defined on the span. Extending to the whole vector space gives \eqref{eq:shellid}.
+
+\head{Constructing the weights}
+In $\Q[X]/(X^{H_h+1})$ enumerate the one-coordinate polynomials $V_b$ for each residue $b$, by trying $|v|,|w|\le\sqrt{H_h}$. In the direct sum of this ring and $\Q$, start with $(1,1)$. At each of $h$ stages send a basis through the $B$ linear maps $(V,c)\mapsto(VV_b,c)$ and retain a maximal independent sublist of the images. All partial products use the same truncation. At the last stage these pairs span all the required pairs, with at most $H_h+2$ retained. Solve for the functional on this list. Its values then hold on the entire span.
+
+Each retained vector is an actual product with coefficients at most $(1+2\sqrt{H_h})^{2h}$. Exact elimination with minor bounds gives polynomial bit lengths, including denominators. More explicitly one can use a nonsingular minor for the pivot columns of the final system, set the other unknowns to zero and take the absolute determinant of that minor as common denominator. This gives the claimed deterministic bit bound.
+\end{proof}
+
+\begin{example}\label{example:weights}
+For $A=2$, $h=2$ we have $B=5$ and $H_h=66$. Take $c_0=1$, $c_2=-15$, $c_{66}=1/3$ and zero elsewhere. Enumeration in $[-8,8]^4$ gives $(a_0,a_2,a_{66})=(1,0,0)$ for the zero label and $(0,1,48)$ for all other labels. This identity will also serve in characteristic three, where the last weight has no direct reduction.
+\end{example}
+
+\subsection{Splitting a signed cone by slope}
+
+In \eqref{eq:cone} put $E_l=T_l+T_{\nu+1}+\nu k$, $w=bl+k$. Use
+\[
+ H_0=\ind_{\nu\ge0},\qquad
+ H_\lambda=\ind_{2\nu\ge\lambda(2k+1)}\quad(0<\lambda<\infty),
+ \qquad H_\infty=\ind_{k<0}.
+\]
+With $\lambda_j=B^{2j}/(4K)$ write the telescoping sum
+\begin{equation}\label{eq:slope}
+ \chi=(H_0-H_{\lambda_0})+
+ \sum_{j=0}^{g-1}(H_{\lambda_j}-H_{\lambda_{j+1}})
+ +(H_{\lambda_g}-H_\infty).
+\end{equation}
+For $k\ge0$ these indicators are nonincreasing in the ordered list, and for $k<0$ nondecreasing. Thus nonzero differences have the original signs. In their support,
+$|\nu|\,|k+1/2|\le T_{\nu+1}+\nu k$ and $E_l\ge0$.
+For terms of order at most $K$ this gives the following choices of coordinates and numbers of low digits.
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Part & Coordinates & Numbers of levels\\
+\midrule
+Ordinary theta & $l$ & $g$\\
+First difference, $\nu=0$ & $L=2l-1,\ w$ & $g,\ 2g$\\
+Middle difference $j$ & $l,\nu,k$ & $g,\ j,\ 2g-j$\\
+Last difference & $l,\nu,k$ & $g,\ g,\ g$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Indeed in the first difference $\nu^2\le K\lambda_0=1/4$, and the paired remainder has $|L|\le5\sqrt K$, $|w|\le4K$, as $b\le\sqrt K$. In the middle range
+$\lambda_j\le|\nu|/|k+1/2|\le\lambda_{j+1}$, so
+$|\nu|\le B^{j+1}/2$ and $|k|\le1+2K/B^j$.
+In the last range $|k|\le1+2K/Y$ and $|\nu|\le\sqrt{2K}$. In every part $|l|\le1+\sqrt{2K}$. The original indicator inequalities, not these upper bounds, determine which side includes an equality. Only the first part fixes $\nu$ exactly. For $\nu=0$ its test is $k\ge0$. Points with $\nu\ne0$ in that first difference have degree greater than $K$ and are omitted.
+
+\subsection{One common ball at the top}
+
+For a coordinate $y$ with the indicated number $m_y$ of levels write
+\begin{equation}\label{eq:digits}
+ y=\sum_{j<m_y} B^j(v_{yj}+u w_{yj})+B^{m_y} z_y.
+\end{equation}
+Here $u=A_{\rm rad}$. At level $j$ collect every active coordinate into a single group of size $h_j$. Impose $R_j\le H_{h_j}$ and multiply by the weight in \eqref{eq:shellid} at $R_j$. For each fixed tuple of output integers the total representation weight over $\Q$ is one. First sum over choices giving their required residues at the lowest level. For each choice the next target integers are obtained by subtracting and dividing by $B$. The same assertion at the next level proves the claim by induction. Different levels use separate weights. No independence of coordinates within a level is needed.
+
+Let $H_*=\max_j H_{h_j}$, taking zero for an empty list. For every required output in the ranges above, and every representation satisfying the low-level constraints,
+\[
+ |z_y|\le |y|/B^{m_y}+(1+|u|)\sqrt{2H_*}/(B-1).
+\]
+The right side is at most $\SM$. Use one constraint $\sum_y z_y^2\le V_*$ with $V_*$ the sum of squares of the rounded upper bounds. It removes none of these representations. Conversely, for \emph{every} tuple satisfying the quadratic restrictions, \eqref{eq:digits} gives
+\[
+ |y|\le (1+|u|)\lceil\sqrt{H_*}\rceil
+                 \frac{B^{m_y}-1}{B-1}
+       +B^{m_y}\lceil\sqrt{V_*}\rceil
+       \le B^{m_y}\SM .
+\]
+Use this larger bound for interpolation, including tuples whose exponents exceed $K$. In particular, even after separating the two indicators of a middle difference, $|\nu k|\le Y^2\SM$. In the first part $l=(L+1)/2$ and $k=w-bl$. Impose odd $L$ by solving for its lowest $v$-digit, which has coefficient one. If $L=v+\sum c_j z_j'$, put
+$v=1+2z'-\sum (c_j\bmod2) z_j'$. This parametrization is bijective. Both $l$ and $k$ are integral affine functions in the new variables. The new variable is bounded by $\SM$ on the constrained set.
+
+\begin{lemma}\label{lemma:finite}
+For each fixed choice of differences, multiply the weights at a level by their positive common denominator. Let $D_{\rm w}$ be the product of these denominators. With the indicated restrictions the integer-weighted expansion agrees through degree $K$ with $D_{\rm w}$ times the contribution of that choice, including the paired interpretation at $\nu=0$. The assertion holds over any commutative coefficient ring for fixed unit bases. No separate condition on the total $t$-exponent is necessary. The number of integer variables is $O(\sqrt n)$ and each completely separated term uses at most $d$ affine intervals.
+\end{lemma}
+\begin{proof}
+Before separating the two indicators in a difference all contributing exponents are nonnegative. An individual exponent above $K$ cannot contribute. For $\nu=0$, negate every digit and the top variable of $L$, leaving $w$ unchanged. This implements \eqref{eq:reflection}, preserves all quadratic constraints and weights, and reverses the sign. The parity substitution is a bijection on the set where this involution acts. In its new coordinates the free variable $z'$ for $L$ changes to $-1-z'$ as the other digits of $L$ change sign. Hence the enlarged support still cancels in pairs, including when several factors are present. Every required unpaired tuple is fully covered. Its total representation weight after clearing is $D_{\rm w}$ by the digit induction, an equality of integers. This reasoning holds before any specialization, since the powers of the units depend only on the represented integers. This proves equality modulo $t^{K+1}$.
+
+The dimension is $O(a+gd)=O(\sqrt n)$. There are at most $(2g+4)^d$ choices of slopes and signs, bounded by $\SM$. For each choice one indicator per quotient remains. On the finite support a half-line can be cut to a finite interval by the digit bounds. Clear its rational coefficients by positive denominators first. The largest lengths have logarithm $O(\log K+\log\SM+\log n)=O(X_n)$. For example a finite slope gives $8K\nu-B^{2j}(2k+1)\ge0$, now an integral half-line test with a computable bound on the absolute value of its left side. The difference may be separated at a unit interpolation node as explained next. In particular a negative exponent from just one side is never treated as a negative power of a formal uniformizer.
+\end{proof}

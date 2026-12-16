@@ -1,0 +1,2709 @@
+% Status: preprint.
+\documentclass{deadmath-paper}
+\hypersetup{pdfauthor={Joshua Babb, Brandon Goodell, Rigo Salazar, Freeman Slaughter, Luke Szramowski},pdftitle={Algorithmic Reductions, Structural Barriers, and Open Conjectures for Subexponential Elliptic Curve Discrete Logarithms}}
+
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Th}{\Theta}
+\newcommand{\DS}{D_*}
+\newcommand{\Sp}{\operatorname{Sp}}
+\newcommand{\SL}{\operatorname{SL}}
+\newcommand{\PSL}{\operatorname{PSL}}
+\newcommand{\ord}{\operatorname{ord}}
+\newcommand{\e}{\operatorname{e}}
+\newcommand{\Sphere}{\operatorname{Sphere}}
+\newcommand{\val}{\operatorname{val}}
+
+\title{Algorithmic Reductions, Structural Barriers, and Open Conjectures for Subexponential Elliptic Curve Discrete Logarithms}
+\shorttitle{Reductions, barriers, and conjectures for $L_q\lbrack 1/2\rbrack$ ECDLP}
+\author{Joshua Babb \and Brandon Goodell \and Rigo Salazar \\ Freeman Slaughter \and Luke Szramowski}
+% \affiliation{}
+\date{December 16, 2026}
+\dmsseries{Research Preprint}
+\dmsnumber{CS-DMS-2026-ECDLP}
+\dmsmsc{11Y16, 11G20, 11F27, 65D32, 68Q25}
+\dmskeywords{Elliptic curve discrete logarithms, subexponential complexity, lattice Gaussian sums, Smolyak quadrature, modular curves, summation polynomials}
+\dmshash{auto}
+
+\begin{document}
+
+\maketitle
+
+\begin{dmsabstract}
+At $256$ bits our methods for computing elliptic curve discrete
+logarithms cost an estimated $2^{701.2}$ to $2^{885.9}$ bit operations.
+For a subgroup of prime order comparable to the field size, generic
+square-root search takes about $2^{128}$ group operations.
+On 16 December 2026 Zhang gave a deterministic algorithm over every
+finite field $\F_q$ with subexponential time bound $L_q[1/2,\sqrt{12}]$.
+Zhang's cost model puts the crossover with square-root search at
+$122{,}080$ bits without padding and $266{,}925$ bits with padding.
+
+We reduce the rank-$s$ lattice Gaussian cost factor from $2304^s$ to
+$16^s$ by summing positive parity masses.
+We dispense with modular forms by using a weighted ellipsoid cutoff and
+a single logarithmic Smolyak integral. This deterministic variant runs in
+time $L_q[1/2,\sqrt{48}]$ over prime fields, small-characteristic fields,
+and bounded-conductor abelian extensions, and $L_q[1/2,\sqrt{56}]$ over
+arbitrary extension fields.
+The asymptotic constant increases. Even so, the estimated crossover
+occurs much earlier.
+For digit radix $B$ and block radix $Y$, the block model omits the
+separate $B^{15}$ factor and requires multiple digits per block.
+Its crossovers are $8{,}800$ bits in odd characteristic and $8{,}608$
+bits in characteristic two.
+If we count the full local algebraic factor $B^{15}Y^{12}$ and allow
+single-digit blocks, the crossovers rise to $13{,}728$ and $13{,}472$
+bits, respectively.
+We prove lower bounds for sign recovery by off-diagonal products, linear
+quadrature over scales, and isogeny parametrization in single-relation
+methods. We also state three open conjectures.
+Appendix~\ref{app:algorithm} specifies the algorithm in full.
+Appendix~\ref{app:proofs} gives the proofs.
+\end{dmsabstract}
+\raggedbottom
+
+\section{Introduction and Cost Model}\label{sec:intro}
+
+Let $E$ be an elliptic curve defined over a finite field $\F_q$ with
+$q=p^m$ and $p$ prime.
+Write $n=\lceil\log_2 q\rceil$.
+Given a base point $P\in E(\F_q)$ of known prime order $N$ and a target
+point $Q\in\langle P\rangle$, the elliptic curve discrete logarithm
+problem asks for the unique class $x\in\Z/N\Z$ such that $[x]P=Q$.
+Appendix~\ref{app:algorithm} handles the general case where $N$ is
+unknown or composite by computing $\#E(\F_q)$, separating the $2$-primary
+and $p$-primary components, and combining the resulting congruences by
+the Chinese remainder theorem.
+Generic algorithms that access $E(\F_q)$ only through group operations
+and equality tests require $\Omega(\sqrt{N})$ group operations to
+succeed with constant probability~\cite{nechaev,shoup}.
+Shanks's baby-step giant-step method and Pollard's $\rho$ method attain
+this bound.
+Throughout this paper we compare our bit-operation estimates for $N\asymp q$
+against the group-operation benchmark $q^{1/2}\approx 2^{n/2}$.
+
+On 16 December 2026 Zhang introduced a deterministic algorithm over every
+finite field $\F_q$ with running time $L_q[1/2,\sqrt{12}]$~\cite{base},
+where for $\theta\in(0,1)$ and $c>0$,
+\[
+ L_q[\theta,c]
+ := \exp\Bigl((c+o(1))(\ln q)^{\theta}(\ln\ln q)^{1-\theta}\Bigr).
+\]
+Zhang tests many candidate values of $x$ simultaneously by evaluating a
+scalar sum in $\F_q$ constructed from an elliptic net.
+Let $M$ denote the odd divisor of the group order prime to $p$ (so $M=N$
+whenever $N\notin\{2,p\}$), and write $W$ for the normalized elliptic net
+associated with $(P,Q)$ and $C_{b,v}$ for its regular quotient
+(Appendix~\ref{app:a3}).
+Using an odd signed base-$Y$ chain $0=A_0<A_1<\cdots<A_t=M$ with odd
+increments $b_j=A_{j+1}-A_j$, Zhang defines the annihilator weight
+\begin{equation}\label{eq:annihilator}
+ \Omega(v)
+ := \sum_{j=0}^{t-1} C_{b_j,v}\,W_{(A_{j+1}+A_j)v+2e_1}
+    \prod_{r\notin\{j,j+1\}} W_{A_r v+e_1}^2 \in \F_q,
+\end{equation}
+which vanishes unless the integer index $v=(i,-1)$ satisfies $[i]P=Q$.
+For non-increasing odd digit radices $B_0\ge\cdots\ge B_{k-1}\ge 3$ with
+place weights $P_0=1$ and $P_{r+1}=B_r P_r$, set
+$\val(x)=\sum_{r=0}^{k-1} P_r x_r$.
+We compute the following scalar sum exactly over a sphere of digit
+vectors:
+\begin{equation}\label{eq:spheresum}
+ \Sphere(C,k,J,\mathcal{I})
+ := \sum_{\substack{x\in\Z^k,\ \|x\|_2^2=J\\ x\in\mathcal{I}}}
+    \Omega\bigl(C+\val(x),-1\bigr) \in \F_q,
+\end{equation}
+where $C\in\Z$ is a search center, $J\in\Z_{\ge 0}$ is a squared Euclidean
+norm bounded by $J_*=\sum_{r=0}^{k-1}(B_r-1)^2/4$, and $\mathcal{I}$ is an
+optional list of fixed digit restrictions.
+When the search interval around $C$ has width smaller than $N$, at most
+one congruence class in that interval solves $[i]P=Q$.
+Its balanced base-$(B_r)$ expansion has strictly smaller Euclidean norm
+than any other expansion (Appendix~\ref{app:b1}). Thus the smallest
+active sphere $J$ contains exactly one nonzero term. Cancellation is
+impossible. We recover $x$ deterministically by fixing one digit at a
+time in successive restricted sphere queries.
+
+To evaluate~\eqref{eq:spheresum} without iterating over the sphere, Zhang
+degenerates $E$ along a one-parameter family $E_S$ whose fiber at $S=1$
+is $E$ and whose fiber at $S=0$ is a split nodal cubic.
+Near $S=0$, Tate uniformization converts the elliptic-net factors into
+theta series in a formal parameter $t$. Smoothing the quotient range
+gives Gaussian lattice sums whose rank $s$ depends linearly on the digit
+parameters $a$ and $d$.
+Group the $a$ base-$B$ digits ($B\approx q^{1/a}$) into $d$ blocks of
+$g=\lceil a/d\rceil$ digits, setting the block radix $Y=B^g$.
+We count bit operations on a multitape random-access machine (RAM),
+stating single-tape Turing bounds explicitly wherever they differ.
+Write $\alpha$ for the exponent of $Y$ in the local algebraic evaluation,
+$c_{\mathrm{lat}}$ for the base-two cost exponent per lattice variable,
+and $\beta$ for the exponent of $n$ per integration variable.
+Neglecting rounding and polynomial factors in $n$, we model the total
+cost $T(n)$ by
+\begin{equation}\label{eq:balance}
+ \log_2 T(n) \approx \frac{\alpha n}{d} + c_{\mathrm{lat}} s + \beta d\log_2 n.
+\end{equation}
+Balancing the first and third terms gives $L_q[1/2,2\sqrt{\alpha\beta}]$
+whenever the lattice term is lower order (proof in
+Appendix~\ref{app:b1}).
+
+\begin{table}[t]
+\centering
+\caption{Principal symbols used throughout the paper. Appendix~\ref{app:a2}
+gives the exact integer parameter schedules.}\label{tab:notation}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Symbol & Meaning \\
+\midrule
+$p,m,q,n$ & Field characteristic, extension degree, $q=p^m$, bit length $n=\lceil\log_2 q\rceil$ \\
+$N,M$ & Prime base order $N$ and odd annihilator $M$ coprime to $p$ \\
+$a,d,g$ & Digit capacity, block count, and digits per block $g=\lceil a/d\rceil$ \\
+$B,Y$ & Digit radix $B$ and block radix $Y=B^g$ \\
+$J,J_*$ & Scalar squared norm $\|x\|_2^2$ and balanced-sphere bound $J_*$ \\
+$S,t,K$ & Family parameter, Tate parameter, and series truncation order $K$ \\
+$D(S),D_G,\DS$ & Clearing polynomial, $S$-degree bound, and $2^{O(\sqrt{n})}$ factor \\
+$W,N_0$ & Shifted exponent weight bound and interpolation node count \\
+$s,r$ & Lattice Gaussian rank $s$ and doubled rank $r=2s$ \\
+$\alpha,\beta,c_{\mathrm{lat}}$ & Algebraic $Y$-exponent, integration $n$-exponent, and lattice bits/variable \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:notation} lists our notation.
+Lower-order terms dominate at finite input sizes.
+Zhang's unconditional modular-form algorithm achieves
+$(\alpha,\beta)=(6,1/2)$, yet at rank $s=11a$ its lattice factor $2304^s$
+contributes $11\log_2(2304)\approx 122.9$ bits per digit.
+Replacing $2304^s$ by $16^s$ saves $144^{11}$ per digit.
+In Sections~\ref{sec:local}, \ref{sec:algebra}, and~\ref{sec:audit} we
+combine positive-mass summation with outer reconstruction, ellipsoid
+interpolation, Jacobi theta collapse, and single-interval Smolyak
+quadrature. We obtain $(\alpha,\beta)=(12,1)$ without modular forms
+(giving $L_q[1/2,\sqrt{48}]$).
+Let $n_*$ denote the least input length on our $32$-bit grid at which the
+modeled bit count falls to or below $n/2$.
+In characteristic two the block model first crosses at $n_*=8{,}608$ bits,
+where $2^{4{,}299.9}$ compares against $2^{4{,}304.0}$.
+At $16{,}384$ bits Zhang's unpadded estimate of $2^{32{,}305}$ drops to
+$2^{5{,}993.8}$ in the characteristic-two block model and $2^{7{,}516.3}$
+under the full odd-characteristic $B^{15}Y^{12}$ count, both below
+$2^{8{,}192}$.
+
+Section~\ref{sec:walls} proves structural lower bounds for off-diagonal
+sign recovery, basis-reduced ball enumeration, linear scale quadrature,
+and modular function-field degree.
+Section~\ref{sec:conjectures} states three open conjectures on faster
+sign recovery, direct field evaluation, and bounded-interval summation
+relations over $\F_p$.
+Appendix~\ref{app:algorithm} gives the algorithm with both methods of
+scalar evaluation. Appendix~\ref{app:proofs} proves each theorem,
+proposition, and quantitative bound.
+
+\section{Positive-Mass Lattice Summation and Outer Reconstruction}\label{sec:local}
+
+We group the terms of a phased lattice Gaussian sum by parity. All
+cancellation then occurs in the final sum of $2^s$ terms.
+For a positive definite real Gram matrix $M$ of rank $s$, write
+$\|v\|_M^2=v^T M v$.
+Fix a shift $h\in\R^s$ and a character vector $c\in\Z^s$.
+Because parity determines $(-1)^{z^T c}$, the phased sum splits into
+positive parity masses $G_\alpha(M,h)>0$:
+\[
+ G_\alpha(M,h)
+ = \sum_{w\in\Z^s} e^{-\pi\|2w+\alpha+h\|_M^2},
+ \qquad
+ \sum_{z\in\Z^s} (-1)^{z^T c} e^{-\pi\|z+h\|_M^2}
+ = \sum_{\alpha\in\{0,1\}^s} (-1)^{\alpha^T c} G_\alpha(M,h).
+\]
+Squaring $G_\alpha(M,h)$ pairs two points of parity $\alpha$ before
+shifting.
+The half-sum and half-difference are integral. Their parities add to
+$\alpha$ modulo two, and only the half-sum inherits $h$. Write $\oplus$
+for bitwise addition in $\{0,1\}^s$ and $*_\oplus$ for the corresponding
+convolution. The parallelogram identity gives
+\begin{equation}\label{eq:xorconv}
+ G_{\alpha}(M,h)^2
+ = \sum_{\gamma\in\{0,1\}^s} G_{\gamma\oplus\alpha}(2M,h)\,G_{\gamma}(2M,0)
+ = \bigl(G_{\bullet}(2M,h) *_{\oplus} G_{\bullet}(2M,0)\bigr)(\alpha).
+\end{equation}
+Since each mass is positive, the positive square root recovers
+$G_\alpha(M,h)$ unambiguously. For Zhang's complex quadratic-phase sums,
+we split one coordinate at a time and apply Poisson summation in an
+unrestricted difference variable. This replaces the quadratic phase by
+three tables of positive real masses in doubled rank $r=2s$~\cite{p04}
+(Appendix~\ref{app:a8}).
+
+\begin{theorem}[{\cite{p04,p13}}]\label{thm:local}
+Let $(A_0,a,Q)$ be rational rank-$s$ quadratic-phase Gaussian data of
+input bit length $L$ with $A_0\succ 0$.
+At target absolute error $2^{-P_{\mathrm{bit}}}$, deterministic
+evaluation uses $16^s\operatorname{poly}(s,\log P_{\mathrm{bit}})$
+arithmetic operations at working precision
+$O(P_{\mathrm{bit}}+\operatorname{poly}(s,L))$ bits, or
+$16^s\operatorname{poly}(s,L,P_{\mathrm{bit}})$ RAM bit operations, with
+space factor $4^s$.
+On a single-tape Turing machine the time factor is $64^s$, or $16^s$
+using Gray-order Voronoi enumeration within dyadic bands.
+No complex intermediate tables are required.
+When all normalized masses remain representable at working precision, the
+fast Walsh\textendash Hadamard transform evaluates~\eqref{eq:xorconv} in
+$O(s2^s)$ arithmetic operations in rank $s$, or $O(s4^s)$ in doubled
+rank.
+\end{theorem}
+
+Appendix~\ref{app:b2} proves Theorem~\ref{thm:local} and derives the
+four intermediate reductions that lower Zhang's $2304^s$ factor to
+$64^s$: bounding nearest-point ties across parity classes by $3^r$ cuts
+$2304^s$ to $576^s$~\cite{p01}, collapsing equivalent shifts and
+cancelling fourth roots of unity yields $288^s$ per target and $144^s$ in
+batches~\cite{p02}, and index-two Voronoi descent in Gray order attains
+$64^s$ without basis reduction or explicit tie lists~\cite{p03}.
+
+\subsection{Outer Search and Specialization at \texorpdfstring{$S=1$}{S = 1}}
+
+Once the Tate expansion is computed modulo $t^{K+1}$, we need only the
+scalar value of the cleared polynomial $G(S)$ at $S=1$, divided by
+$D(1)^{e_0}$.
+Let $D_G$ bound $\deg_S G$ in the outer step (with $D_G\le K\le\DS Y^2$).
+We transpose the linear map that takes the first $K+1$ coefficients in
+$t$ to $G(1)$. This gives the scalar node weights without a second
+degree-$K$ buffer (Appendix~\ref{app:a9}).
+
+\begin{proposition}[{\cite{p06,p09,p10,p12}}]\label{prop:outer}
+Direct mod-$p$ dual-lattice shell reconstruction and formal $t$-Newton
+inversion reduce the outer RAM and single-tape transition costs from
+$\DS Y^8$ and $\DS Y^{10}$ to $\DS Y^3$ and $\DS Y^5$, respectively.
+In characteristic two with fast series substitution these bounds become
+$\DS Y^2$ and $\DS Y^4$.
+Replacing uniform-radix scanning by decreasing odd Fermat-subset radices
+and a single-pass sphere DFT cuts the outer parameter search from
+$O(a^3 B^5)$ to $O(a^2 B^2\log B)$ inner calls when batched across $J$.
+Given $K+1$ precomputed adjoint moments per branch, each scalar node
+weight at $S=1$ requires $O(K)$ field operations and no second
+degree-$K$ polynomial buffer.
+\end{proposition}
+
+Appendix~\ref{app:b3} proves Proposition~\ref{prop:outer}. We group
+dual-lattice vectors of equal norm into shells. We can then use Newton
+inversion directly in $t$ and dispense with $p$-adic Hensel
+lifting~\cite{p06}.
+Odd characteristic uses the square lattice at level $4B$, whereas
+characteristic two uses the hexagonal Eisenstein lattice at odd level
+$3B$.
+For the outer search, non-increasing odd mixed radices drawn from subsets
+of Fermat radices preserve Euclidean isolation while shrinking the center
+range to $O(a\log B)$.
+A split-nodal linear Weierstrass pencil fixes two marked points as
+constant sections, divides the branch count by eight under simultaneous
+negation, and halves both $K$ and dense-array memory~\cite{p09}
+(Appendix~\ref{app:a5}).
+Transposing Horner's rule~\cite{p10,p12} eliminates the second degree-$K$
+buffer, adding $0.00$ bits to the space logarithm and saving $52.5$ to
+$459.3$ bits in the finite-scale examples of~\cite{p10}.
+
+\section{Series Cutoffs, Shell Symmetry, and Slope Regions}\label{sec:algebra}
+
+Zhang uses finite determination of modular forms on $\Gamma_0(4B)$ to
+bound the number of Tate coefficients he needs. We obtain an elementary
+cutoff from a single positive-definite ellipsoid.
+A weighted arithmetic-geometric mean inequality bounds every product
+$\nu k$ in the quotient-series exponents by an integral quadratic form
+$J_{\mathrm{ball}}(z)$, confining the required lattice tuples to a
+sublevel set $J_{\mathrm{ball}}(z)\le m_{\mathrm{ball}}$
+(Appendix~\ref{app:a7}).
+We shift each truncated unit series $U_r(t)$ to nonnegative degree. We
+then evaluate the resulting polynomial $\widehat{H}(t)$ at $N_0$
+distinct nonzero nodes and accumulate the Lagrange contributions modulo
+$t^{K+1}$.
+
+\begin{theorem}[{\cite{p07,p12}}]\label{thm:mff}
+With $N_0\le\DS Y^4$ interpolation nodes, the ellipsoid cutoff eliminates
+modular forms and $2d$-dimensional recursive box subdivision.
+Over prime fields $\F_p$, small-characteristic fields with $p\le\DS$, and
+abelian extension fields $\F_{p^m}$ of bounded conductor $M_{\mathrm{cond}}$,
+the algebraic cost exponent is $\alpha=12$.
+When $M_{\mathrm{cond}}$ grows polynomially in $n$, the same bound
+$\alpha=12$ holds under the generalized Riemann hypothesis.
+Over arbitrary extension fields $\F_{p^m}$, the exponent is $\alpha=14$.
+Paired with the $\beta=5/4$ physical-space ball quadrature of~\cite{p07},
+these exponents give deterministic time $L_q[1/2,\sqrt{60}]$ for
+$\alpha=12$ and $L_q[1/2,\sqrt{70}]$ for $\alpha=14$ (or
+$L_q[1/2,\sqrt{24}]$ and $L_q[1/2,\sqrt{28}]$ under the heuristic
+$\beta=1/2$ window estimate).
+\end{theorem}
+
+The reduction from $\alpha=14$ to $\alpha=12$ over extension fields
+$\F_{p^m}=\F_p[X]/(f(X))$ avoids computing a full degree-$O(mW)$
+polynomial before reduction modulo $f(X)$ (proof in
+Appendix~\ref{app:b4}).
+For $p\le\DS$, evaluating directly inside the smallest extension
+$\F_{p^r}$ with $p^r>D_Z+\sum_j\deg V_j+2$ removes integer Chinese
+remainder reconstruction altogether~\cite{p07}.
+For larger $p$, if $f(X)$ admits a monic integral lift $\tilde{f}\in\Z[X]$
+of abelian type with conductor $M_{\mathrm{cond}}$, then $\tilde{f}$
+splits into $m$ distinct linear factors modulo every prime
+$\ell\equiv 1\pmod{M_{\mathrm{cond}}}$ not dividing
+$\operatorname{disc}(\tilde{f})$~\cite{p12}.
+Interpolating the remainder of degree less than $m$ at those $m$ roots
+lowers the exponent from $14$ to $12$.
+Under the single-interval quadrature of Section~\ref{sec:audit}
+($\beta=1$), the corresponding asymptotic constants become $\sqrt{48}$
+for $\alpha=12$ and $\sqrt{56}$ for $\alpha=14$.
+
+We also reduce the costs of windows and shells in the modular-form
+variant (Appendix~\ref{app:a7}). Appendix~\ref{app:b5} gives the proofs.
+Pairing rational Gaussian convolution at parameters $(1/4,7/4,15/16)$
+(or the near-optimal triple $(1/2,7/2,1/2)$ of~\cite{p12}) with one
+unrestricted index per block collapses box subdivision from $2d$ to $d$
+dimensions, cutting the recursion slope coefficient from $4.301$ to
+$2.151$ and reducing required Cauchy contour precision by a factor of
+$1{,}365$~\cite{p05,p08}.
+On the hexagonal Eisenstein lattice, the order-$6$ automorphism
+stabilizer divides the Sturm vanishing cutoff by $24$ at each of the $2g$
+shell levels, saving a factor of $24^{2g}=576^g$ in shell periods.
+For one-dimensional shells the terminal box width is $3$, giving a
+Chernoff factor $7^m$ across $m$ coordinates.
+
+\subsection{Parity-Squared Theta Reduction}
+
+For each squared theta factor in the annihilator~\eqref{eq:annihilator},
+we can eliminate one lattice variable per quotient block.
+Define the formal series in $\Z[Z,Z^{-1}][[t]]$ by
+\[
+ \Th(Z,t) = \sum_{u\in\Z} (-1)^u t^{u(u-1)/2} Z^u,
+ \quad
+ \vartheta_3(t) = \sum_{v\in\Z} t^{v^2},
+ \quad
+ \vartheta_2^*(t) = 2\sum_{v\ge 0} t^{v(v+1)}.
+\]
+
+\begin{theorem}[{\cite{p11}}]\label{thm:jacobi}
+In $\Z[Z,Z^{-1}][[t]]$ we have the exact identity
+\begin{equation}\label{eq:jacobi}
+ \Th(Z,t)^2
+ = \vartheta_3(t)\sum_{u\in\Z} t^{u(u-1)} Z^{2u}
+   - \vartheta_2^*(t)\sum_{u\in\Z} t^{u^2} Z^{2u+1}.
+\end{equation}
+Folding $\vartheta_3(t)$ and $\vartheta_2^*(t)$ into the branch projector
+reduces the modular-form-free Gaussian rank from $a+5d$ to $a+4d$.
+At lattice base $16$, each eliminated variable saves $3$ bits in odd
+characteristic (after a $1$-bit parity split) and $4$ bits in
+characteristic two, where $\vartheta_2^*(t)\equiv 0\pmod 2$.
+\end{theorem}
+
+In Appendix~\ref{app:b6} we prove Theorem~\ref{thm:jacobi}. We separate
+pairs of indices by the parity of their sum and count the squared
+factors $m_{\mathrm{sq}}$ exactly.
+
+\subsection{Slope Boundaries and Unit-Fraction Thresholds}
+
+To isolate the signed support of the quotient series
+$\Lambda(t)\mathcal{H}_b(Z,t)$ in $(\nu,k)\in\Z^2$, write
+$H_0=\mathbf{1}_{\nu\ge 0}$ and
+$H_\lambda=\mathbf{1}_{2\nu\ge\lambda(2k+1)}$ for $\lambda>0$
+(Appendix~\ref{app:a6}).
+On the support of the series through degree $K$, the first boundary
+difference $H_0-H_{1/(4K)}$ equals $\mathbf{1}_{\nu=0}\mathbf{1}_{k\ge 0}$,
+which fixes $\nu=0$ and leaves two lattice variables rather than three.
+With $r=\lceil g/2\rceil$ balanced intermediate wedges (setting $r=1$ at
+$g=1$), weighting this cheaper two-variable boundary by $1/16$ in the
+binomial expansion across $d$ blocks replaces $(2r+4)^d$ by
+$(2r+2+1/16)^d$, or $4.0625^d$ when $r=1$~\cite{p11,p12}.
+
+Choosing $K$ so that $Y^2\mid K$ and $K\ge 4Y^2$ makes
+$M_j:=4K/B^{2j}$ an integer for every $0\le j\le g$.
+Dividing the slope inequality by $2B^{2j}$ and rounding the half-integer
+threshold yields the exact integer equivalence
+\begin{equation}\label{eq:unitfrac}
+ 8K\nu - B^{2j}(2k+1) \ge 0 \iff M_j\nu - k \ge 1.
+\end{equation}
+On wedge $j$, this cancels the factor $2B^{2j}$ from the linear-form
+interval length (a reduction of $31{,}253$ at $j=g$ when $B=5,g=3$).
+Across the binomial-weighted slope boundaries, \eqref{eq:unitfrac} saves
+$\log_2(89/57)=0.6428$ bits per block for $g\in\{1,2\}$ and
+$\log_2(129/81)=0.6714$ bits per block for $g=4$~\cite{p14} (proved in
+Appendix~\ref{app:b6}).
+
+\section{Single-Interval Smolyak Quadrature and Finite-Scale Counts}\label{sec:audit}
+
+A single logarithmic integral covers all quotient scales. We no longer
+need to select a dyadic scale in each of the $d$ coordinates.
+Let $L\ge 2$ be the ratio of endpoint scales and put
+$F(x)=\int_0^x e^{-\pi v^2}\,dv$.
+Subtracting two smooth steps gives the exact representation
+\begin{equation}\label{eq:logint}
+ F(x) - F(x/L) = \int_0^{\ln L} x e^{-u} e^{-\pi (x e^{-u})^2}\,du.
+\end{equation}
+Set $u=(1+z)\ln L/2$ for $z\in[-1,1]$. The integrand extends
+analytically to the strip $|\operatorname{Im} u|<\pi/4$ and retains
+Gaussian decay there since $\cos(2\operatorname{Im} u)>0$. We leave a
+$5\%$ margin by restricting to $|\operatorname{Im} u|\le 0.95\pi/4$.
+This gives a Bernstein ellipse in $z$ of semiminor axis
+$0.95\pi/(2\ln L)$ on which the integrand satisfies the uniform bound
+\begin{equation}\label{eq:unifbound}
+ \sup_{x\in\R,\ |\operatorname{Im} u|\le 0.95\pi/4}
+ \bigl|x e^{-u} e^{-\pi (x e^{-u})^2}\bigr|
+ \le \bigl(2\pi e\sin(0.025\pi)\bigr)^{-1/2}
+ = 0.86393\ldots < 1.
+\end{equation}
+Products of~\eqref{eq:unifbound} across $d$ coordinates remain bounded by
+$1$ uniformly in $x\in\R^d$.
+Nested Clenshaw\textendash Curtis rules reuse quadrature nodes across
+levels, and Smolyak's sparse-grid construction combines successive tensor
+differences while replacing each derivative factor $y e^{-\pi y^2}$ by a
+two-Gaussian finite difference~\cite{smolyak,trefethen}
+(Appendix~\ref{app:a7}).
+
+\begin{theorem}[{\cite{p10,p12,p14}}]\label{thm:smolyak}
+A single sparse grid on $[0,\ln L]^d$ covers the entire scale range with
+exponential convergence in the one-dimensional quadrature orders.
+For the two-Gaussian window difference~\eqref{eq:logint}, this lowers the
+integration exponent from $\beta=5/4$ to $\beta=1$.
+Paired with Theorem~\ref{thm:mff}, the deterministic modular-form-free
+running time becomes $L_q[1/2,\sqrt{48}]$ whenever $\alpha=12$ and
+$L_q[1/2,\sqrt{56}]$ over arbitrary extension fields ($\alpha=14$).
+\end{theorem}
+
+Appendix~\ref{app:b7} proves Theorem~\ref{thm:smolyak}, derives the
+asymptotic saving of $0.4678$ bits per block over $(1+2J)^d$ dyadic
+subdivision, and verifies the finite-dimensional node reductions by
+factors of $2.2$ through $71.3$ for $d=2,\ldots,6$.
+We can also trade lattice variables for coarser shells while keeping
+$\beta=1$. Interpolation modulo $p$ at shell depth
+$\eta_{\mathrm{sh}}$ with radix $Y^{1/\eta_{\mathrm{sh}}}$ gives
+$\alpha=6+6/\eta_{\mathrm{sh}}$~\cite{p10,p12}.
+As $\eta_{\mathrm{sh}}$ runs through $1,3/2,2,3$, the leading constant
+$2\sqrt{6+6/\eta_{\mathrm{sh}}}$ decreases through
+$\sqrt{48},\sqrt{40},\sqrt{36},\sqrt{32}$.
+
+\subsection{Explicit Radix Accounting and Crossover Estimates}
+
+The powers of the digit radix $B$ implicit in $\DS$ matter at finite
+input sizes. Indeed, $B^{15}=Y^{15/g}$. When $g=1$, this factor alone
+exceeds $Y^{12}$.
+Part of this dependence enters through the Tate truncation depth
+$K=C_K B^2 Y^2$ (with integral $C_K$ ensuring $K\ge 4Y^2$ and
+$Y^2\mid K$ for~\eqref{eq:unitfrac}), which enters quadratically through
+the balanced ellipsoid bound $m_{\mathrm{ball}}\le 8K^2$.
+
+\begin{theorem}[{\cite{p09,p12,p14}}]\label{thm:audit}
+We count all explicit powers of $B$ and $Y$. Multiplying the number of
+interpolation nodes by the ellipsoid or shell periods and the cost of
+auxiliary field arithmetic gives a local algebraic factor of
+$\Theta(B^{15}Y^{12})$
+without modular forms ($\alpha=12$) and
+$\Theta(B^{11}Y^6/576^g)$ with hexagonal modular shells.
+Minimizing the finite-scale log-cost objective $T_{\mathrm{bits}}(n;a,d)$
+of Appendix~\ref{app:b8} yields the operation exponents and $32$-bit-grid
+crossovers in Table~\ref{tab:scoreboard}.
+\end{theorem}
+
+Two modeling conventions separate the final two rows of
+Table~\ref{tab:scoreboard} (exact formulas in Appendix~\ref{app:b8}).
+The block model omits the separate $B^{15}$ factor ($\gamma=0$) and
+restricts the integer search to $a\ge\lceil\sqrt{n}\rceil$ and
+$2\le d\le\lfloor a/2\rfloor$ (so $g\ge 2$).
+The full count charges $15\log_2 B$ ($\gamma=15$) and searches
+$a\ge\max(4,\lfloor 0.45\sqrt{n}\rfloor)$ and $2\le d\le a$, allowing
+single-digit blocks ($g=1$).
+Both models set $g=\lceil a/d\rceil$ and use the continuous radix
+$\log_2 B=n/a$. Both count the outer search, branch projection, parity
+split, weighted slope wedges, and $16^{a+4d}$ lattice summation. We
+report the least multiple $n_*$ of $32$ with $T_{\mathrm{bits}}(n_*)\le n_*/2$.
+Zhang's unpadded and padded rows keep their original conventions
+from~\cite{base}.
+
+\begin{table}[t]
+\centering
+\caption{Modeled $\log_2 T(n)$ and crossover bit lengths $n_*$ against
+the generic group-operation benchmark $q^{1/2}=2^{n/2}$ on a $32$-bit
+grid. Pairs list odd characteristic first and characteristic two second.
+The block model omits the separate $B^{15}$ factor.}\label{tab:scoreboard}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Regime & $n=64$ & $n=256$ & $n=2{,}048$ & $n=16{,}384$ & Crossover $n_*$ \\
+\midrule
+Square-root baseline $q^{1/2}$ & $32.0$ & $128.0$ & $1{,}024.0$ & $8{,}192.0$ & -- \\
+Base preprint~\cite{base} (unpadded) & -- & $2{,}605$ & -- & $32{,}305$ & $122{,}080$ \\
+Base preprint~\cite{base} (padded) & -- & -- & -- & -- & $266{,}925$ \\
+Blocks ($g\ge 2$) & $345.3/342.3$ & $709.2/701.2$ & $2{,}073.4/2{,}049.4$ & $6{,}062.7/5{,}993.8$ & $8{,}800/8{,}608$ \\
+Full count ($B^{15}Y^{12}$) & $433.9/430.0$ & $885.9/877.9$ & $2{,}580.7/2{,}554.7$ & $7{,}516.3/7{,}440.7$ & $13{,}728/13{,}472$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At $256$ bits even the smaller characteristic-two block estimate stands
+at $2^{701.2}$ bit operations against $2^{128}$ group operations for
+square-root search.
+At $16{,}384$ bits even the full odd-characteristic estimate
+$2^{7{,}516.3}$ falls below $2^{8{,}192}$.
+Table~\ref{tab:scoreboard} compares idealized RAM bit counts with
+generic group operation counts. We omit machine constants and memory
+latency. Thus the crossovers tell us at what input sizes the counts
+agree. They do not predict equal running times.
+
+\section{Structural Lower Bounds for Component Operations}\label{sec:walls}
+
+Three terms account for more than $85\%$ of the modeled exponent across
+the block-model entries in Table~\ref{tab:scoreboard} (exact percentages
+in Appendix~\ref{app:b8}).
+Substituting Theorems~\ref{thm:local}, \ref{thm:jacobi},
+and~\ref{thm:smolyak} into~\eqref{eq:balance} gives
+\begin{equation}\label{eq:floor}
+ \log_2 T(n) \approx \frac{12n}{d} + 4(a+4d) + d\log_2 n,
+ \qquad a\approx gd.
+\end{equation}
+The three terms measure local algebraic evaluation, lattice Gaussian
+summation, and scale quadrature.
+Our lower bounds apply to these particular operations. They give no
+unconditional lower bound for the discrete logarithm problem.
+
+\subsection{Sign Loss in Unconjugated Doubling}
+
+Squaring a complex parity table without conjugation keeps the number of
+cosets at $2^s$ and costs $4^s$ operations per step. Unfortunately,
+squaring loses the relative signs of the cosets.
+For $\alpha\in\{0,1\}^s$, write
+\[
+ Z_\tau(A,C,\alpha)
+ := \sum_{w\in\Z^s}
+    \exp\bigl(-\pi\tau (2w+\alpha)^T A (2w+\alpha)
+    + 2\pi i (2w+\alpha)^T C (2w+\alpha)\bigr)
+\]
+for the zero-shift quadratic-phase sum with damping matrix $\tau A$ and
+phase matrix $C$.
+When $C=I_2/4$ and $A$ is diagonal, each odd coordinate contributes a
+factor of $i$, so the all-even and all-odd cosets have opposite signs.
+
+\begin{theorem}[{\cite{p07,p13,p14}}]\label{thm:wall-lat}
+Unconjugated doubling on $2^s$ parity classes requires $4^s$ products per
+scale step but loses relative branch signs.
+Recovering relative signs directly from off-diagonal products
+$Z_\tau(A,C,\alpha)Z_\tau(A,C,\beta)$ ($\alpha\ne\beta$) lifts the
+difference cosets to $(\Z/4\Z)^s$ and restores the $16^s$ direct product
+cost.
+Symplectic reduction to the Siegel fundamental domain alone does not
+guarantee a sub-$16^s$ direct enumeration bound at high precision.
+\end{theorem}
+
+Appendix~\ref{app:b9} proves Theorem~\ref{thm:wall-lat} together with
+two precision obstructions.
+First, for $A=\varepsilon I_2$ and
+$C=\operatorname{diag}(1/2+\delta,1/2-\delta)$, every continuous path in
+$\{\operatorname{Re}\tau>0\}$ from $\tau=1$ to $\tau=1/\varepsilon$
+crosses a semicircle on which the modulus drops to scale
+$\exp(-\pi 2^n/8)$ when $\delta=2^{-n}$~\cite{p07}.
+Second, even for positive real masses, unnormalized Walsh\textendash
+Hadamard convolution underflows in fixed floating-point precision when
+$\tau$ grows exponentially in $n$, erasing coset terms required after
+inversion.
+
+\subsection{Enumeration After Symplectic Basis Reduction}
+
+Direct lattice enumeration after reduction to the Siegel fundamental
+domain $\mathcal{F}(\Sp_{2s}(\Z))$ is governed by working precision
+$P_{\mathrm{bit}}$.
+Even on the extremal reduced imaginary part
+$Y'=(\sqrt{3}/2)I_s$, attaining relative error $2^{-P_{\mathrm{bit}}}$
+requires enumerating all integer vectors with
+$\|v\|_2^2\le 2 P_{\mathrm{bit}}\ln 2/(\pi\sqrt{3})$.
+At $(s,P_{\mathrm{bit}})=(8,800)$, that ball already contains
+$6{,}951{,}109{,}153$ integer points, exceeding
+$16^8=4{,}294{,}967{,}296$.
+Asymptotically, for an absolute constant $c_0$, the volume scale
+$(c_0 P_{\mathrm{bit}}/s)^{s/2}$ grows as $n^{\Omega(s)}$ in the
+precision regime of~\cite{p13} (Appendix~\ref{app:b9}).
+
+Appendix~\ref{app:b10} proves four further restrictions on lattice
+summation:
+\begin{enumerate}
+\item \emph{Arrowhead Schur coupling:} The $d$ quotient blocks couple
+only through the $a$ shared digits, yet eliminating those $a$ digits
+produces a dense Schur correction of rank up to $a$ (exact rank $a$
+under full hub-petal coupling). Separating the blocks by a
+Hubbard\textendash Stratonovich integral introduces dual width $B^a=2^n$
+in the radix model.
+\item \emph{Non-transposability and flat sign spectrum:} The square root
+in~\eqref{eq:xorconv} is nonlinear, so linear adjoint contraction fails
+to commute past doubling. Moreover, the parity character
+$(-1)^{u^T k}$ on $\{0,1\}^s\times\{0,1\}^s$ is bent: every one of its
+$4^s$ Walsh coefficients has magnitude $2^s$~\cite{p14}.
+\item \emph{Congruence cap in $\SL_2(\Z)$:} Even for a one-dimensional
+block with damping $A_1$, imposing divisibility of the lower-left entry
+by a phase denominator $D$ caps the transformed imaginary part at
+$1/(D^2 A_1)$, whereas unconstrained $\SL_2(\Z)$ moves leave a
+variable-dependent fractional saddle shift.
+\item \emph{Period alignment:} Over auxiliary primes $\ell$, the
+logarithm of $\operatorname{lcm}_\ell(\ell-1)$ has the same asymptotic
+order as $\ln\prod_\ell\ell$ (for odd primes below $1{,}000$, the two
+bit lengths are $340$ and $1{,}379$~\cite{p14}).
+\end{enumerate}
+
+\subsection{Numerical Rank of Linear Scale Quadrature}
+
+Purely linear Gaussian quadrature over the scale interval $[0,\ln L]$
+forces $\beta\ge 1$.
+For $x>0$, substituting $w=\ln x-u$ turns the integrand of~\eqref{eq:logint}
+into the convolution kernel $\phi(w)=\exp(w-\pi e^{2w})$.
+Its Fourier transform in cycles per unit length obeys the exact Mellin
+identity $|\widehat{\phi}(\xi)|=1/(2\sqrt{\cosh(\pi^2\xi)})$, so
+frequencies out to $(2/\pi^2)\ln(1/\varepsilon)$ on each side of zero
+remain above tolerance $\varepsilon$.
+By Szeg\H{o}'s singular-value asymptotic, the truncated convolution
+operator on $[0,\ln L]$ has leading numerical rank
+$(4/\pi^2)(\ln L)\ln(1/\varepsilon)$.
+Dropping dyadic boxes of high total level fails even at the origin. In
+four dimensions at level $14$ with $L=1024$, the truncation error is
+$0.666$.
+Discrete ball recursion still forces $\beta\ge 1/2$ because packing
+width-$W$ residues at contraction exponent $\rho$ requires
+$W^{1-1/\rho}\le 2 W^{1/\rho}$, whence $\rho\le 2$ in every
+radix~\cite{p14} (all proved in Appendix~\ref{app:b10}).
+
+\subsection{Modular Function-Field Degree and Higher-Genus Obstructions}
+
+Reparametrizing an isogeny family in one variable cannot remove the
+degree of the forgetful map to the $j$-line.
+
+\begin{theorem}[{\cite{p13}}]\label{thm:wall-alg}
+Let $k$ be a field, let $b\ge 2$ be an integer with $\operatorname{char} k\nmid b$,
+and let $E_S$ be a non-isotrivial elliptic curve family over $k(S)$ with
+nodal degeneration carrying a separable cyclic $k(S)$-rational isogeny of
+degree $b$.
+For the modular curve $X_0(b)$ classifying such pairs, the tower
+$k(j(E_S))\subseteq k(X_0(b))\subseteq k(S)$ satisfies
+\begin{equation}\label{eq:x0b}
+ \deg_S\bigl(j(E_S)\bigr)
+ = [k(S):k(X_0(b))]\,\psi(b)
+ \ge \psi(b)
+ := b\prod_{p\mid b}\Bigl(1+\frac{1}{p}\Bigr)
+ \ge b+1.
+\end{equation}
+Independently of the parametrization, any single-relation method paying
+$2^{\alpha n/d}$ and $2^{\beta d\log_2 n}$ multiplicatively for fixed
+constants $\alpha,\beta>0$ has total cost
+$\Omega(L_q[1/2,2\sqrt{\alpha\beta}])$.
+\end{theorem}
+
+Genus zero gives no exception. For $b\in\{2,3,5,7,13\}$, \eqref{eq:x0b}
+still yields $\psi(b)=b+1>b$.
+Inseparable $p$-power isogenies ($Y=p^k$) raise a local uniformizer to
+the $Y$th power, leaving vanishing order $Y-1$ at the identity after
+dividing by the original simple zero.
+A direct real Jacobi lift on one curve incurs $(b^2-1)^d$ recurrence
+growth and produces an indefinite real quadratic form of negative
+determinant~\cite{p13} (proved in Appendix~\ref{app:b11}).
+The final bound of Theorem~\ref{thm:wall-alg} follows from the
+arithmetic-geometric mean inequality
+$\alpha n/d+\beta d\log_2 n\ge 2\sqrt{\alpha\beta n\log_2 n}$, so faster
+lattice sums lower the entries of Table~\ref{tab:scoreboard} without
+escaping $L_q[1/2]$.
+
+Bypassing elliptic nets in higher genus meets three further obstructions
+(proved in Appendix~\ref{app:b12}).
+First, in dimension at least two, Hartogs extension rules out a pole
+supported solely in codimension two, obstructing the proposed theta
+division~\cite{p09}.
+Second, in the genus-two $b=3$ theta-multiplication Koszul complex
+of~\cite{p14}, the involution $z\mapsto -z$ splits off an exact even
+subcomplex while leaving both cokernel classes in the odd part.
+Third, for the column matroid $W$ of the theta-multiplication map and its
+dual $K^*$ representing the kernel, let $\Phi(W,x,t)$ denote the
+expected maximum basis weight under centered symmetric logistic
+perturbations of scale $x$.
+Basis complementarity yields $\Phi(W,x,t)-\Phi(K^*,x,-t)=\sum_j t_j$,
+which breaks if two kernel relations are omitted.
+The companion ordered-gap duality for filtration birth differences uses
+$O(s^7)$ linear labels for $s$ input columns~\cite{p14}.
+
+\section{Three Open Conjectures}\label{sec:conjectures}
+
+The first two conjectures concern individual terms of~\eqref{eq:floor}.
+The third departs from the single-relation method by collecting many
+short relations over $\F_p$.
+Proofs of Theorems~\ref{thm:cond-lat}, \ref{thm:cond-na},
+and~\ref{thm:cond-semaev} appear in Appendices~\ref{app:b13},
+\ref{app:b14}, and~\ref{app:b15}.
+
+\subsection{Coset Distance Minimization and Branch Signs}
+
+At moderate scale $\tau$, the Walsh\textendash Hadamard transform already
+evaluates~\eqref{eq:xorconv} in $O(s 4^s)$ operations in doubled rank.
+At large $\tau$, the nearest lattice vector governs the logarithm of
+each parity mass. Convolution then reduces to $(\min,+)$-XOR
+minimization of $f(\gamma)+g(\alpha\oplus\gamma)$ over $\gamma$.
+We seek to use the common arrowhead form to find minimizers, near ties,
+or branch signs without comparing every pair.
+
+\begin{conjecture}[Coset distance and branch-sign recovery]\label{conj:lat}
+Let $M\succ 0$ be a rank-$s$ arrowhead Gram matrix with hub rank $a$ and
+$4d$ separate quotient coordinates ($s=a+4d$) whose lifted rank-$2s$
+unphased matrix $M_1$~\cite{p04} is symplectically self-dual
+($4 J M_1 J^T = M_1^{-1}$ for the standard symplectic matrix $J$), and
+let $d_{h,\alpha}:=\min_{z\equiv\alpha\pmod 2}\|z+h\|_M^2$ for
+$\alpha\in\{0,1\}^s$.
+\begin{enumerate}
+\item[(a)] For every tolerance $\eta>0$, complete deterministic
+evaluation of the three rank-$2s$ unphased parity tables of
+Appendix~\ref{app:a8} via $(\min,+)$-XOR near-tie witness extraction
+from $(d_{h,\bullet},d_{0,\bullet})$ runs in time
+$\tilde{O}(4^s)\operatorname{poly}(s,P_{\mathrm{bit}})$, matching the
+Walsh transform scaling of~\eqref{eq:xorconv}.
+\item[(b)] During rank-$s$ unconjugated doubling with
+$U=Z_{2\tau}(A,2C,\cdot)$ and $Z_\tau(A,C,\alpha)^2=(U*_\oplus U)(\alpha)$,
+the complete rank-$s$ evaluation including every nonzero branch sign
+$\epsilon_\tau(\alpha)\in\{\pm 1\}$ (taking $0$ at a zero value) is
+deterministically computable from $(A,C,\tau,U)$ in time
+$\tilde{O}(2^s)\operatorname{poly}(s,P_{\mathrm{bit}})$ without lifting
+cosets to $(\Z/4\Z)^s$.
+\end{enumerate}
+\end{conjecture}
+
+\begin{theorem}\label{thm:cond-lat}
+Substituting $c_{\mathrm{lat}}=2$ for $c_{\mathrm{lat}}=4$ in the
+finite-scale objective of Theorem~\ref{thm:audit} (holding the remaining
+model terms fixed) lowers the block-model crossover by $29.5\%$ to
+$30.1\%$, to $6{,}208/6{,}016$ bits, and lowers the full-count crossover
+to $9{,}632/9{,}344$ bits.
+At $n=256$ the exponents fall by $125.3$ to $161.2$ bits, to
+$583.9/573.9$ and $727.7/716.7$, respectively.
+
+Substituting $c_{\mathrm{lat}}=1$ lowers the block-model crossover by
+$44.4\%$ to $45.7\%$, to $4{,}896/4{,}672$ bits, and lowers the
+full-count crossover to $7{,}488/7{,}200$ bits.
+In characteristic two the block exponent drops to $498.3$ at $n=256$
+(saving $202.9$ bits) and saves $1{,}461.7$ bits at $n=16{,}384$.
+\end{theorem}
+
+\subsection{Direct Vanishing Tests Over the Base Field}
+
+The sphere search requires only a test of whether
+$\Sphere(C,k,J,\mathcal{I})$ vanishes in $\F_q$.
+Integer reconstruction multiplies the $\DS Y^4$ node count of
+Theorem~\ref{thm:mff} by $Y^8$: integer bit lengths contribute $Y^2$,
+while the range and Fourier period of the quadratic ellipsoid cutoff
+contribute $Y^6$.
+
+\begin{conjecture}[Direct base-field vanishing test]\label{conj:na}
+Over every finite field $\F_q$, one can deterministically decide
+vanishing of every restricted sphere sum $\Sphere(C,k,J,\mathcal{I})$
+needed by Appendix~\ref{app:a3} on the ellipsoid of Theorem~\ref{thm:mff}
+in time
+\[
+ (\DS Y^4)^{1+o(1)}\,b_{\mathrm{lat}}^s\,2^{\beta d\log_2 n},
+ \qquad b_{\mathrm{lat}}=2^{c_{\mathrm{lat}}},
+\]
+using finite-field characters or bounded $p$-adic precision without
+integer reconstruction.
+\end{conjecture}
+
+\begin{theorem}\label{thm:cond-na}
+Under Conjecture~\ref{conj:na} and Theorem~\ref{thm:smolyak} ($\beta=1$),
+the modular-form-free algorithm runs in deterministic time
+$L_q[1/2,4]$.
+Replacing $12\log_2 Y$ by $4\log_2 Y$ in the block model of
+Table~\ref{tab:scoreboard} lowers the crossover to $3{,}520/3{,}456$ bits
+at $b_{\mathrm{lat}}=16$, to $2{,}400/2{,}304$ bits under
+Conjecture~\ref{conj:lat}(a), and to $1{,}824/1{,}728$ bits under
+Conjecture~\ref{conj:lat}(b) (Table~\ref{tab:cond}).
+\end{theorem}
+
+\subsection{Bounded-Interval Summation Relations Over Prime Fields}
+
+With many short relations over $\F_p$, we may be able to remove the
+$\sqrt{\ln\ln p}$ factor of Theorem~\ref{thm:wall-alg}.
+In this subsection let $h\ge 2$ denote the number of summands and
+$H\ge 2$ the abscissa interval length.
+For random scalars $u,v\in\Z/N\Z$, we seek to decompose
+$[u]P+[v]Q$ as a sum of $h$ points in $\langle P\rangle$ whose canonical
+abscissas lie in $[0,H)$.
+Each decomposition gives a linear relation modulo $N$ among the unknown
+discrete logarithms of the interval factor base. Given $H+O(1)$
+independent relations, we recover $x$ by sparse linear algebra.
+
+For a target abscissa $x_0$, Semaev's summation polynomial
+$f_{h+1}(X_1,\ldots,X_h,x_0)$~\cite{semaev} vanishes whenever points
+over $\overline{\F}_p$ above $X_1,\ldots,X_h$ sum to a point above
+$x_0$.
+Because each variable has degree $2^{h-1}$, the generic B\'ezout product
+is $2^{h(h-1)}$, which ignores the interval restriction $[0,H)^h$.
+
+\begin{conjecture}[Bounded-interval decomposition]\label{conj:semaev}
+Consider prime-order subgroups $\langle P\rangle\subseteq E(\F_p)$ with
+$N=\ord(P)=\Theta(p)$, $n=\lceil\log_2 p\rceil$, and interval factor base
+$\mathcal{F}_H:=\{R\in\langle P\rangle:0\le x(R)<H\}$ (using canonical
+lifts $x(R)\in\{0,\ldots,p-1\}$) along asymptotic families where
+$|\mathcal{F}_H|=\Theta(H)$ as $p,H\to\infty$.
+There exist constants $\eta\in[1,2)$ and $\kappa\ge 1$ such that for
+every $h\ge 2$ and $H\ge 2$ in this regime, bounded-interval root
+extraction for
+$f_{h+1}(X_1,\ldots,X_h,x([u]P+[v]Q))\equiv 0\pmod p$ over $[0,H)^h$
+(amortized over independent uniform trials $(u,v)$) costs
+$H^{o(1)}2^{\kappa h^\eta}$ operations per trial and yields
+$\mathcal{F}_H$-relations spanning the relation lattice with heuristic
+per-trial success probability $\Theta(\min(1,H^h/(h!\,p)))$.
+\end{conjecture}
+
+\begin{theorem}\label{thm:cond-semaev}
+Under Conjecture~\ref{conj:semaev}, the expected discrete logarithm
+running time over $E(\F_p)$ satisfies
+\begin{equation}\label{eq:semaev-bound}
+ T(p) = \exp\Bigl(\Theta\bigl((\ln p)^{\eta/(\eta+1)}\bigr)\Bigr).
+\end{equation}
+The generic B\'ezout exponent $\eta=2$ gives $(\ln p)^{2/3}$, and every
+$\eta<2$ strictly improves on it.
+At the endpoint $\eta=1$ we obtain
+\begin{equation}\label{eq:lhalf0}
+ T(p)
+ = \exp\Bigl(\bigl(2\sqrt{\kappa\ln 2}+o(1)\bigr)\sqrt{\ln p}\Bigr)
+ = L_p[1/2,o(1)],
+\end{equation}
+removing the $\sqrt{\ln\ln p}$ factor of Theorem~\ref{thm:wall-alg}.
+At $n=256$ and $\eta=1$, the optimized scaling exponent in
+Appendix~\ref{app:b15} is $35.7$ bits ($\kappa=1,h=17$) and $48.0$ bits
+($\kappa=2,h=12$), compared with $128.0$ bits for square-root search.
+\end{theorem}
+
+\begin{table}[t]
+\centering
+\caption{Modeled $\log_2 T(n)$ and crossover bit lengths $n_*$ under
+Conjectures~\ref{conj:lat}--\ref{conj:semaev}. Pairs list odd
+characteristic first and characteristic two second in the block model
+unless marked full. The final two rows give heuristic prime-field
+many-relation scaling estimates.}\label{tab:cond}
+\small
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Hypothesis & Asymptotic class & $n=256$ & $n=2{,}048$ & $n=16{,}384$ & $n_*$ \\
+\midrule
+Current bound ($16^s,\alpha=12$) & $L_q[1/2,\sqrt{48}]$ & $709.2/701.2$ & $2{,}073.4/2{,}049.4$ & $6{,}062.7/5{,}993.8$ & $8{,}800/8{,}608$ \\
+Conj.~\ref{conj:lat}(a) ($4^s,\alpha=12$) & $L_q[1/2,\sqrt{48}]$ & $583.9/573.9$ & $1{,}736.1/1{,}707.1$ & $5{,}148.2/5{,}066.6$ & $6{,}208/6{,}016$ \\
+Conj.~\ref{conj:lat}(a) (full) & $L_q[1/2,\sqrt{48}]$ & $727.7/716.7$ & $2{,}150.4/2{,}118.4$ & $6{,}344.3/6{,}254.0$ & $9{,}632/9{,}344$ \\
+Conj.~\ref{conj:lat}(b) ($2^s,\alpha=12$) & $L_q[1/2,\sqrt{48}]$ & $509.6/498.3$ & $1{,}539.7/1{,}506.5$ & $4{,}623.5/4{,}532.1$ & $4{,}896/4{,}672$ \\
+Conj.~\ref{conj:na} ($\alpha=4,16^s$) & $L_q[1/2,4]$ & $460.6/456.3$ & $1{,}369.5/1{,}356.1$ & $4{,}024.3/3{,}984.7$ & $3{,}520/3{,}456$ \\
+Conj.~\ref{conj:na} + \ref{conj:lat}(a) ($4^s$) & $L_q[1/2,4]$ & $366.3/360.3$ & $1{,}113.0/1{,}095.5$ & $3{,}313.8/3{,}264.4$ & $2{,}400/2{,}304$ \\
+Conj.~\ref{conj:na} + \ref{conj:lat}(b) ($2^s$) & $L_q[1/2,4]$ & $318.3/312.3$ & $980.0/962.0$ & $2{,}954.0/2{,}902.5$ & $1{,}824/1{,}728$ \\
+Conj.~\ref{conj:semaev} ($\eta=1,\kappa=2$) & $L_p[1/2,o(1)]$ & $48.0$ & $132.0$ & $368.0$ & $<64$ \\
+Conj.~\ref{conj:semaev} ($\eta=1,\kappa=1$) & $L_p[1/2,o(1)]$ & $35.7$ & $95.5$ & $262.0$ & $<64$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Even the strongest single-relation combination in Table~\ref{tab:cond}
+(Conjectures~\ref{conj:na} and~\ref{conj:lat}(b) in characteristic two)
+leaves a block exponent of $312.3$ at $256$ bits and crosses $q^{1/2}$
+only at $1{,}728$ bits.
+Among the regimes listed, only the prime-field many-relation model falls
+below $2^{128}$ at $256$ bits, and it requires both fast bounded-interval
+root extraction and the heuristic supply of independent relations in
+Conjecture~\ref{conj:semaev}.
+
+\appendix
+
+\section{End-to-End Algorithm Specification}\label{app:algorithm}
+
+Given $(E/\F_q,P,Q)$, our deterministic algorithm returns a verified
+solution $x$ of $[x]P=Q$ or certifies failure by returning $\bot$ when
+$Q\notin\langle P\rangle$. Both variants use Sections~\ref{app:a1}
+through~\ref{app:a6}, \ref{app:a8}, \ref{app:a9}, and~\ref{app:a10}.
+They differ only in Section~\ref{app:a7}, where we evaluate
+$\Sphere(C,k,J,\mathcal{I})\in\F_q$ exactly. Section~\ref{app:a71} uses an ellipsoid cutoff and global Smolyak
+quadrature without modular forms (Table~\ref{tab:scoreboard}). Modular dual-lattice
+shells and one-dimensional short boxes (Section~\ref{app:a72}) give
+$L_q[1/2,\sqrt{12}]$.
+
+\subsection{Input, Elementary Cases, and Primary Reduction}\label{app:a1}
+
+\textbf{Input.}
+The input consists of a prime $p$, a monic irreducible polynomial
+$f(X)\in\F_p[X]$ of degree
+$m\ge 1$ defining $\F_q=\F_p[X]/(f(X))$ with $q=p^m$ and
+$n=\lceil\log_2 q\rceil$, coefficients $(a_1,a_2,a_3,a_4,a_6)\in\F_q^5$
+of a smooth generalized Weierstrass curve
+$E:y^2+a_1 xy+a_3 y=x^3+a_2 x^2+a_4 x+a_6$, points $P,Q\in E(\F_q)$, and
+optionally the prime order $N=\ord(P)$.
+
+\textbf{Elementary exits.}
+\begin{enumerate}
+\item If $Q=\mathcal{O}$, return $x=0$.
+If $P=\mathcal{O}$ and $Q\ne\mathcal{O}$, return $\bot$.
+If $Q=P$, return $x=1$.
+If $Q=-P$, return $x=N-1$ when $N$ is supplied (or proceed to order
+computation otherwise).
+\item Fix an explicit threshold $n_{\min}$ (for instance $n_{\min}=16$)
+such that every field size with $q<2^{n_{\min}}$ and every subgroup order
+below the shift-exclusion threshold $8aB$ of Section~\ref{app:a3} is
+solved directly by repeated addition of $P$.
+\end{enumerate}
+
+\textbf{Primary reduction.}
+If $N$ is supplied as an odd prime distinct from $p$, set $M=N$ and
+proceed directly to Section~\ref{app:a2}.
+Otherwise compute $N_E=\#E(\F_q)$ deterministically in polynomial time
+by Schoof's algorithm~\cite{base}, working in
+$\F_q[x,y]/(\psi_\ell(x),y^2+L(x)y-N(x))$ for odd primes $\ell\ne p$
+until $\prod\ell>4\sqrt{q}$.
+Factor out the exact powers $2^{e_2}$ and $p^{e_p}$ from $N_E$ (counting
+$2$ once if $p=2$), leaving an odd divisor $M$ coprime to $p$.
+For each nontrivial factor $N_j\in\{2^{e_2},p^{e_p},M\}$, project to
+$(P_j,Q_j)=([N_E/N_j]P,[N_E/N_j]Q)$.
+\begin{itemize}
+\item For $\ell\in\{2,p\}$ with block size $\ell^e$, determine the exact
+order $\ell^b$ of $P_j$ by repeated multiplication by $\ell$ and verify
+$[\ell^b]Q_j=\mathcal{O}$ (else return $\bot$).
+Extract base-$\ell$ digits $c_0,\ldots,c_{b-1}\in\{0,\ldots,\ell-1\}$ via
+additive prime-power digit lifting
+$[\ell^{b-1-r}](Q_j-[x_r]P_j)=[c_r]([\ell^{b-1}]P_j)$.
+For $\ell\in\{2,3\}$, test $c_r$ by direct point equality.
+For $\ell=p>3$, pass to short Weierstrass form $y^2=x^3+Ax+B_0$ and
+evaluate the additive logarithmic-differential map $c:E(\F_q)[p]\to\F_q$
+defined by $df_R/f_R=c(R)\omega$ ($\omega=-dx/(2y)$) via Miller's
+addition chain in local parameter $w=x/y$ at $\mathcal{O}$: each
+nonvertical chord or tangent of slope $\lambda$ adds $-\lambda$ to the
+accumulator, and vertical lines add $0$.
+Take $c_r$ to be the unique prime-field scalar equal to the ratio of the
+two differentials. Verify it in the $\ell$-torsion point equation.
+\item For the remaining odd factor $M$ coprime to $p$, pass $(P_M,Q_M,M)$
+to Sections~\ref{app:a2}--\ref{app:a10} to obtain $r_M=\ord(P_M)$ and
+$x_M\in\Z/r_M\Z$.
+\end{itemize}
+
+\subsection{Integer Parameter Schedules}\label{app:a2}
+
+Set $n_0:=\lceil\log_2(M+1)\rceil$. Hasse's bound gives
+$M\le(\sqrt{q}+1)^2\le 4q$, so $n_0\le n+2$.
+Select the target pair $(\alpha,\beta)$:
+\begin{itemize}
+\item $(\alpha,\beta)=(12,1)$ for Section~\ref{app:a71} when $m=1$,
+$p\le\DS$, or $\F_{p^m}$ has an abelian integral lift of bounded or
+polynomially bounded conductor $M_{\mathrm{cond}}$.
+\item $(\alpha,\beta)=(14,1)$ for Section~\ref{app:a71} over unrestricted
+extension fields $\F_{p^m}$.
+\item $(\alpha,\beta)=(6,1/2)$ for Section~\ref{app:a72} (modular shells).
+\end{itemize}
+Compute the exact integers
+\begin{equation}\label{eq:intparams}
+ a = \lceil\sqrt{n_0}\rceil,
+ \quad
+ d = \min\!\left(a,\left\lceil\sqrt{\frac{\alpha n_0}{\beta\lceil\log_2 n_0\rceil}}\right\rceil\right),
+ \quad
+ g = \lceil a/d\rceil,
+ \quad
+ B = 2^{2\lceil n_0/(2a)\rceil}+1,
+ \quad
+ Y = B^g.
+\end{equation}
+Then $B$ is odd, $B^a>2^{n_0}>M$, and $Y^d\ge B^a$.
+For Tables~\ref{tab:scoreboard} and~\ref{tab:cond}, we instead choose
+$(a,d)$ to minimize the continuous-radix objective
+$T_{\mathrm{bits}}(n;a,d)$ with $\log_2 B=n/a$ (Appendix~\ref{app:b8}).
+The actual integer choice~\eqref{eq:intparams} differs from that model
+only by $O(1)$ rounding in $\log_2 B$.
+
+\subsection{Sphere Sum, Outer Search, and Digit Isolation}\label{app:a3}
+
+\textbf{Signed odd $Y$-ary chain for $M$.}
+To compute the signed odd base-$Y$ expansion of $M$~\cite{p06},
+initialize $u\leftarrow M$ and $j\leftarrow 0$.
+While $u>0$, let $r=u\bmod Y\in\{0,\ldots,Y-1\}$.
+If $r=0$ or $r$ is odd, put $c_j=r$. Otherwise put $c_j=r-Y$. In the
+latter case $c_j$ is odd and $|c_j|<Y$.
+Replace $u\leftarrow(u-c_j)/Y$ and increment $j$.
+Keep only the nonzero terms. This gives $t\le d+1$ steps with
+endpoints $0=A_0,A_1,\ldots,A_t=M$ and odd increments
+$b_j=A_{j+1}-A_j=c_j Y^j$.
+By the quotient composition law
+$C_{c_j Y^j,v}=C_{|c_j|,Y^j v}\prod_{r<j}C_{Y,Y^r v}$ (with sign reversal
+for $c_j<0$), every summand of~\eqref{eq:annihilator} uses at most
+$2d+1$ ordinary nets and at most $d$ positive odd quotients of degree at
+most $Y$.
+
+\textbf{Elliptic net and annihilator.}
+For $s_{\mathrm{col}}$ input points $R_1,\ldots,R_{s_{\mathrm{col}}}$
+(constructed in Section~\ref{app:a4}) with $R_1=P_M$,
+$W:\Z^{s_{\mathrm{col}}}\to\F_q$ denotes the normalized
+elliptic net of~\cite[Section~2]{base} satisfying
+$W_0=0$, $W_{e_i}=1$, and the Ward recurrence
+$W_{u+v}W_{u-v}W_w^2+W_{v+w}W_{v-w}W_u^2+W_{w+u}W_{w-u}W_v^2=0$, and
+$C_{b,v}$ denotes the regular quotient generalizing $W_{bv}/W_v^{b^2}$
+even when $W_v=0$.
+Form $\Omega(v)$ as in~\eqref{eq:annihilator} and define the exact oracle
+interface $\Sphere(C,k,J,\mathcal{I})\in\F_q$ by~\eqref{eq:spheresum}.
+
+\textbf{Outer search.}
+Test positive multiples $[j]P_M$ for $1\le j\le 8aB$ directly.
+If $[j]P_M=\mathcal{O}$ for some such index, solve the component by
+enumeration. Otherwise proceed as follows.
+\begin{enumerate}
+\item \emph{Fermat-radix mixed-radix cover (default).}
+Set $m_F=\lceil\log_2\log_2(2B)\rceil$ and $\rho_r=2^{2^r}+1$ for
+$0\le r<m_F$.
+For each $k_0\in\{1,\ldots,a-1\}$ and subset
+$I\subseteq\{0,\ldots,m_F-1\}$, form the non-increasing odd radix tuple
+$(B,\ldots,B,\rho_{r_1},\ldots,\rho_{r_{|I|}})$ with product
+$P_I=B^{k_0}\prod_{r\in I}\rho_r$ and sphere bound
+$J_*=\sum_i(B_i-1)^2/4$.
+If $r_M=\ord(P_M)$ is unknown, scan $A\in[4a,24a+1]$ with $C=A P_I$ and
+$0\le J\le J_*$ using $v=i$ on $P_M$. Take the least positive witness
+among those extracted from all nonzero sums.
+To find $x_M$, pick the lexicographically first pair $(k_0,I)$ satisfying
+$8a P_I\le r_M<24a P_I$, and scan $A\in[0,\lceil r_M/P_I\rceil]$ with
+$C=A P_I$ and $0\le J\le J_*$ on $(P_M,Q_M)$.
+To minimize memory with a uniform radix, fix
+$I=\emptyset$ and scan $A\in[4a,8aB+1]$ (order) or
+$A\in[0,\lceil r_M/B^{k_0}\rceil]$ (logarithm).
+\item \emph{Simultaneous single-pass sphere DFT.}
+When batching across $M_{\mathrm{batch}}\in[1,J_*+1]$ spheres at one
+center $C$, evaluate the inner frequency table $S(b_0)$ once per
+$b_0\in\{0,\ldots,J_*\}$ using the uniform index bounds $H_W,H_C$
+evaluated at $J_*$, and recover all $M_{\mathrm{batch}}$ sphere values
+simultaneously via
+\[
+ \Sphere(C,k,J,\emptyset)
+ = \frac{e^{\pi P_f J/(J_*+1)}}{J_*+1}
+   \sum_{b_0=0}^{J_*} S(b_0)\,\e\!\left(-\frac{b_0 J}{J_*+1}\right)
+\]
+at working precision $5P_f$ bits before rounding and mod-$p$ reduction.
+\end{enumerate}
+
+\textbf{Digit isolation.}
+Given a center $C$ and least active norm $J_{\min}$ with
+$\Sphere(C,k,J_{\min},\emptyset)\ne 0$, recover the coordinates
+$x_{k-1},x_{k-2},\ldots,x_0$ sequentially.
+At step $r$ (remaining dimension $k-r$, remaining norm $J$, current
+center $C'$), partition the interval
+$[-\lfloor\sqrt{J}\rfloor,\lfloor\sqrt{J}\rfloor]$ by binary search (or
+direct scan over $|x_{k-1-r}|\le\lfloor\sqrt{J}\rfloor$), querying
+$\Sphere(C'+P_{k-1-r}x_{k-1-r},k-1-r,J-x_{k-1-r}^2,\mathcal{I}')$ until a
+unique digit yields a nonzero sum.
+Update $(C',J)$ and continue to dimension $0$.
+If all spheres at every center vanish, return $\bot$.
+
+\subsection{Block-Wise Short-Index Reduction}\label{app:a4}
+
+Represent the running integer $i=C+\val(x)$ in the column lattice spanned
+by $\{B^j e_1\}$ and $\{Y^j e_2\}$ (augmented by the Fermat place weights
+when $I\ne\emptyset$).
+For each ordinary net index $A_r v+e_1$ or $(A_{r+1}+A_r)v+2e_1$, expand
+the fixed endpoint in base $B$ and form the carry-free polynomial
+convolution with the digit vector of $x$ and $C$.
+For each quotient index $Y^r v$, shift column positions by $r g$ without
+multiplying digits by $b_\nu$.
+Keep the first column $t_1=e_1$.
+For each subsequent column $j\ge 2$, choose the least shift
+$\sigma_j\in\{0,1,\ldots,2j-1\}$ such that the shifted point
+$R_j=[t_j+\sigma_j e_1](P_M,Q_M)$ is neither $\mathcal{O}$ nor equal to
+$\pm R_i$ for any $i<j$, subtracting $\sigma_j$ times column $j$'s
+coefficient from column $1$.
+Such a shift exists since $r_M>8aB>2j-1$.
+
+Let $T$ be the resulting $2\times s_{\mathrm{col}}$ column matrix with
+columns $t_j$ ($s_{\mathrm{col}}=O(a+gd)=O(\sqrt{n_0})$), and write
+$\widetilde{W},\widetilde{C}$ for the elliptic net on $(R_1,\ldots,R_{s_{\mathrm{col}}})$.
+Define the quadratic unit multiplier
+\begin{equation}\label{eq:changevar}
+ \mathcal{J}(v)
+ := \prod_{j=1}^{s_{\mathrm{col}}} W_{t_j}^{A_j(v)}
+    \prod_{1\le i<j\le s_{\mathrm{col}}} W_{t_i+t_j}^{v_i v_j},
+ \qquad
+ A_j(v) := 2v_j^2 - v_j\sum_{i=1}^{s_{\mathrm{col}}} v_i.
+\end{equation}
+Then $W_{Tv}=\mathcal{J}(v)\widetilde{W}_v$ and
+$C_{b,Tv}=\mathcal{J}(v)^{b^2-1}\widetilde{C}_{b,v}$~\cite[Section~4.3]{base}.
+Evaluate the fixed rank-$2$ base scalars $W_{t_j},W_{t_i+t_j}\in\F_q^\times$
+in polynomial time via memoized binary Ward halving
+$W_v W_b=W_{u+e}W_{u-e}W_w^2-W_{w+e}W_{w-e}W_u^2$ (with $u=(v+b)/2$,
+$w=(v-b)/2$).
+We now drop the tildes. Each sphere query is a sum of $\DS$ normalized
+terms of the form
+\begin{equation}\label{eq:normalform}
+ \sum_{\substack{x\in\Z^k,\ \|x\|_2^2=J\\ x\in\mathcal{I}}}
+ \prod_{\mu=1}^{h_0} W_{v_\mu(x)}
+ \prod_{\nu=1}^{h_1} C_{b_\nu,w_\nu(x)}
+ \prod_{\rho} c_\rho^{Q_\rho(x)},
+\end{equation}
+with $h_0\le 2d+1$, $h_1\le d$, odd $b_\nu\le Y$, $c_\rho\in\F_q^\times$,
+and integer-valued degree-$\le 2$ polynomials $Q_\rho$.
+Compute explicit norm bounds $H_W,H_C\ge 1$ without iterating over the
+sphere by setting
+$H(v)=\|v_0\|_1+\lceil\sqrt{J_*}\rceil\sum_r\|v'_r\|_1$ for each affine
+index $v(x)=v_0+\sum_r x_r v'_r$ (yielding $H_W,H_C\le\DS$ under
+base-$B$ endpoint compression~\cite{p09}).
+
+\subsection{Nodal Degeneration and Formal Newton Tate Series}\label{app:a5}
+
+\textbf{Nodal family $E_S$.}
+Let $(x_j,y_j)$ denote the coordinates of the marked columns
+$R_1,\ldots,R_{s_{\mathrm{col}}}\in E(\F_q)$.
+First test the split-nodal linear Weierstrass pencil of~\cite{p09}:
+choose a trial node $N_0=(x_N,y_N)\in\F_q^2$ with
+$x_N\notin\{x_1,\ldots,x_{s_{\mathrm{col}}}\}$ and solve the five linear
+equations imposing $F_0(N_0)=\partial_x F_0(N_0)=\partial_y F_0(N_0)=0$
+and $R_1,R_2\in E_0$ inside the $6$-dimensional space of Weierstrass
+cubics $c_0(y^2-x^3)+a_1 xy+a_3 y-a_2 x^2-a_4 x-a_6=0$.
+Accept the linear pencil $E_S=(1-S)E_0+S E$ if $c_0\ne 0$,
+$c_4(E_0)\ne 0$, $\Delta'(E_S)|_{S=0}\ne 0$, the nodal tangent quadratic
+$T^2+a_1(0)T-(3x_N+a_2(0))$ splits into two distinct linear factors over
+$\F_q$ (tested directly by root finding in characteristic two and by
+squareness of $a_1(0)^2+4(3x_N+a_2(0))\in(\F_q^\times)^2$ in odd
+characteristic), and the base denominator $D(0)D(1)\ne 0$.
+If the linear pencil fails any test, use Zhang's quadratic
+pencil~\cite{base}. Choose
+$u_1,\ldots,u_{s_{\mathrm{col}}}\in\F_q^\times\setminus\{\pm 1\}$
+pairwise distinct up to inversion. Extend $\F_q$ only if
+$q<2s_{\mathrm{col}}+3$. Set
+$\xi_j=u_j/(1-u_j)^2$, $\eta_j=u_j^2/(1-u_j)^3$, and put
+\[
+ a_1(S)=1+(a_1-1)S,\quad
+ a_i(S)=a_i S\ (i=2,3,4),\quad
+ a_6(S)=S+(a_6-1)S^2,\quad
+ x_j(S)=\xi_j+(x_j-\xi_j)S.
+\]
+
+\textbf{Clearing exponent and truncation order.}
+Set
+\[
+ e_0 := h_0 H_W^2 + (H_C+2)^2\sum_{\nu=1}^{h_1} b_\nu^2,
+\]
+let $D(S)$ be the denominator polynomial of~\cite[Section~2]{base}
+evaluated along $x_j(S)$, and compute the degree bound
+$D_G=30 s_{\mathrm{col}}^2 e_0$ for the linear pencil or
+$D_G=60 s_{\mathrm{col}}^2 e_0$ for the quadratic pencil.
+Round $\max(4Y^2, D_G+1)$ upward to the next multiple of $B^2 Y^2$:
+\[
+ K := C_K B^2 Y^2 \ge \max(4Y^2, D_G+1),
+ \qquad C_K\in\Z_{\ge 1}.
+\]
+Thus $Y^2\mid K$ and $K\ge 4Y^2$.
+
+\textbf{Formal Newton Tate inversion.}
+Work in $\F_q[[t]]/(t^{K+2})$ directly~\cite{p06}.
+Define the integral Eisenstein series
+$S_j(t)=\sum_{r\ge 1} r^j t^r/(1-t^r)$,
+$A_4(t)=-5 S_3(t)$, and $A_6(t)=-(5 S_3(t)+7 S_5(t))/12\in\Z[[t]]$.
+Solve the five Weierstrass isomorphism equations
+$x=\gamma^2 X+r$, $y=\gamma^3 Y+w\gamma^2 X+z$ between
+$Y^2+XY=X^3+A_4(t)X+A_6(t)$ and $E_{S(t)}$ for
+$(\gamma(t),w(t),r(t),z(t),S(t))\in\F_q[[t]]^5$ starting from
+$(1,0,0,0,0)$ using precision-doubling Newton iteration.
+Because the $t=0$ Jacobian is upper triangular with diagonal
+$(-1,-1,1,-1,1)$, the solution is unique in every characteristic with
+$S(t)=-t+O(t^2)$.
+For each column $j$ and branch sign $\epsilon_j\in\{\pm 1\}$ (fixing
+$\epsilon_1=\epsilon_2=+1$ on constant sections of the linear pencil and
+applying global negation to fix one further sign), solve
+$x_j(S(t))=\gamma(t)^2 X(U_j^{\epsilon_j}(t),t)+r(t)$ by Newton
+iteration from $U_j^{\epsilon_j}(0)=u_j^{\epsilon_j}$ (whose derivative
+$(1+U)/(1-U)^3$ is a unit), and recover the branch ordinates
+$Y_j^{\epsilon_j}(t)$.
+Form the branch projector
+\begin{equation}\label{eq:branchproj}
+ W_\epsilon(S)
+ := D(S)^{e_0}\prod_{j=1}^{s_{\mathrm{col}}}
+    \frac{y_j - Y_j^{-\epsilon_j}(S)}{Y_j^{\epsilon_j}(S)-Y_j^{-\epsilon_j}(S)}.
+\end{equation}
+
+\textbf{Tate net and regular quotient.}
+For each branch $\epsilon$, set $Z_v^*=\prod_j (U_j^{\epsilon_j})^{v_j}$,
+$D_v=\sum_j A_j(v)+\sum_{i<j} v_i v_j$,
+$G_v^*=\prod_j \Th(U_j^{\epsilon_j},t)^{A_j(v)}\prod_{i<j}\Th(U_i^{\epsilon_j}U_j^{\epsilon_j},t)^{v_i v_j}$,
+$\Lambda(t)=\prod_{r\ge 1}(1-t^r)^3$, and
+$\mathcal{H}_b(Z,t)=\Th(Z^b,t)/\Th(Z,t)$.
+On every branch, the factors of~\eqref{eq:normalform} satisfy the
+regular identities~\cite[Section~5.3]{base}
+\begin{align}
+ W_v &= (\gamma\Lambda)^{D_v-1}\prod_j (U_j^{\epsilon_j})^{T_{v_j}}(G_v^*)^{-1}\Th(Z_v^*,t),
+ \label{eq:tatenet-app}\\
+ C_{b,v} &= (\gamma\Lambda)^{(b^2-1)D_v}\prod_j (U_j^{\epsilon_j})^{T_{bv_j}-T_{v_j}}(G_v^*)^{1-b^2}\mathcal{H}_b(Z_v^*,t),
+ \label{eq:tatequot-app}
+\end{align}
+where $T_l=l(l-1)/2$.
+Because $\mathcal{H}_b(Z,t)=(1+Z+\cdots+Z^{b-1})J(Z^b,t)/J(Z,t)$ with
+$J(Z,t)=\Th(Z,t)/(1-Z)\in 1+t\Z[Z,Z^{-1}][[t]]$, \eqref{eq:tatequot-app}
+is regular even when $Z_v^*(0)=1$ (taking the value $b$).
+
+\subsection{Theta Series Collapse and Unit-Fraction Slope Wedges}\label{app:a6}
+
+\textbf{Quotient expansion and $\nu=0$ reflection.}
+Expand every regular quotient factor in~\eqref{eq:tatequot-app} via
+\begin{equation}\label{eq:quotseries}
+ \Lambda(t)\mathcal{H}_b(Z,t)
+ = \sum_{l,\nu,k\in\Z} (-1)^{l+\nu}\bigl(\mathbf{1}_{\nu\ge 0}-\mathbf{1}_{k<0}\bigr)
+   t^{T_l+T_{\nu+1}+\nu k} Z^{bl+k}.
+\end{equation}
+On the hyperplane $\nu=0$, pair $(l,k)\leftrightarrow(1-l,k+b(2l-1))$
+whenever both indices are nonnegative.
+The paired terms cancel. Only $l=-j$ ($j\ge 0$) and $0\le k<b(2j+1)$
+remain. The resulting sum has finite support modulo $t^{K+1}$.
+
+\textbf{Jacobi parity-squared collapse.}
+Apply Theorem~\ref{thm:jacobi} to every squared ordinary theta factor
+$\Th(Z_r^*,t)^2$ arising from $W_{A_r v+e_1}^2$ in~\eqref{eq:annihilator}.
+Across the $m_{\mathrm{sq}}$ squared factors, branch over parity vectors
+$\pi\in\{0,1\}^{m_{\mathrm{sq}}}$ (in characteristic two, fix $\pi=0$
+because $\vartheta_2^*(t)\equiv 0\pmod 2$).
+Fold the scalar series
+$M_{|\pi|}(t)=\vartheta_3(t)^{m_{\mathrm{sq}}-|\pi|}(-\vartheta_2^*(t))^{|\pi|}$
+directly into the branch projector $W_\epsilon(S)$ before computing the
+adjoint moments of Section~\ref{app:a9}.
+The number of lattice variables per quotient block falls from $5$ to
+$4$, so the total rank is $s=a+4d$.
+
+\textbf{Unit-fraction slope wedges.}
+Partition the $(\nu,k)$-plane of each quotient~\eqref{eq:quotseries} into
+disjoint half-line differences using $H_0=\mathbf{1}_{\nu\ge 0}$ and
+$H_{\lambda_j}=\mathbf{1}_{2\nu\ge\lambda_j(2k+1)}$ at balanced slopes
+$\lambda_j=B^{2j}/(4K)$ along the stride-$2$ index list
+$0=i_0<i_1<\cdots<i_r=g$ ($r=\lceil g/2\rceil$, or $r=1$ at $g=1$).
+By $Y^2\mid K$, every $M_j=4K/B^{2j}$ is an integer and
+$H_{\lambda_j}=\mathbf{1}_{M_j\nu-k\ge 1}$ by~\eqref{eq:unitfrac}.
+The first difference $H_0-H_{\lambda_0}=\mathbf{1}_{\nu=0}\mathbf{1}_{k\ge 0}$
+leaves a two-variable reflected sum.
+Each remaining interior wedge $[i_s,i_{s+1}]$ restricts $(\nu,k)$ to
+$|\nu|\le B^{i_{s+1}}$ and $|k|\le 2K/B^{i_s}$, while the terminal range
+satisfies $|k|\le 1+2K/Y$ and $|\nu|\le\sqrt{2K}$.
+Collect the affine inequalities, signs $(-1)^{\sigma(z)}$, quadratic
+$t$-exponent $E(z)$, and linear unit exponents $P_r(z)$ for each wedge
+tuple.
+
+\subsection{Two Implementations of the Sphere Evaluation}\label{app:a7}
+
+Both implementations below take one wedge tuple from Section~\ref{app:a6}
+and return its exact scalar contribution in $\F_q$ modulo $t^{K+1}$
+(combined across branches and wedges by Section~\ref{app:a9}).
+
+\subsubsection{Modular-Form-Free Ellipsoid and Global Smolyak Evaluation}\label{app:a71}
+
+\textbf{1. Balanced ellipsoid cutoff.}
+For $K=C_K B^2 Y^2$, form the positive-definite integral quadratic form
+\[
+ J_{\mathrm{ball}}(z)
+ := \sum_{\mu} K l_\mu^2
+    + \sum_{\nu\text{ mid }j_\nu}\!\bigl(
+        w_{\nu,j_\nu}\nu_\nu^2 + w_{k,j_\nu} k_\nu^2 + K l_\nu^2\bigr)
+    + \sum_{\nu:\ \nu_\nu=0}\!\bigl(K L_\nu^2 + w_\nu^2\bigr),
+\]
+with balanced interior weights
+$w_{\nu,j}=16 C_K^2 B^{4g-2j+2}$ and $w_{k,j}=B^{2j}$~\cite{p12}, and
+set $m_{\mathrm{ball}}$ to the sum of the termwise maxima over the
+wedge-support ranges ($m_{\mathrm{ball}}\le 8K^2=O(B^4 Y^4)$ per block
+pair, summed across all blocks).
+Then every active tuple satisfies $J_{\mathrm{ball}}(z)\le m_{\mathrm{ball}}$,
+the reflection $L_\nu\mapsto -L_\nu$ preserves $J_{\mathrm{ball}}$, and
+every exponent obeys $|\nu k|\le B K=O(B^3 Y^2)$ by the
+arithmetic-geometric mean inequality.
+
+\textbf{2. Shifted-unit polynomial and interpolation nodes.}
+Let $U_r(t)=[V_r(t)]_K$ and $U'_r(t)=[V_r(t)^{-1}]_K$ be the degree-$K$
+truncations of the unit series appearing in~\eqref{eq:tatenet-app}
+and~\eqref{eq:tatequot-app}, with explicit exponent bounds
+$|P_r(z)|\le J_{0,r}$ and $0\le E(z)\le E_*$ on
+$J_{\mathrm{ball}}(z)\le m_{\mathrm{ball}}$.
+Form the polynomial
+\[
+ \widehat{H}(t)
+ = \sum_{z\in\mathcal{S}} (-1)^{\sigma(z)} t^{E(z)}
+   \prod_{r=1}^{r_0} U_r(t)^{P_r(z)+J_{0,r}} U'_r(t)^{J_{0,r}}
+ \in \F_q[t],
+\]
+whose degree is strictly less than
+$N_0:=1+E_*+3 K r_0\max_r J_{0,r}\le\DS Y^4$ (explicitly
+$O(B^5 Y^4)$).
+Choose $N_0$ distinct nonzero interpolation nodes
+$\lambda_1,\ldots,\lambda_{N_0}\in\F_q^\times$ avoiding all roots of
+$U_r(t)$ and $U'_r(t)$ (working inside an extension of degree
+$O(\log N_0)$ if $q$ is too small, and testing $U_r(\lambda_i)\ne 0$
+before any inversion).
+
+\textbf{3. Field-arithmetic scalar evaluation at one node $\lambda_i$.}
+Evaluating $\widehat{H}(\lambda_i)$ reduces to a scalar sum
+$Z(X)=\sum_z (-1)^{\sigma(z)}\prod_r V_r(X)^{P'_r(z)}$ modulo $f(X)$
+over the ellipsoid and affine windows, with total exponent weight $W$.
+Choose the case that applies to the field.
+\begin{itemize}
+\item \emph{Case 1: $p\le \lfloor 2^{\sqrt{n_0}}\rfloor$ (small characteristic, zero CRT).}
+Find the least $r\ge 1$ with $p^r>D_Z+\sum_j\deg V_j+2$ (where
+$D_Z=(m-1)W$), construct an irreducible polynomial of degree $r$ over
+$\F_p$ and a primitive root $\rho\in\F_{p^r}^\times$, and precompute the
+$r$ discrete Fourier rows of the $\F_p$-basis coordinates of $\rho^t$.
+Evaluate $Z(\alpha)\in\F_{p^r}$ at $D_Z+1$ elements $\alpha\in\F_{p^r}$
+avoiding the roots of every $V_j$ via $p^r-1$ discrete-log phases per
+$\alpha$, interpolate $Z(X)\in\F_p[X]$, and reduce modulo $f(X)$~\cite{p07}.
+\item \emph{Case 2: Large prime field ($m=1$, $p>2^{\sqrt{n_0}}$).}
+Lift scalars to $\Z$, choose auxiliary primes $\ell$ whose product
+exceeds twice the integer height bound $U_Z$, evaluate
+$Z\bmod\ell$ via discrete Fourier transform on $\F_\ell^\times$, recover
+the exact integer by signed Chinese remainder reconstruction, and reduce
+modulo $p$~\cite{base}.
+\item \emph{Case 3: Large-characteristic abelian extension ($m>1$,
+integral lift $\tilde{f}$ of conductor $M_{\mathrm{cond}}$).}
+Restrict auxiliary primes to $\ell\equiv 1\pmod{M_{\mathrm{cond}}}$
+skipping divisors of $\operatorname{disc}(\tilde{f})$ and all resultants
+$\operatorname{Res}_X(V_j,\tilde{f})$.
+At each such $\ell$, factor $\tilde{f}\bmod\ell$ into $m$ distinct linear
+roots $r_1,\ldots,r_m\in\F_\ell$, evaluate $Z(r_t)\bmod\ell$ via
+$\F_\ell^\times$ discrete Fourier transforms, interpolate the remainder
+$R(X)=Z(X)\bmod\tilde{f}(X)$ of degree $<m$ in $\F_\ell[X]$, lift its $m$
+coefficients by signed integer CRT, and reduce modulo $p$~\cite{p12}.
+\item \emph{Case 4: General large-characteristic extension.}
+Evaluate $Z(X)\bmod\ell$ at $D_Z+1$ points in $\F_\ell$, reduce modulo
+$\tilde{f}$ immediately at each prime $\ell$ to hold storage at
+$O(m\log U_Z)$, lift by CRT, and reduce modulo $p$ (charging $\alpha=14$
+instead of $\alpha=12$)~\cite{p07}.
+\end{itemize}
+
+\textbf{4. Global single-interval Smolyak quadrature.}
+Enforce the ellipsoid cutoff $J_{\mathrm{ball}}(z)\le m_{\mathrm{ball}}$
+by discrete Fourier transform over $\Z/(m_{\mathrm{ball}}+1)\Z$ (damped
+with the scalar sphere parameter).
+For the $d$ affine wedge inequalities, shift each integer constraint by
+$1/2$ and smooth the resulting indicator by $F(x)-F(x/L)$ using the
+single logarithmic integral~\eqref{eq:logint} over $u\in[0,\ln L]^d$.
+Let $Q_r$ ($r\ge 0$) denote the $(2^r+1)$-point Clenshaw\textendash
+Curtis rule on $[0,\ln L]$ (midpoint at $r=0$) and set
+$\Delta_r=Q_r-Q_{r-1}$ ($\Delta_0=Q_0$).
+Choose the sparse-grid threshold $T_{\mathrm{grid}}=O(n_0+d)$ so that the
+tensor-difference sum
+$\mathcal{S}_{T_{\mathrm{grid}}}=\sum_{\sum_{i=1}^d 2^{r_i}\le T_{\mathrm{grid}}}\bigotimes_{i=1}^d\Delta_{r_i}$
+achieves absolute quadrature error below $2^{-\Lambda_0-4}$ using the
+Bernstein ellipse parameter of~\eqref{eq:unifbound}
+(Appendix~\ref{app:b7}).
+At each sparse-grid node $(u_1,\ldots,u_d)$, replace every factor
+$y e^{-\pi y^2}$ ($y=x_i e^{-u_i}$) by the two-Gaussian finite difference
+\[
+ \frac{e^{-\pi(y-\delta)^2}-e^{-\pi(y+\delta)^2}}{4\pi\delta},
+ \qquad \delta = 2^{-\lceil\Lambda_0/2\rceil-6}.
+\]
+Each term is now an unrestricted rank-$s$ quadratic-phase Gaussian sum
+($s=a+4d$). Evaluate it by Section~\ref{app:a8}.
+
+\subsubsection{Modular Dual-Lattice Shells and One-Dimensional Short Boxes}\label{app:a72}
+
+For the asymptotically faster $L_q[1/2,\sqrt{12}]$ variant, replace
+Section~\ref{app:a71} by the two steps below. The inputs and output of
+$\Sphere(C,k,J,\mathcal{I})$ stay the same.
+
+\textbf{1. Mod-$p$ dual-lattice shells.}
+For odd $p$, choose the square lattice of level $4B$ ($Q(v,w)=v^2+w^2$,
+$B=A_{\mathrm{rad}}^2+1$).
+For $p=2$ (or any $p\ne 3$ seeking the $576^g$ stabilizer saving), choose
+the hexagonal Eisenstein lattice $Q(v,w)=v^2+vw+w^2$ at odd level $3B$
+with $B=A^2+A+1$ ($A\equiv 0\pmod 3$, selecting $A$ or $A+3$ so
+$p\nmid 3B$).
+Expand each angle variable into $2g$ shell digits of size $O(B)$ and
+determine the dual-lattice shell weights modulo $p$ directly by solving
+the linear system up to the finite-determination Sturm cutoff
+$H_h^{\mathrm{hex}}=\lfloor\frac{h}{18}B^2\prod_{q\mid B}(1-q^{-2})\rfloor$
+(divided by $24$ per level by the stabilizer $G_B^{\mathrm{hex}}$, saving
+$24^{2g}=576^g$ in shell periods)~\cite{p06,p12}.
+The shifted exponent bound falls to $W=O(B^3)$ and the node count to
+$N_0=O(B^5 Y^2)$. Apply Cases 1--4 above.
+
+\textbf{2. One-dimensional short-box rational Gaussian windows.}
+Replace the global Smolyak grid by the rational Gaussian convolution
+$(g_{\mathrm{half}}*K_{\sigma_1})(x)=F(x)-F(x/2)$ at parameters
+$(a^2,b^2,\sigma_1^2)=(1/4,7/4,15/16)$ (or $(1/2,7/2,1/2)$)~\cite{p05,p12}.
+Keep one index per block unrestricted so only $d$ bounded coordinates
+enter the recursive box contraction~\cite{p08}.
+Truncate the Cauchy contour for the shift window at the corrected radii
+$R_1=8R$ and $D=20R$ (saving a factor of $1{,}365$ in contour precision
+over~\cite{base}) and evaluate each resulting unrestricted rank-$s$
+quadratic-phase sum via Section~\ref{app:a8}.
+
+\subsection{Positive-Mass Binary Coordinate-Splitting Gaussian Sum}\label{app:a8}
+
+\textbf{Subroutine interface.}
+Given rational symmetric positive-definite $A_0\in\Q^{s\times s}$,
+rational shift $a\in\Q^s$, rational quadratic phase
+$Q(z)=z^T C z+b_0^T z+c_0$, and target absolute error $2^{-P}$ (with
+input denominator parameter $R=g_0 q_0^2$ and uniform mass bound
+$U=2^u>2^r r!(1+R)^{r+1}$ for $r=2s$), compute
+$S(A_0,a,Q)=\sum_{z\in\Z^s}\exp(-\pi\|z-a\|_{A_0}^2)\e(Q(z))$ to
+absolute error at most $2^{-P}$ as follows~\cite{p04}:
+\begin{enumerate}
+\item \emph{Cyclic single-coordinate split.}
+At depth $k\ge 0$, set $j=(k\bmod s)+1$, $e=e_j$, $D=I+e e^T$, and
+$D^{-1}=I-\frac{1}{2}e e^T$.
+Decompose $z=Dx+pe$ ($p\in\{0,1\}$), giving $S=A_0^{\mathrm{ch}}+A_1^{\mathrm{ch}}$
+with $A'=D A_0 D$, $H=D C D$, $a_p=D^{-1}(a-pe)$, $b_p=2pDCe+Db_0$, and
+$c_p=p^2 C_{jj}+p b_{0,j}+c_0$.
+\item \emph{Zero-projector Poisson lift to rank $r=2s$.}
+Set $G_{\mathrm{diag}}=\operatorname{diag}(A'/2,(2A')^{-1})$ and
+$F_1=\bigl(\begin{smallmatrix}I&0\\-2H&I\end{smallmatrix}\bigr)$.
+Apply Poisson summation in the unrestricted difference variable. Each
+Gram entry $G_{p,q}=A_p^{\mathrm{ch}}\overline{A_q^{\mathrm{ch}}}$ then
+equals
+$(\det 2A')^{-1/2}$ times a phased sum on $F_1\Z^{2s}$ whose phase
+depends only on parity modulo two (and on $k_j\bmod 4$ for $p\ne q$).
+\item \emph{Three real positive parity-mass tables.}
+Form the diagonal lattice basis $F_{\mathrm{diag}}=2F_1$ with shift
+$c_{\mathrm{diag}}=(-2D^{-1}a,-2Db_0)^T$.
+Form the index-two off-diagonal basis
+$F_{\mathrm{off,2}}=2\bigl(\begin{smallmatrix}I&0\\-2H&I+ee^T\end{smallmatrix}\bigr)$
+with the two shifts ($\beta\in\{0,1\}$)
+\[
+ c_\beta = \bigl(-D^{-1}(2a-e),\ -2Db_0-2DCe+\beta e\bigr)^T.
+\]
+\item \emph{Precision schedule and normalized doubling.}
+Set $v_0=r+2u+4$, $B_0=1+R(P+u+5v_0+16)$,
+$J_{\mathrm{sc}}=\max(6,2\lceil\log_2 B_0\rceil)$, and working precision
+$p_0=P+(J_{\mathrm{sc}}+5)v_0$ fractional bits.
+For each of the three real lattices $(G_{\mathrm{diag}},F,c)$ and shifts
+$h\in\{0,c\}$, compute exact minimal squared distances $d_{h,\alpha}$ and
+tie counts $n_\alpha(h)$ for all $\alpha\in\{0,1\}^r$ via the triangular
+Voronoi recurrence of~\cite{p03}.
+Initialize $\widehat{M}_{2^{J_{\mathrm{sc}}}}(h,\alpha)=n_\alpha(h)$ and
+step downward from $\tau=2^{J_{\mathrm{sc}}-1}$ to $\tau=1$ via the
+normalized positive-real recursion
+\[
+ M_\tau(h,\alpha)^2
+ = \sum_{\gamma\in\{0,1\}^r}
+   \exp\bigl(-2\pi\tau(d_{h,\alpha\oplus\gamma}+d_{0,\gamma}-d_{h,\alpha})\bigr)
+   M_{2\tau}(h,\alpha\oplus\gamma) M_{2\tau}(0,\gamma),
+\]
+taking the positive square root to $p_0$ fractional bits.
+If $\max_\alpha 2\pi\tau d_{h,\alpha}<p_0\ln 2/4$, evaluate the
+unnormalized convolution~\eqref{eq:xorconv} in $O(r 2^r)$ operations via
+the fast Walsh\textendash Hadamard transform.
+Otherwise sum the normalized terms directly in $O(4^r)=O(16^s)$
+operations. On one tape, visit the cosets in Gray order.
+\item \emph{Recombination.}
+Combine the three evaluated parity tables at $\tau=1$ with their
+explicit fourth-root parity signs to recover $G_{0,0},G_{1,1},G_{0,1}$,
+hence $|S|^2=G_{0,0}+G_{1,1}+2\operatorname{Re} G_{0,1}$ and the complex
+sum $S$ recursively down the cyclic binary tree (terminating once
+$A_0$ is large enough that direct Voronoi summation reaches error
+$2^{-P}$).
+\end{enumerate}
+
+\subsection{Adjoint Projection at \texorpdfstring{$S=1$}{S = 1} and Certified Rounding}\label{app:a9}
+
+\textbf{Global error invariant.}
+Choose the local precision $\Lambda_0$ in Section~\ref{app:a7} and $P$ in
+Section~\ref{app:a8} so that the total absolute error accumulated across
+all quadrature nodes, two-Gaussian finite differences, Fourier transforms
+over $\Z/(m_{\mathrm{ball}}+1)\Z$ and $\F_\ell^\times$ (or $\F_{p^r}^\times$),
+and damping reversals stays strictly below $1/4$ prior to integer
+rounding at every auxiliary prime $\ell$ (or $\F_p$-basis coordinate).
+The target sum is an integer (or a residue in $\{0,\ldots,p-1\}$).
+Rounding to the nearest integer therefore recovers it exactly.
+
+\textbf{Transposed-Horner scalar weights.}
+Write $S(t)=t L(t)$ with $L(0)\ne 0$ computed modulo $t^{K+2}$ in
+Section~\ref{app:a5}.
+For any polynomial $G(S)$ of degree at most $K$, the residue identity
+\begin{equation}\label{eq:residue}
+ G(1)
+ = [t^K]\!\left(G(S(t))\,S'(t)\,L(t)^{-K-1}\,\frac{1-S(t)^{K+1}}{1-S(t)}\right)
+\end{equation}
+expresses $G(1)$ as a linear functional of the first $K+1$ coefficients
+of $G(S(t))$ in $t$.
+For each branch $\epsilon$ (combining~\eqref{eq:branchproj} with the
+folded theta factor $M_{|\pi|}(t)$), precompute the $K+1$ adjoint moments
+\[
+ \mu_{\epsilon,m}
+ = D(1)^{-e_0}\Bigl[\bigl(W_\epsilon(S)\,M_{|\pi|}(t(S))\,t(S)^m\bigr)
+   \bmod S^{K+1}\Bigr]_{S=1}
+ \in \F_q
+ \qquad (0\le m\le K)
+\]
+using $O(K)$ field registers.
+Let $P(t)=\prod_{i=1}^{N_0}(t-\lambda_i)\bmod t^{K+1}$ with coefficients
+$P_0,\ldots,P_K$.
+Form $c_m=\sum_{r=m}^K \mu_{\epsilon,r} P_{r-m}$ ($0\le m\le K$).
+For each interpolation node $\lambda_i$, evaluate the weight
+\begin{equation}\label{eq:hornerweight}
+ \Psi_{\epsilon,i}
+ = -\frac{1}{P'(\lambda_i)\lambda_i}\sum_{m=0}^K c_m \lambda_i^{-m}
+ \in \F_q
+\end{equation}
+in $O(K)$ field operations by Horner's rule without storing a second
+degree-$K$ polynomial.
+Accumulate $\sum_{\epsilon,i}\Psi_{\epsilon,i}\widehat{H}_\epsilon(\lambda_i)$
+directly into the single scalar output register for $\Sphere(C,k,J,\mathcal{I})$.
+
+\subsection{Output Assembly and End-to-End Complexity}\label{app:a10}
+
+Use Section~\ref{app:a3} to isolate the digits $(x_0,\ldots,x_{k-1})$ of
+the least active sphere at a valid center $C$. Form $i=C+\val(x)$ and
+set $x_M:=i\bmod r_M\in\{0,\ldots,r_M-1\}$.
+If $M$ came from the primary decomposition of Section~\ref{app:a1},
+combine the $2$-primary, $p$-primary, and $M$-primary solutions modulo
+$\ord(P)=\prod r_j$ by the Chinese remainder theorem.
+Use double-and-add to verify $[x]P=Q$ on $E(\F_q)$. Return $x$ if
+equality holds and $\bot$ otherwise.
+
+\begin{theorem}[End-to-end correctness and asymptotic time]\label{thm:e2e}
+Given $(E/\F_q,P,Q)$ over any finite field $\F_q=\F_{p^m}$, the
+algorithm of Sections~\ref{app:a1}--\ref{app:a10} terminates
+deterministically and returns the unique $x\in\Z/\ord(P)\Z$ with
+$[x]P=Q$, or $\bot$ if $Q\notin\langle P\rangle$.
+Its worst-case deterministic RAM and single-tape bit complexity is:
+\begin{enumerate}
+\item[(i)] $L_q[1/2,\sqrt{48}]$ using Section~\ref{app:a71} whenever
+$m=1$, $p\le\DS$, or $\F_{p^m}$ admits an abelian integral lift of
+bounded conductor (and under GRH when the conductor grows polynomially
+in $n$).
+\item[(ii)] $L_q[1/2,\sqrt{56}]$ using Section~\ref{app:a71} over
+arbitrary extension fields $\F_{p^m}$.
+\item[(iii)] $L_q[1/2,\sqrt{12}]$ unconditionally over every finite field
+$\F_q$ using Section~\ref{app:a72}.
+\end{enumerate}
+\end{theorem}
+
+\section{Proofs of Claims}\label{app:proofs}
+
+We prove the theorems, propositions, and quantitative bounds in
+Sections~\ref{sec:intro}--\ref{sec:conjectures} and
+Appendix~\ref{app:algorithm}. In each subsection we identify the results
+we use from Zhang~\cite{base} and prove the new claims from first
+principles.
+
+\subsection{Sphere Isolation, End-to-End Correctness, and Balance Law}\label{app:b1}
+
+From Zhang~\cite{base} we use
+polynomial-time point counting by Schoof's algorithm, additive
+prime-power digit lifting and logarithmic-differential extraction for the
+$2$-primary and $p$-primary blocks, elliptic-net normalization and Ward
+relations, the change-of-variables law~\eqref{eq:changevar}, and the
+regular Tate specialization identities~\eqref{eq:tatenet-app}--\eqref{eq:tatequot-app}.
+
+\begin{proof}[Proof of mixed-radix isolation, Theorem~\ref{thm:e2e}, and~\eqref{eq:balance}]
+\emph{Signed odd chain and telescoping annihilator.}
+Each step of Section~\ref{app:a3} replaces $u$ by $(u-c_j)/Y$ with
+$c_j\in(-Y,Y)$ either $0$ or odd.
+Since $M$ is odd, $c_0$ is odd. At each step $0\le(u-c_j)/Y\le\lceil u/Y\rceil$. Thus the chain reaches $0$ in $t\le d+1$ steps since
+$Y^d>M$.
+By the telescoping identity of~\cite[Proposition~2.2]{base} applied to
+the chain $0=A_0,\ldots,A_t=M$ with odd increments $b_j=A_{j+1}-A_j$,
+the annihilator $\Omega(v)$ in~\eqref{eq:annihilator} satisfies
+$\Omega(v)=0$ whenever $v=(i,-1)$ does not represent $\mathcal{O}$ on
+$(P_M,Q_M)$ (since $M$ annihilates $(P_M,Q_M)$ and $W_{Mv}=0$), whereas if
+$[i]P_M=Q_M$ then $W_{A_r v+e_1}=W_{e_1}=1$ and $C_{b_j,v}=b_j\equiv M\pmod p$
+sums to $M\not\equiv 0\pmod p$ because $p\nmid M$.
+
+\emph{Non-increasing odd mixed-radix isolation.}
+Let $B_0\ge B_1\ge\cdots\ge B_{k-1}\ge 3$ be odd integers with
+$P_0=1$, $P_{r+1}=B_r P_r$.
+For any integer $i$ with $|i|\le(P_k-1)/2$, adding $(B_r-1)/2$ to each
+digit gives a unique balanced representation $x^*$ with
+$|x_r^*|\le(B_r-1)/2$.
+Any other representation $x=x^*+u$ ($u\ne 0$) with $\val(u)=0$ has
+$u_r=B_r t_{r+1}-t_r$ for integer carries $t_0=t_k=0$ not all zero.
+Setting $\Delta_r=t_{r+1}-t_r$ and using $B_r\ge B_{r+1}$ yields
+\[
+ \sum_{r=0}^{k-1} u_r^2
+ = \sum_{r=0}^{k-1} (B_r-1)^2 t_{r+1}^2
+   + \sum_{r=0}^{k-1} B_r\Delta_r^2
+   + \sum_{r=0}^{k-2} (B_r-B_{r+1}) t_{r+1}^2
+ \ge \sum_{r=0}^{k-1} (B_r-1)^2 t_{r+1}^2 + \sum_{r=0}^{k-1} B_r\Delta_r^2,
+\]
+while $\sum_r (B_r-1)|u_r|\le\sum_r(B_r-1)^2|t_{r+1}|+\sum_r(B_r-1)|\Delta_r|$.
+Since $|x_r^*|\le(B_r-1)/2$,
+\[
+ \|x^*+u\|_2^2-\|x^*\|_2^2
+ \ge \sum_{r=0}^{k-1}\bigl(u_r^2-(B_r-1)|u_r|\bigr)
+ \ge \sum_{r=0}^{k-1} |\Delta_r| \ge 2,
+\]
+because a nonzero integer sequence starting and ending at $0$ has total
+variation at least $2$.
+Thus $x^*$ is strictly shortest.
+
+\emph{Correctness of search and digit isolation.}
+For the Fermat-radix cover $P_I=B^{k_0}\prod_{r\in I}(2^{2^r}+1)$, the
+subset products of $\{2^{2^r}+1:0\le r<m_F\}$ start at $1$, exceed $B$,
+and have consecutive ratios bounded by $3$ (proved by induction on $m_F$:
+if $S_{m-1}$ covers $[1,\prod_{r<m-1}\rho_r]$ with ratio $\le 3$, then
+$\rho_{m-1}=2^{2^{m-1}}+1\le 3\prod_{r<m-1}\rho_r$ bridges the gap).
+Hence there exists a pair $(k_0,I)$ with $8a P_I\le r_M<24a P_I$.
+At each center $C=A P_I$, the represented integers lie in an interval of
+width at most $\sqrt{k}(P_k-1)<r_M$, so at most one solution modulo $r_M$
+lies in the interval.
+Every solution in $[0,r_M)$ lies within $(P_k-1)/2$ of some center $A P_I$
+and attains a unique shortest squared norm $J_{\min}\le J_*$, where
+$\Sphere(C,k,J_{\min},\emptyset)$ equals a single nonzero scalar
+$\Omega(i,-1)\ne 0$.
+On the minimal sphere, only the balanced digit gives a nonzero sum when
+we restrict a coordinate. We therefore recover $x_M$ deterministically,
+one digit at a time. We combine the primary components by CRT and verify
+$[x]P=Q$. This proves the correctness assertion of
+Theorem~\ref{thm:e2e}.
+
+\emph{Cost balance~\eqref{eq:balance} and Theorem~\ref{thm:e2e}(i)--(iii).}
+For fixed $\alpha,\beta>0$, differentiating
+$f(d)=\alpha n/d+\beta d\log_2 n$ gives the unique minimum at
+$d_*=\sqrt{\alpha n/(\beta\log_2 n)}$, where
+$f(d_*)=2\sqrt{\alpha\beta\,n\log_2 n}$.
+Converting base-$2$ logarithms to natural logarithms via
+$\ln T=(\ln 2)\log_2 T$, $n\ln 2=\ln q+O(1)$, and
+$\log_2 n=(\ln\ln q)/\ln 2+O(1)$ yields
+\[
+ \ln T(n)
+ = 2\sqrt{\alpha\beta}\,\sqrt{(\ln q)(\ln\ln q)}\,(1+o(1))
+ = \ln L_q\bigl[1/2,2\sqrt{\alpha\beta}\bigr].
+\]
+When $s=O(\sqrt{n})$ and $c_{\mathrm{lat}}$ is constant,
+$c_{\mathrm{lat}}s=O(\sqrt{n})=o(\sqrt{n\log_2 n})$ is strictly lower
+order, as are polynomial factors in $n$ and the $O(a^2 B^2\log B)$ outer
+search.
+Substituting $(\alpha,\beta)=(12,1)$, $(14,1)$, and $(6,1/2)$ from
+Theorems~\ref{thm:local}, \ref{thm:mff}, \ref{thm:smolyak}, and
+Proposition~\ref{prop:outer} proves parts (i)--(iii) of
+Theorem~\ref{thm:e2e}.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:local} and Intermediate Lattice Reductions}\label{app:b2}
+
+From Zhang~\cite{base} we use
+the rational quadratic-phase Gaussian problem and the baseline precision
+framework for dyadic scaling ladders.
+
+\begin{proof}[Proof of Theorem~\ref{thm:local}]
+\emph{Parity convolution~\eqref{eq:xorconv}.}
+Fix $\alpha\in\{0,1\}^s$.
+Expanding $G_\alpha(M,h)^2$ sums $\exp(-\pi\|x+h\|_M^2-\pi\|y+h\|_M^2)$
+over all $x,y\in 2\Z^s+\alpha$.
+Since $x\equiv y\equiv\alpha\pmod 2$, both $u=(x+y)/2$ and $v=(x-y)/2$
+lie in $\Z^s$. Also $u+v=x\equiv\alpha\pmod 2$. Thus if $\gamma=v\bmod 2\in\{0,1\}^s$, then $u\equiv\alpha\oplus\gamma\pmod 2$.
+Conversely, any $(u,v)\in\Z^s\times\Z^s$ with
+$u\equiv\alpha\oplus\gamma$ and $v\equiv\gamma\pmod 2$ maps bijectively
+to $(x,y)=(u+v,u-v)\in(2\Z^s+\alpha)^2$.
+By the parallelogram identity,
+\[
+ \|x+h\|_M^2 + \|y+h\|_M^2
+ = 2\|u+h\|_M^2 + 2\|v\|_M^2
+ = \|u+h\|_{2M}^2 + \|v\|_{2M}^2.
+\]
+Summing over $\gamma\in\{0,1\}^s$ and factoring the independent sums over
+$u$ and $v$ gives~\eqref{eq:xorconv}.
+
+\emph{Coordinate split and three real mass tables.}
+For $j=(k\bmod s)+1$ and $D=I+e_j e_j^T$, every $z\in\Z^s$ writes
+uniquely as $z=Dx+p e_j$ with $p=z_j\bmod 2\in\{0,1\}$.
+Substituting into $S(A_0,a,Q)$ gives $S=A_0^{\mathrm{ch}}+A_1^{\mathrm{ch}}$
+with $A'=DA_0 D$ and $H=DCD$.
+For $p,q\in\{0,1\}$, form $G_{p,q}=A_p^{\mathrm{ch}}\overline{A_q^{\mathrm{ch}}}$
+by writing $(x,x')\in\Z^s\times\Z^s$ in sum-and-difference coordinates
+$u=x+x'$, $y=x-x'$.
+Because $u\equiv y\pmod 2$, write $y=2w+u$ ($w\in\Z^s$) or apply Poisson
+summation directly in the unrestricted variable $y$ (absorbing the parity
+constraint by summing over $k\in\Z^s$ with phase $\e(\frac{1}{2}k^T u)$).
+The quadratic phase $x^T H x - x'^T H x' = u^T H y$ becomes linear in $y$,
+so the Fourier transform in $y$ shifts the dual momentum by $-2Hu$
+without altering the real quadratic form:
+\[
+ G_{p,q}
+ = (\det 2A')^{-1/2}
+   \sum_{(u,k)\in\Z^{2s}}
+   \exp\Bigl(-\pi\Bigl\|c_{p,q}+F_1\begin{pmatrix}u\\k\end{pmatrix}\Bigr\|_{G_{\mathrm{diag}}}^2\Bigr)
+   \e\!\left(\frac{1}{2}k^T u+\frac{p-q}{4}k_j\right).
+\]
+For $p=q$, the phase $\e(\frac{1}{2}k^T u)=(-1)^{k^T u}$ depends only on
+$(u,k)\bmod 2$, so one real table on $F_{\mathrm{diag}}=2F_1$ with shift
+$c_{\mathrm{diag}}$ recovers both $G_{0,0}$ and $G_{1,1}$ (since
+$c_{1,1}-c_{0,0}\in F_1\Z^{2s}$ permutes parity classes).
+For $p\ne q$, splitting $k_j=2k'_j+\beta$ ($\beta\in\{0,1\}$) pulls out
+$i^{(p-q)\beta}$ and leaves a sign depending only on $(u,k')\bmod 2$ on
+$F_{\mathrm{off,2}}$ with shift $c_\beta$, yielding two more real tables.
+
+\emph{Precision, normalization, and complexity.}
+Let $r=2s$.
+At scale $\tau=2^{J_{\mathrm{sc}}}$ with $J_{\mathrm{sc}}$ chosen as in
+Section~\ref{app:a8}, every non-minimal lattice vector in coset $\alpha$
+exceeds $d_{h,\alpha}$ by at least $1/R$, so its contribution relative to
+the tie count $n_\alpha(h)$ is bounded by
+$U\exp(-\pi 2^{J_{\mathrm{sc}}}/R)<2^{-p_0}$.
+Each of the $J_{\mathrm{sc}}=O(\log(R P_{\mathrm{bit}}))$ dyadic steps
+preserves positivity and at most doubles the relative error apart from
+the rounding term $2^{-p_0}$. Hence, by induction,
+$p_0=P_{\mathrm{bit}}+(J_{\mathrm{sc}}+5)v_0$ suffices for a final
+absolute error of at most $2^{-P_{\mathrm{bit}}}$.
+Each doubling step evaluates $2^r$ sums of $2^r$ terms, costing
+$4^r=16^s$ arithmetic operations and storing $O(2^r)=O(4^s)$ real
+scalars.
+Multiplying by $J_{\mathrm{sc}}$ and the $O(s)$ cyclic split depth gives
+$16^s\operatorname{poly}(s,\log P_{\mathrm{bit}})$ arithmetic operations
+at working precision $p_0$, hence
+$16^s\operatorname{poly}(s,L,P_{\mathrm{bit}})$ RAM bit operations.
+On a single tape, scanning a table of $2^r=4^s$ entries for each of $4^s$
+outputs takes $4^s\cdot 4^s=16^s$ table steps when the outer Voronoi
+enumeration proceeds in Gray order within dyadic bands (or $64^s$ under
+sequential tape streaming across $r$-bit parity tables of size $2^r$
+nested inside $4^s$ shifts).
+When $\max_\alpha 2\pi\tau d_{h,\alpha}$ stays inside the exponent range
+of working precision $p_0$, unnormalized~\eqref{eq:xorconv} evaluates via
+three length-$2^s$ (or length-$2^r=4^s$) Walsh\textendash Hadamard
+transforms in $O(s2^s)$ (or $O(s4^s)$) operations.
+
+\emph{Intermediate historical reductions ($2304^s\to 576^s\to 288^s\to 144^s\to 64^s$).}
+In any rank-$r$ lattice, the Voronoi cell has at most $2(2^r-1)$ facets
+and at most $3^r$ nearest lattice vectors can tie in a single parity
+class (proved by mapping distinct ties into $(\Z/3\Z)^r$ via the
+parallelogram midpoint inequality: two ties congruent modulo $3$ would
+have a strictly shorter convex combination), pruning Zhang's $2304^s$
+tie-branching bound to $576^s$~\cite{p01}.
+Identifying shifts that differ by a lattice vector and pairing fourth
+roots of unity $\pm 1,\pm i$ cancels redundant signs to reach $288^s$ per
+target and $144^s$ when batched across shifts~\cite{p02}.
+Finally, descending through an index-two sublattice chain visits the
+$2^r$ batch Voronoi classes in Gray order without basis reduction or
+stored tie lists, attaining $64^s$ on a single tape~\cite{p03}.
+\end{proof}
+
+\subsection{Proof of Proposition~\ref{prop:outer}}\label{app:b3}
+
+From Zhang~\cite{base} we use
+the Tate abscissa expansion, the degree bound $\deg_S G\le 60 s_{\mathrm{col}}^2 e_0$,
+and the two-region single-tape memory layout.
+
+\begin{proof}[Proof of Proposition~\ref{prop:outer}]
+\emph{Dual-lattice mod-$p$ shells and Hensel-free $t$-Newton inversion.}
+In~\cite{base}, lifting shell weights to $\Z_p$ via Hensel lifting and
+reconstructing across $S$ incurred $\DS Y^8$ RAM and $\DS Y^{10}$
+single-tape transitions.
+We group dual-lattice vectors of equal quadratic norm $Q(v,w)=k$ into
+shells over $\F_p$. We use level $4B$ on the square lattice $v^2+w^2$
+for odd $p$ and odd level $3B$ on the Eisenstein lattice $v^2+vw+w^2$
+for $p=2$. By modular finite determination, a linear system of dimension
+$O(B^2)$ over $\F_p$ determines the shell weights without $p$-adic
+lifting~\cite{p06}.
+The Jacobian of the five Tate isomorphism equations in
+Section~\ref{app:a5} is upper triangular. Its diagonal entries
+$(-1,-1,1,-1,1)$ are units in $\Z$. Thus Newton iteration solves for
+$(\gamma,w,r,z,S,U_j)$ directly in $\F_q[[t]]/(t^{K+2})$ in $O(K\log K)$
+field operations per series.
+Outer space remains $\DS Y^2$ bits, so RAM outer work drops to $\DS Y^3$
+(or $\DS Y^2$ with fast series composition in characteristic two), and
+single-tape outer transitions drop to $\DS Y^5$ (or $\DS Y^4$ in
+characteristic two).
+
+\emph{Outer parameter search.}
+In~\cite{base}, scanning $O(aB)$ centers $A$, $O(a B^2)$ spheres $J$,
+and $O(a B^2)$ sphere-DFT frequencies $b_0$ separately cost
+$O(a^3 B^5)$ inner evaluations.
+Under the Fermat-radix cover of Section~\ref{app:a3} (proved in
+Appendix~\ref{app:b1}), $2^{m_F}=O(\log B)$ subset products shrink the
+center count to $O(a\log B)$.
+Fixing uniform index bounds $H_W,H_C$ at $J_*$ makes the inner frequency
+table $S(b_0)$ independent of $J$, so one pass over $0\le b_0\le J_*$
+recovers all $J\in[0,J_*]$ simultaneously by inverse DFT at precision
+$5P_f$ bits (bounding the damping amplification $e^{\pi P_f J/(J_*+1)}$),
+leaving $O(a\log B\cdot a B^2)=O(a^2 B^2\log B)$ inner calls~\cite{p09}.
+
+\emph{Split-nodal linear pencil.}
+Imposing a singular point $N_0$ ($3$ linear conditions) and $R_1,R_2\in E_0$
+($2$ linear conditions) in the $6$-dimensional space of Weierstrass
+cubics leaves a nonzero nullspace~\cite{p09}.
+When the split-node tests of Section~\ref{app:a5} succeed, every
+coefficient $a_i(S)$ of $E_S=(1-S)E_0+S E$ has degree $1$ in $S$ instead
+of $2$, halving $\deg_S G$ from $60 s_{\mathrm{col}}^2 e_0$ to
+$30 s_{\mathrm{col}}^2 e_0$ and halving both $K$ and dense-array memory.
+Because $R_1,R_2$ are constant sections (fixed branch signs) and global
+negation fixes one further sign, the number of branches divides by
+$2^3=8$.
+
+\emph{Adjoint $S=1$ scalar projection.}
+For any polynomial $G(S)=\sum_{j=0}^K g_j S^j$ with $S(t)=t L(t)$
+($L(0)\ne 0$), Cauchy's coefficient extraction gives
+$[t^K](S(t)^j S'(t)L(t)^{-K-1}S(t)^{-1}\cdot S(t)(1-S(t)^{K+1})/(1-S(t)))=1$
+for $0\le j\le K$, proving~\eqref{eq:residue}.
+Writing $G(S(t))\equiv\sum_{\epsilon,i}W_\epsilon(S(t))M_{|\pi|}(t)\widehat{H}_\epsilon(\lambda_i)\frac{P(t)}{P'(\lambda_i)(t-\lambda_i)}\pmod{t^{K+1}}$
+and expanding $\frac{P(t)}{t-\lambda_i}=-\sum_{m=0}^K\bigl(\sum_{r=0}^m P_r\lambda_i^{r-m-1}\bigr)t^m$
+modulo $t^{K+1}$ yields
+\[
+ \sum_{m=0}^K \mu_{\epsilon,m}[t^m]\!\left(\frac{P(t)}{t-\lambda_i}\right)
+ = -\frac{1}{\lambda_i}\sum_{r=0}^K\left(\sum_{m=r}^K \mu_{\epsilon,m}P_{m-r}\right)\lambda_i^{-r},
+\]
+which gives~\eqref{eq:hornerweight} after relabeling $r\leftrightarrow m$.
+Precomputing $c_0,\ldots,c_K$ once per branch takes $O(K^2)$ field
+operations (or $O(K\log K)$ by polynomial multiplication), and each node
+weight $\Psi_{\epsilon,i}$ then evaluates by Horner's rule in $O(K)$
+field operations using only $O(K)$ registers and no second degree-$K$
+buffer.
+Eliminating the hoisted degree-$K$ accumulator saves $52.5$ bits of RAM
+at $n=256$ and $453.1$ to $459.3$ bits at $n=16{,}384$ in~\cite{p10}.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:mff} and Field-Arithmetic Regimes}\label{app:b4}
+
+From Zhang~\cite{base} we use
+the Tate quotient expansion~\eqref{eq:quotseries}, finite support after
+$\nu=0$ reflection, and auxiliary-prime CRT evaluation of scalar sums.
+
+\begin{proof}[Proof of Theorem~\ref{thm:mff}]
+\emph{Ellipsoid containment.}
+On interior wedge $j$ with $K=C_K B^2 Y^2$, every supported tuple obeys
+$|\nu|\le B^{j+1}/2$ and $|k|\le 2K/B^j$.
+With the balanced integer weights $w_{\nu,j}=16 C_K^2 B^{4g-2j+2}$ and
+$w_{k,j}=B^{2j}$, we have
+$w_{\nu,j}\nu^2\le 4 C_K^2 B^{4g+4}=4K^2$ and
+$w_{k,j}k^2\le 4K^2$, so each pair contributes at most $8K^2$ to
+$J_{\mathrm{ball}}(z)$, while $K l^2\le O(K^2)$ on the $t^{K+1}$ support.
+Summing these termwise maxima defines $m_{\mathrm{ball}}\le\DS K^2=O(B^4 Y^4)$.
+Conversely, for any integer tuple with
+$J_{\mathrm{ball}}(z)\le m_{\mathrm{ball}}$, the arithmetic-geometric
+mean inequality gives
+\[
+ 2\sqrt{w_{\nu,j} w_{k,j}}\,|\nu k|
+ = 8 C_K B^{2g+1}|\nu k|
+ = \frac{8K}{B}|\nu k|
+ \le w_{\nu,j}\nu^2 + w_{k,j} k^2
+ \le m_{\mathrm{ball}},
+\]
+whence $|\nu k|\le B m_{\mathrm{ball}}/(8K)=O(BK)=O(B^3 Y^2)$.
+At $\nu=0$, $K L_\nu^2+w_\nu^2$ is invariant under $L_\nu\mapsto -L_\nu$. Hence the reflected terms still cancel exactly.
+
+\emph{Shifted-unit interpolation.}
+Shifting every exponent $P_r(z)$ by $J_{0,r}\ge\max|P_r(z)|$ replaces
+negative powers of $U_r(t)$ by nonnegative powers of $U'_r(t)$ modulo
+$t^{K+1}$, producing a polynomial $\widehat{H}(t)\in\F_q[t]$ of degree
+strictly below $N_0=1+E_*+3 K r_0\max_r J_{0,r}\le\DS K W\le\DS Y^4$
+(explicitly $O(B^5 Y^4)$).
+Evaluating at $N_0$ distinct nonzero nodes determines $\widehat{H}(t)$
+completely and hence its remainder modulo $t^{K+1}$ with zero aliasing,
+dispensing with modular forms and $2d$-dimensional box subdivision.
+
+\emph{Four field-arithmetic cases and resulting exponents.}
+Let $W=O(B^3 Y^2)$ denote the total exponent weight at one node
+$\lambda_i$.
+In Case 1 ($p\le\DS$), the least $r$ with $p^r>D_Z+\sum_j\deg V_j+2$
+satisfies $p^r\le p(D_Z+\sum_j\deg V_j+2)\le\DS W$.
+Evaluating $Z(\alpha)$ at $D_Z+1\le\DS W$ points in $\F_{p^r}$ using
+$p^r-1$ discrete-log phases each takes $\DS W^2=\DS Y^4$ inner calls.
+Multiplying by $N_0=\DS Y^4$ nodes and $m_{\mathrm{ball}}=\DS Y^4$ ball
+phases gives total algebraic factor $\DS Y^{12}$ ($\alpha=12$).
+In Case 2 (large prime field $m=1$), $Z\in\Z$ has bit length $O(n W)$,
+requiring $\DS W$ auxiliary primes of size $\DS W$, so
+$\sum_\ell(\ell-1)=\DS W^2=\DS Y^4$, again yielding $\alpha=12$.
+In Case 3 (large $p$ with abelian integral lift $\tilde{f}$ of degree $m$
+and conductor $M_{\mathrm{cond}}$), the remainder
+$R(X)=Z(X)\bmod\tilde{f}(X)$ has degree $<m$ and coefficient bit length
+$O(W(n+m\log M_{\mathrm{cond}}))$.
+By Dirichlet's theorem in arithmetic progressions (unconditional for
+bounded $M_{\mathrm{cond}}$, and effective under GRH when
+$M_{\mathrm{cond}}=\operatorname{poly}(n)$ via Lagarias\textendash Odlyzko),
+auxiliary primes $\ell\equiv 1\pmod{M_{\mathrm{cond}}}$ avoiding the at
+most $O(n^{3/2})$ prime divisors of $\operatorname{disc}(\tilde{f})$ and
+$\operatorname{Res}_X(V_j,\tilde{f})$ supply $\DS W$ primes of size
+$\DS W$.
+Evaluating at the $m$ linear roots of $\tilde{f}\bmod\ell$ per prime
+adds only a polynomial factor $m$, giving $\sum_\ell m(\ell-1)=\DS W^2=\DS Y^4$
+and $\alpha=12$.
+In Case 4 (unrestricted large-$p$ $\F_{p^m}$), we interpolate the full
+degree-$D_Z$ polynomial at $D_Z+1=\DS W$ points modulo each of $\DS W$
+primes of size $\DS W$. This costs $\DS W^3=\DS Y^6$, so the total is
+$N_0 m_{\mathrm{ball}} W^3=\DS Y^{14}$ ($\alpha=14$).
+Pairing $\alpha\in\{12,14\}$ with $\beta=5/4$ (from the radial
+$d$-ball quadrature of~\cite{p07}), heuristic $\beta=1/2$, or
+Theorem~\ref{thm:smolyak}'s $\beta=1$ in $c=2\sqrt{\alpha\beta}$ yields
+$\sqrt{60},\sqrt{70}$, $\sqrt{24},\sqrt{28}$, and $\sqrt{48},\sqrt{56}$
+respectively.
+\end{proof}
+
+\subsection{Proofs for Modular Short-Box Windows and Hexagonal Symmetry}\label{app:b5}
+
+From Zhang~\cite{base} we use
+modular finite determination on $\Gamma_0(4B)$ and the baseline
+$2d$-dimensional short-box recursion of~\cite[Section~9]{base}.
+
+\begin{proof}[Proof of the modular window, contour, and symmetry savings]
+\emph{One-dimensional short-box collapse and contour precision.}
+In~\cite[Lemma~9.2]{base}, contracting an $m$-variable box by factor
+$1-\rho$ per step while branching each coordinate into $b_{\mathrm{br}}=3$
+sub-boxes gives total recursion exponent
+$(m/d)\log_2(b_{\mathrm{br}})/\log_2(1/(1-\rho))$ per block.
+At $\rho=2/5$ and $m=2d$, this equals $2\log_2(3)/\log_2(5/3)=4.3013\ldots$.
+Using the rational Gaussian deconvolution
+$(g_{\mathrm{half}}*K_{\sigma_1})(x)=F(x)-F(x/2)$ with parameters
+$(a^2,b^2,\sigma_1^2)=(1/4,7/4,15/16)$ (or $(1/2,7/2,1/2)$, where
+$f(u)=(3+u)/(u(1-u))$ at $u=a^2=1/2$ lies within $0.257\%$ of its global
+minimum $7+4\sqrt{3}$~\cite{p12}) removes the $\varepsilon$-window
+parameter and leaves one index per block unrestricted~\cite{p05,p08}.
+Setting $m=d$ halves the recursion exponent to
+$\log_2(3)/\log_2(5/3)=2.1506\ldots$.
+Tightening the shift-window Cauchy contour to $\varepsilon=1/32$ with
+outer radii $R_1=8R$ and $D=20R$ preserves aliasing error below
+$2^{-\Lambda_0-4}$ while dividing the required contour precision schedule
+by $1{,}365$ relative to~\cite{base}~\cite{p08}.
+
+\emph{Hexagonal $576^g$ stabilizer saving and unary $7^m$ bound.}
+On the Eisenstein lattice $Q(v,w)=v^2+vw+w^2$ with $B=A^2+A+1$
+($A\equiv 0\pmod 3$), the twin bases $f(A)$ and $f(A+3)$ satisfy
+$\gcd(f(A),f(A+3))=1$ and $\gcd(f(A),6)=1$, so at least one is coprime to
+$3p$ for any $p\ne 3$.
+The stabilizer $G_B^{\mathrm{hex}}=\{\bigl(\begin{smallmatrix}a&b\\c&d\end{smallmatrix}\bigr)\in\Gamma_0(3B):a\in\{\pm 1,\pm A,\pm(A+1)\}\pmod B\}$
+acts on every coset theta series by the common scalar character
+$\chi_{-3}(d)^h$ and has projective index
+$[\PSL_2(\Z):\overline{G}_B^{\mathrm{hex}}]=\frac{2}{3}B^2\prod_{q\mid B}(1-q^{-2})$~\cite{p12}.
+By Sturm's bound for weight $h$, vanishing up to order
+$H_h^{\mathrm{hex}}=\lfloor\frac{h}{18}B^2\prod_{q\mid B}(1-q^{-2})\rfloor$
+certifies identical vanishing, which is smaller by a factor of $24$ than
+the $\Gamma_0(4B)$ square-lattice bound $4hB^2/3$ per level.
+Across $2g$ shell levels, the period product shrinks by $24^{2g}=576^g$.
+For one-dimensional shells of final width $3$, each coordinate lies in
+$\{-3,\ldots,3\}$. The $7$ choices per coordinate give a Chernoff volume
+factor of $7^m$ over $m$ coordinates.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:jacobi} and Slope-Boundary Savings}\label{app:b6}
+
+From Zhang~\cite{base} we use
+the signed quotient series~\eqref{eq:quotseries} and its $\nu=0$
+reflection pairing.
+
+\begin{proof}[Proof of Theorem~\ref{thm:jacobi} and~\eqref{eq:unitfrac}]
+\emph{Jacobi parity-squared identity.}
+Expanding the square in $\Z[Z,Z^{-1}][[t]]$ gives
+\[
+ \Th(Z,t)^2
+ = \sum_{u_1,u_2\in\Z} (-1)^{u_1+u_2} t^{\frac{u_1(u_1-1)+u_2(u_2-1)}{2}} Z^{u_1+u_2}.
+\]
+Split the summation according to the parity of $u_1+u_2$.
+When $u_1+u_2=2u$ is even, put $u_1=u+v$ and $u_2=u-v$ with $v\in\Z$.
+Then $(-1)^{u_1+u_2}=+1$ and
+\[
+ \frac{(u+v)(u+v-1)+(u-v)(u-v-1)}{2}
+ = u(u-1) + v^2.
+\]
+When $u_1+u_2=2u+1$ is odd, put $u_1=u+v+1$ and $u_2=u-v$ with $v\in\Z$.
+Then $(-1)^{u_1+u_2}=-1$ and
+\[
+ \frac{(u+v+1)(u+v)+(u-v)(u-v-1)}{2}
+ = u^2 + v(v+1).
+\]
+In the odd sum, the involution $v\mapsto -1-v$ leaves $v(v+1)$ invariant
+and pairs $v<0$ bijectively with $v\ge 0$, producing
+$\sum_{v\in\Z}t^{v(v+1)}=2\sum_{v\ge 0}t^{v(v+1)}=\vartheta_2^*(t)$.
+Both exponent sums grow quadratically in $(u,v)$. Hence only finitely
+many terms contribute to the coefficient of $t^k Z^m$. This
+proves~\eqref{eq:jacobi} in $\Z[Z,Z^{-1}][[t]]$.
+Over $\F_2$, $\vartheta_2^*(t)\equiv 0$, so the odd sum vanishes.
+
+In the annihilator~\eqref{eq:annihilator}, each summand contains
+$m_{\mathrm{sq}}$ squared ordinary factors $W_{A_r v+e_1}^2$
+($m_{\mathrm{sq}}=t-2\approx d-2$ in the $d$-block model, and at most $d$
+asymptotically).
+Applying~\eqref{eq:jacobi} replaces two summation indices $(u_1,u_2)$ by
+one index $u$ per squared factor, dropping the modular-form-free rank
+from $a+5d$ to $a+4d$ and folding $\vartheta_3(t)^{m_{\mathrm{sq}}-|\pi|}(-\vartheta_2^*(t))^{|\pi|}$
+into the branch projector with zero change to $N_0$ or workspace.
+At lattice base $16=2^4$, each eliminated variable saves $4$ bits against
+a $1$-bit parity choice in odd characteristic (net $3 m_{\mathrm{sq}}$
+bits) and $0$ bits in characteristic two (net $4 m_{\mathrm{sq}}$ bits).
+
+\emph{Boundary difference and binomial weight $(2r+2+1/16)^d$.}
+For $\lambda_0=1/(4K)$, the condition $2\nu\ge(2k+1)/(4K)$ reads
+$8K\nu\ge 2k+1$.
+On the supported range $|k|\le 2K$, whenever $\nu\ge 1$ we have
+$8K\nu\ge 8K>4K+1\ge 2k+1$, while at $\nu=0$ the inequality
+$0\ge 2k+1$ holds if and only if $k<0$.
+Hence $H_0-H_{1/(4K)}=\mathbf{1}_{\nu\ge 0}-\mathbf{1}_{\nu\ge 1}-\mathbf{1}_{\nu=0,k<0}=\mathbf{1}_{\nu=0}\mathbf{1}_{k\ge 0}$.
+With $r=\lceil g/2\rceil$ interior wedges, each block contributes $2r+2$
+three-variable wedges and one two-variable $\nu=0$ boundary (costing
+$1/16$ as much in the rank-$s$ Gaussian sum).
+Summing over the number $u\in\{0,\ldots,d\}$ of blocks choosing the
+$\nu=0$ boundary gives
+\[
+ \sum_{u=0}^d \binom{d}{u}(2r+2)^{d-u}\,16^{3(d-u)+2u}
+ = 16^{3d}\Bigl(2r+2+\frac{1}{16}\Bigr)^d,
+\]
+which equals $4.0625^d\cdot 16^{3d}$ at $r=1$~\cite{p12}.
+
+\emph{Unit-fraction slope equivalence~\eqref{eq:unitfrac} and interval ratios.}
+When $Y^2\mid K$, $M_j=4K/B^{2j}$ is an integer for $0\le j\le g$.
+Dividing $8K\nu-B^{2j}(2k+1)\ge 0$ by $B^{2j}$ gives $2M_j\nu\ge 2k+1$.
+Since $2M_j\nu$ and $2k$ are even integers, $2M_j\nu\ge 2k+1$ holds if
+and only if $2M_j\nu-2k\ge 2$, i.e., $M_j\nu-k\ge 1$, proving~\eqref{eq:unitfrac}.
+Comparing the unreduced linear form $8K\nu-B^{2j}(2k+1)$ against the
+reduced form $M_j\nu-k$ divides the interval length by $2B^{2j}$ (for
+$B=5,g=3,j=3$, $2\cdot 5^6=31{,}250$, and with endpoint rounding on the
+exact range $|k|\le 2K/Y$, $31{,}253$).
+Evaluating the weighted sum of log-lengths across the $2r+3$ half-lines
+of~\cite{p14} (with weight $1/16$ on the $\nu=0$ term and
+$K=C_K Y^2$, matching \texttt{\_y2k\_binom\_save} in
+\texttt{verify\_whitepaper.py}) gives
+raw-to-reduced ratios $(2/16+11)/(2/16+7)=89/57$ at $g\in\{1,2\}$
+($\log_2(89/57)=0.6428$ bits/block) and $(4/16+32)/(4/16+20)=129/81$ at
+$g=4$ ($\log_2(129/81)=0.6714$ bits/block).
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:smolyak} and Coarse-Shell Formula}\label{app:b7}
+
+From Zhang~\cite{base} we use
+the affine-window smoothing formulation and global precision target
+$\Lambda_0=O(n)$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:smolyak}]
+\emph{Logarithmic integral and complex strip bound.}
+Substituting $v=x e^{-u}$ ($dv=-x e^{-u}\,du$) in
+$F(x)-F(x/L)=\int_{x/L}^x e^{-\pi v^2}\,dv$ directly yields~\eqref{eq:logint}.
+For complex $u=\sigma+i\tau$ with $|\tau|\le 0.95\pi/4$, we have
+$\operatorname{Re}(e^{-2u})=e^{-2\sigma}\cos(2\tau)\ge e^{-2\sigma}\sin(0.025\pi)>0$.
+Put $y=|x|e^{-\sigma}\ge 0$ and $c=\pi\sin(0.025\pi)$. Since $\sup_{y\ge 0} y e^{-c y^2}=(2ec)^{-1/2}$, we obtain
+\[
+ \bigl|x e^{-u} e^{-\pi (x e^{-u})^2}\bigr|
+ \le y e^{-c y^2}
+ \le \bigl(2\pi e\sin(0.025\pi)\bigr)^{-1/2}
+ = 0.86393\ldots < 1,
+\]
+proving~\eqref{eq:unifbound} uniformly in $x\in\R$.
+
+\emph{Bernstein ellipse and Smolyak node count ($\beta=1$).}
+Under $u=(1+z)\ln L/2$, the strip $|\operatorname{Im} u|\le 0.95\pi/4$
+maps to $|\operatorname{Im} z|\le b_L:=0.95\pi/(2\ln L)$, which contains
+the Bernstein ellipse $E_{\rho_L}$ of parameter
+$\rho_L=b_L+\sqrt{b_L^2+1}>1+\frac{0.95\pi}{2\ln L}$.
+By Trefethen's theorem for Clenshaw\textendash Curtis quadrature of
+functions analytic and bounded by $M_{\mathrm{unif}}<1$ on
+$E_{\rho_L}$~\cite{trefethen}, the level-$r$ difference satisfies
+$|\Delta_r(g_x)|\le C_{\mathrm{CC}}\rho_L^{-2^{r-1}}$ uniformly in
+$x\in\R$.
+Consequently, for a $d$-fold tensor product, the omitted Smolyak tail
+$\sum_{\sum_i 2^{r_i}>T_{\mathrm{grid}}}\bigotimes_{i=1}^d\Delta_{r_i}$
+decays as $\exp(-\Omega(T_{\mathrm{grid}}/\ln L))$ because
+$\ln\rho_L=\Theta(1/\ln L)$.
+To achieve error $2^{-\Lambda_0-4}$ with $\Lambda_0=O(n)$ and
+$\ln L=O(\log Y)=O(n/d)$, choose
+$T_{\mathrm{grid}}=\Theta(\Lambda_0\ln L+d\ln\ln L)=O(n^2/d)$.
+The number of distinct nested Clenshaw\textendash Curtis points in
+$\mathcal{S}_{T_{\mathrm{grid}}}$ is bounded by the simplex count over
+$\sum_{i=1}^d 2^{r_i}\le T_{\mathrm{grid}}$, giving
+\[
+ N_{\mathrm{Smolyak}}
+ \le (1+\lfloor\log_2 T_{\mathrm{grid}}\rfloor)^d
+     \frac{T_{\mathrm{grid}}^d}{d!}
+ = \left(\frac{e\,T_{\mathrm{grid}}(1+\log_2 T_{\mathrm{grid}})}{d}\right)^d.
+\]
+Substituting $T_{\mathrm{grid}}=O(n^2/d)$ and $d=\Theta(\sqrt{n/\log n})$
+gives $T_{\mathrm{grid}}/d=O(n^2/d^2)=O(n\log n)$, so
+\[
+ \log_2 N_{\mathrm{Smolyak}}
+ = d\bigl(\log_2 n + O(\log\log n)\bigr)
+ = (1+o(1))\,d\log_2 n,
+\]
+establishing $\beta=1$.
+For the two-Gaussian finite difference, Taylor expansion of
+$e^{-\pi(y\mp\delta)^2}$ around $y$ cancels all even powers of $\delta$
+and leaves error at most $\frac{1}{6}\delta^2\sup_y|\frac{d^3}{dy^3}e^{-\pi y^2}|<2^{-\Lambda_0-6}$
+for $\delta=2^{-\lceil\Lambda_0/2\rceil-6}$~\cite{p10}.
+Combining $\beta=1$ with $\alpha\in\{12,14\}$ from Theorem~\ref{thm:mff}
+gives $L_q[1/2,\sqrt{48}]$ and $L_q[1/2,\sqrt{56}]$.
+
+\emph{Asymptotic saving $0.4678$ bits/block and finite DP ratios.}
+Comparing the dyadic logarithmic strip $\rho_2=b_{\ln 2}+\sqrt{b_{\ln 2}^2+1}$
+($b_{\ln 2}=\pi/(2\ln 2)$) across $(1+2J)^d$ dyadic choices against the
+single global interval of parameter $0.95\pi/(2\ln L)$ saves
+\[
+ G_{\mathrm{save}}
+ = \log_2\!\left(\frac{2/\log_2\rho_2}{4(\ln 2)^2/(0.95\pi)}\right)
+ = 0.46776\ldots\text{ bits per block}
+\]
+asymptotically~\cite{p14}.
+We count distinct nested points by dynamic programming over
+$\sum_{i=1}^d 2^{r_i}\le T_{\mathrm{grid}}$. Relative to dyadic
+subdivision, the node count falls by factors of $2.2$ through $71.3$ for
+$d=2,\ldots,6$.
+
+\emph{Coarse-shell formula $\alpha=6+6/\eta_{\mathrm{sh}}$.}
+Using Eisenstein shells of coarse radix $M_{\mathrm{sh}}=\Theta(Y^{1/\eta_{\mathrm{sh}}})$
+to depth $\eta_{\mathrm{sh}}$ for size-$Y$ indices and $2\eta_{\mathrm{sh}}$
+for size-$Y^2$ indices yields $N_0=\DS Y^{2+1/\eta_{\mathrm{sh}}}$,
+$2\eta_{\mathrm{sh}}$ shell periods $L'_{\mathrm{shell}}=\DS Y^4$, top
+ball $L'_{\mathrm{top}}=\DS Y^{1/\eta_{\mathrm{sh}}}$, and auxiliary
+prime/extension work $\DS Y^{4/\eta_{\mathrm{sh}}}$, whose product has
+total $Y$-exponent $(2+1/\eta_{\mathrm{sh}})+4+1/\eta_{\mathrm{sh}}+4/\eta_{\mathrm{sh}}=6+6/\eta_{\mathrm{sh}}$~\cite{p10,p12}.
+For $\eta_{\mathrm{sh}}=3/2$, using $3$ coarse levels of radix $Y^{2/3}$
+for size-$Y^2$ indices and $2$ uneven levels $(Y^{2/3},Y^{1/3})$ for
+size-$Y$ indices achieves $\alpha=10$ and $c=2\sqrt{10}=\sqrt{40}$.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:audit} and Derivation of Table~\ref{tab:scoreboard}}\label{app:b8}
+
+\begin{table}[t]
+\centering
+\caption{Factor-by-factor derivation of the explicit $(B,Y)$ local
+algebraic evaluation products in Theorem~\ref{thm:audit} (suppressing
+polynomial factors in $a,d,n$).}\label{tab:factors}
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Factor & Ellipsoid ($\alpha=12$) & Hexagonal modular shells \\
+\midrule
+Tate truncation depth $K$ & $B^2 Y^2$ & $B^2 Y^2$ \\
+Shifted exponent bound $W$ & $B^3 Y^2$ & $B^3$ \\
+Interpolation nodes $N_0\asymp K W$ & $B^5 Y^4$ & $B^5 Y^2$ \\
+Ellipsoid or shell periods & $B^4 Y^4$ & $Y^4/576^g$ \\
+Auxiliary field arithmetic ($W^2$) & $B^6 Y^4$ & $B^6$ \\
+\midrule
+Total local algebraic factor & $B^{15} Y^{12}$ & $B^{11} Y^6/576^g$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}[Proof of Theorem~\ref{thm:audit}]
+\emph{Explicit $(B,Y)$ factor products.}
+Each row of Table~\ref{tab:factors} follows directly from
+Appendix~\ref{app:a5}--\ref{app:a7}.
+Under base-$B$ endpoint compression, $H_W,H_C=O(a^2 B^2)$, so
+$e_0=\Theta(d B^2 Y^2)$ (up to polynomial factors in $a,d$) and
+$K=C_K B^2 Y^2$.
+In the ellipsoid method (Section~\ref{app:a71}), the balanced weights of
+Appendix~\ref{app:b4} give $|\nu k|\le BK=\Theta(B^3 Y^2)$, so
+$W=\Theta(B^3 Y^2)$, $N_0\asymp KW=\Theta(B^5 Y^4)$, the ball period is
+$m_{\mathrm{ball}}\le 8K^2=\Theta(B^4 Y^4)$, and auxiliary prime or
+$\F_{p^r}$ arithmetic costs $W^2=\Theta(B^6 Y^4)$.
+Multiplying $N_0\cdot m_{\mathrm{ball}}\cdot W^2$ gives
+$B^{5+4+6}Y^{4+4+4}=B^{15}Y^{12}$.
+With hexagonal modular shells (Section~\ref{app:a72}), $2g$ shell levels
+absorb the powers of $Y$ into shell digits, leaving $W=\Theta(B^3)$,
+$N_0\asymp KW=\Theta(B^5 Y^2)$, shell periods $Y^4/576^g$
+(Appendix~\ref{app:b5}), and auxiliary arithmetic $W^2=\Theta(B^6)$,
+whose product is $B^{11}Y^6/576^g$.
+
+\emph{Finite-scale log-cost model and Table~\ref{tab:scoreboard}.}
+Let $b=n/a$, $g=\lceil a/d\rceil$, $r=\lceil g/2\rceil$ (setting $r=1$ at
+$g=1$), $\chi=1$ in odd characteristic, and $\chi=0$ in characteristic
+two.
+Let $G_{\mathrm{save}}=0.46776\ldots$ be the global quadrature saving of
+Appendix~\ref{app:b7}, and let $U(g,\gamma)$ be the binomial-weighted
+unit-fraction slope saving of Appendix~\ref{app:b6} (taking extra $K$-depth
+$2\log_2 B$ when $\gamma>0$, and $0$ when $\gamma=0$).
+For any $(a,d)$, the modeled bit-operation exponent evaluated in
+\texttt{verify\_whitepaper.py} is
+\begin{equation}\label{eq:modelobj}
+\begin{aligned}
+ T_{\mathrm{bits}}(n;a,d)
+ = {} & \alpha g b + \gamma b + d\log_2 n - d\bigl(G_{\mathrm{save}}+U(g,\gamma)\bigr) \\
+      & + 2\log_2 a + 2b + \log_2\max(1,b) + \max(0,a+d-3) \\
+      & + \chi\max(0,d-2) + d\log_2(2r+2+1/16) + c_{\mathrm{lat}}(a+4d).
+\end{aligned}
+\end{equation}
+The block model sets $(\alpha,\gamma,c_{\mathrm{lat}})=(12,0,4)$ and
+minimizes~\eqref{eq:modelobj} over
+$\lceil\sqrt{n}\rceil\le a\le\min(n,\lfloor 4.5\sqrt{n}\rfloor+40)$ and
+$2\le d\le\lfloor a/2\rfloor$ (requiring $g\ge 2$).
+The full count sets $(\alpha,\gamma,c_{\mathrm{lat}})=(12,15,4)$ and
+minimizes over
+$\max(4,\lfloor 0.45\sqrt{n}\rfloor)\le a\le\min(n,\lfloor 4.5\sqrt{n}\rfloor+40)$
+and $2\le d\le a$.
+Minimizing over all integer pairs in these finite domains reproduces
+every entry of Table~\ref{tab:scoreboard}.
+For example, in the block model at $n=256$ the minima are $709.2$ at
+$(a,d)=(18,9)$ (odd) and $701.2$ at $(a,d)=(20,10)$ (characteristic two),
+and the three leading terms in~\eqref{eq:floor} account for $87.9\%$ to
+$91.2\%$ of the block-model total across $n\in\{64,256,2048,16384\}$
+(strictly exceeding $85\%$).
+We scan the $32$-bit grid for the first crossovers
+$T_{\mathrm{bits}}(n_*)\le n_*/2$. In odd characteristic the block model
+gives $n_*=8{,}800$. Indeed, $4{,}391.3>4{,}384.0$ at $8{,}768$, whereas
+$4{,}399.6\le 4{,}400.0$ at $8{,}800$. In characteristic two we find
+$n_*=8{,}608$ ($4{,}299.9\le 4{,}304.0$). The full count gives
+$n_*=13{,}728$ in odd characteristic and $n_*=13{,}472$ in
+characteristic two.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:wall-lat} and Precision Obstructions}\label{app:b9}
+
+From Zhang~\cite{base} we use
+the quadratic-phase Gaussian notation $Z_\tau(A,C,\alpha)$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:wall-lat}]
+\emph{Unconjugated squaring and sign loss.}
+For $x,y\in 2\Z^s+\alpha$, setting $u=(x+y)/2$ and $v=(x-y)/2$ satisfies
+$x^T C x+y^T C y=2u^T C u+2v^T C v$ identically with zero cross term
+$u^T C v$, so
+\[
+ Z_\tau(A,C,\alpha)^2
+ = \sum_{\gamma\in\{0,1\}^s} Z_{2\tau}(A,2C,\alpha\oplus\gamma)\,Z_{2\tau}(A,2C,\gamma).
+\]
+This closes in $2^s$ cosets ($4^s$ products), yet taking square roots
+discards signs.
+For $s=2$, $A=a_0 I_2$, and $C=I_2/4$, each $1$-dimensional odd factor
+has phase $\e((2w+1)^2/4)=i$, so the all-even coset $(0,0)$ is real and
+positive while the all-odd coset $(1,1)$ multiplies by $i^2=-1$ and is
+real and negative.
+Thus $Z_\tau$ changes sign across cosets even when $Z_\tau^2>0$.
+
+\emph{Off-diagonal product lift to $(\Z/4\Z)^s$.}
+To recover relative signs directly via $Z_\tau(\alpha)Z_\tau(\beta)$ for
+$\alpha\ne\beta\in\{0,1\}^s$, let $x\equiv\alpha$ and $y\equiv\beta\pmod 2$.
+In every coordinate $j$ where $\alpha_j\ne\beta_j$, $x_j+y_j$ and
+$x_j-y_j$ are odd, so $u=(x+y)/2$ and $v=(x-y)/2$ are half-integral.
+Rescaling by $2$ writes $2u=x+y$ and $2v=x-y$ as integer vectors whose
+sum $2(u+v)=2x\equiv 2\alpha\pmod 4$ and difference
+$2(u-v)=2y\equiv 2\beta\pmod 4$ fix residues in $(\Z/4\Z)^s$.
+Direct product evaluation over all $4^s$ cosets in $(\Z/4\Z)^s$ requires
+$(4^s)^2=16^s$ products, restoring the direct cost of
+Theorem~\ref{thm:local} (this bounds direct off-diagonal product recovery
+rather than arbitrary algorithms).
+
+\emph{Loss of precision in continuation and FWHT underflow.}
+For $s=2$, $A=\varepsilon I_2$, and
+$C=\operatorname{diag}(1/2+\delta,1/2-\delta)$ with
+$0<\varepsilon\ll\delta\ll 1$, every continuous path in
+$\{\operatorname{Re}\tau>0\}$ connecting $\tau=1$ to
+$\tau=1/\varepsilon$ crosses the semicircle
+$\tau=(2\delta/\varepsilon)e^{i\theta}$ ($\theta\in(-\pi/2,\pi/2)$).
+By Poisson summation in each coordinate, the dual period is
+$w_\pm=2\delta(e^{i\theta}\mp i)$ with
+$\operatorname{Re}(1/w_\pm)=O(\delta^{-1})$ and
+$\min(\operatorname{Re}(1/w_+),\operatorname{Re}(1/w_-))\ge 1/(8\delta)$,
+so the modulus of the product falls to scale $\exp(-\pi/(8\delta))$,
+which equals $\exp(-\pi 2^n/8)$ when $\delta=2^{-n}$~\cite{p07}.
+For unnormalized FWHT at large $\tau$, the smallest coset mass scales as
+$\exp(-\pi\tau d_{\max})$, which rounds to exact $0$ in fixed floating-point
+precision once $\pi\tau d_{\max}$ exceeds the exponent range, destroying
+reconstruction after the inverse transform.
+
+\emph{Siegel-reduced ball enumeration.}
+For a Siegel-reduced period matrix $\Omega'=X'+i Y'\in\mathcal{F}(\Sp_{2s}(\Z))$
+with $Y'=(\sqrt{3}/2)I_s$, truncating $\sum_{v\in\Z^s}\exp(-\pi v^T Y' v+i\pi v^T X' v)$
+at relative error $2^{-P_{\mathrm{bit}}}$ requires visiting all
+$v\in\Z^s$ with $(\sqrt{3}/2)\pi\|v\|_2^2\le P_{\mathrm{bit}}\ln 2$, i.e.,
+$\|v\|_2^2\le R_P^2:=2 P_{\mathrm{bit}}\ln 2/(\pi\sqrt{3})$.
+Evaluating the exact integer-ball DP recurrence
+$N_s(m)=\sum_{k^2\le m} c_k N_{s-1}(m-k^2)$ ($c_0=1$, $c_k=2$ for $k\ge 1$)
+at $(s,P_{\mathrm{bit}})=(8,800)$ ($\lfloor R_P^2\rfloor=203$) gives
+$N_{\mathrm{pts}}(8,800)=6{,}951{,}109{,}153>4{,}294{,}967{,}296=16^8$
+(verified in \texttt{verify\_whitepaper.py}).
+By Stirling's approximation to the $s$-ball volume
+$\pi^{s/2}R_P^s/\Gamma(s/2+1)$, for an absolute constant $c_0$ we have
+$N_{\mathrm{pts}}(s,P_{\mathrm{bit}})=(c_0 P_{\mathrm{bit}}/s)^{s/2}(1+o(1))$,
+which grows as $n^{\Omega(s)}$ whenever $P_{\mathrm{bit}}=\Omega(n s)$ as
+in~\cite{p13}.
+\end{proof}
+
+\subsection{Proofs of Remaining Lattice and Integration Obstructions}\label{app:b10}
+
+\begin{proof}[Proof of the Section~\ref{sec:walls} lattice and integration barriers]
+\emph{Arrowhead Schur complement and dual width.}
+Let $M=F_1^T G_{\mathrm{diag}} F_1$ be the rank-$2s$ lifted matrix of
+Appendix~\ref{app:a8}, with block-diagonal
+$A'=\operatorname{diag}(A'_0,A'_1,\ldots,A'_d)$
+and star-graph phase $H$ coupling the rank-$a$ hub $0$ to disjoint
+petals $1,\ldots,d$ ($H_{\nu\mu}=0$ for $1\le\nu\ne\mu\le d$), direct
+block multiplication gives the petal-petal block
+$M_{u_p,u_p}=\frac{1}{2}A'_p+4 H_{p,0}(2A'_0)^{-1}H_{0,p}$.
+Because $H_{p,0}$ has $a$ columns, the off-diagonal coupling
+$4 H_{p,0}(2A'_0)^{-1}H_{0,p}$ has rank at most $a$, and exact rank $a$
+whenever $H_{p,0}$ has full column rank $a$~\cite{p14}.
+Eliminating the hub $(u_0,k_0)$ produces a dense Schur complement across
+all petals.
+Decoupling the hub via a continuous Hubbard\textendash Stratonovich
+integral on a base-$B$ sphere ($A'_{00}\asymp B^{-2}$) requires
+$\Omega(B)$ quadrature nodes per hub coordinate, yielding total dual
+width $\Omega(B^a)=\Omega(2^n)$.
+
+\emph{Non-transposability and bent Walsh spectrum.}
+At each scale, the recurrence~\eqref{eq:xorconv} takes the nonlinear
+square root $G_\alpha=\sqrt{(G*_\oplus G)(\alpha)}$. Thus we cannot
+transpose a linear functional of the final table through the dyadic
+steps without computing the full intermediate tables.
+For the parity sign $\chi(u,k)=(-1)^{u^T k}$ on $\{0,1\}^s\times\{0,1\}^s$,
+its Walsh\textendash Hadamard coefficient at frequency $(a,b)\in\{0,1\}^{2s}$
+is
+\[
+ \widehat{\chi}(a,b)
+ = \sum_{u,k\in\{0,1\}^s} (-1)^{u^T k + a^T u + b^T k}
+ = \sum_{u\in\{0,1\}^s} (-1)^{a^T u}\prod_{j=1}^s\bigl(1+(-1)^{u_j+b_j}\bigr)
+ = 2^s (-1)^{a^T b},
+\]
+since the product vanishes unless $u=b$.
+Thus $|\widehat{\chi}(a,b)|=2^s$ identically on all $4^s$ modes~\cite{p14}.
+
+\emph{$\SL_2(\Z)$ congruence cap and prime-period $\operatorname{lcm}$.}
+For a $1$-dimensional quadratic Gaussian with parameter
+$\tau_1=C_1+i A_1$ and rational phase $C_1=r/D$, an element
+$\gamma=\bigl(\begin{smallmatrix}a&b\\c&d\end{smallmatrix}\bigr)\in\SL_2(\Z)$
+maps $\operatorname{Im}\tau_1$ to $A_1/((c C_1+d)^2+c^2 A_1^2)$.
+To avoid variable-dependent fractional saddle shifts in the remaining
+coordinates, $c$ must satisfy $D\mid c$.
+If $c\ne 0$, then $|c|\ge D$, so
+$\operatorname{Im}(\gamma\tau_1)\le A_1/(c^2 A_1^2)\le 1/(D^2 A_1)$.
+For period alignment across auxiliary primes $\ell\le X$, every prime
+power $q^e\le X$ dividing $\ell-1$ for some $\ell\le X$ contributes at
+most $\ln X$ to $\ln\operatorname{lcm}_{\ell\le X}(\ell-1)$, while
+Prachar's theorem and Chebyshev's bound give
+$\ln\operatorname{lcm}_{\ell\le X}(\ell-1)=\Theta(X)=\Theta(\ln\prod_{\ell\le X}\ell)$.
+Direct computation over all odd primes $\ell<1{,}000$ gives
+$\lceil\log_2\operatorname{lcm}(\ell-1)\rceil=340$ bits versus
+$\lceil\log_2\prod\ell\rceil=1{,}379$ bits~\cite{p14}.
+
+\emph{Mellin\textendash Gamma transform, Szeg\H{o} rank ($\beta\ge 1$),
+corner error, and ball packing ($\rho\le 2$).}
+For $\phi(w)=e^w e^{-\pi e^{2w}}$, substitute $t=\pi e^{2w}$
+($dw=dt/(2t)$) in the Fourier integral:
+\[
+ \widehat{\phi}(\xi)
+ = \int_{-\infty}^{\infty} e^w e^{-\pi e^{2w}} e^{-2\pi i\xi w}\,dw
+ = \frac{1}{2}\pi^{-1/2+i\pi\xi}\Gamma\!\left(\frac{1}{2}-i\pi\xi\right).
+\]
+Using Euler's reflection formula
+$|\Gamma(\frac{1}{2}-i\pi\xi)|^2=\pi/\cosh(\pi^2\xi)$ yields
+$|\widehat{\phi}(\xi)|=1/(2\sqrt{\cosh(\pi^2\xi)})$ exactly.
+The condition $|\widehat{\phi}(\xi)|\ge\varepsilon$ holds on the
+bandwidth $|\xi|\le(2/\pi^2)\ln(1/\varepsilon)+O(1)$.
+By Szeg\H{o}'s eigenvalue distribution theorem for the truncated
+convolution operator $K(u,v)=\phi(u-v)$ on $[0,\ln L]$ (applied in the
+joint regime $\ln L\cdot\ln(1/\varepsilon)\to\infty$), the number of
+singular values exceeding $\varepsilon$ grows as
+$(4/\pi^2)(\ln L)\ln(1/\varepsilon)(1+o(1))$, verified numerically in
+\texttt{verify\_whitepaper.py} within $5\%$ at $W=16\ln 2$,
+$\varepsilon=10^{-10}$.
+Hence any linear quadrature rule resolving $[0,\ln L]$ to error
+$\varepsilon=2^{-\Theta(n)}$ requires $\Omega(n\ln L)$ degrees of
+freedom per coordinate (and at least $\Omega(n)$ per coordinate even on
+fixed-width intervals), forcing $\beta\ge 1$ in $d$ dimensions.
+In four dimensions at $L=1024$ ($\ln L=10\ln 2$), dropping dyadic boxes
+above total level $14$ omits the origin corner mass and incurs error
+$0.666$~\cite{p14}.
+Finally, any discrete ball recursion covering width-$W$ residues by a
+smaller scale $W^{1/\rho}$ using two branches per step satisfies the
+pigeonhole covering inequality $W\le 2 W^{2/\rho}$, namely
+$W^{1-1/\rho}\le 2 W^{1/\rho}$.
+Letting $W\to\infty$ forces $1-1/\rho\le 1/\rho$, hence $\rho\le 2$ and
+$\beta\ge 1/2$ in every radix~\cite{p14}.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:wall-alg} and Associated Bounds}\label{app:b11}
+
+From Zhang~\cite{base} we use
+the polynomial interpolation role of $\deg_S$ in the nodal degeneration
+pipeline.
+
+\begin{proof}[Proof of Theorem~\ref{thm:wall-alg}]
+\emph{Modular function-field tower~\eqref{eq:x0b}.}
+Because $\operatorname{char} k\nmid b$, the cyclic $k(S)$-rational
+isogeny $\phi_S:E_S\to E'_S$ of degree $b$ is \'etale and induces a
+nonconstant $k$-morphism $f:\mathbb{P}^1_S\to X_0(b)$ (since $E_S$ is
+non-isotrivial, $j(E_S)\notin k$).
+Composing with the forgetful morphism $j:X_0(b)\to\mathbb{P}^1_j$ gives
+the field tower $k(j(E_S))\subseteq k(X_0(b))\subseteq k(S)$.
+By multiplicativity of field degrees,
+\[
+ \deg_S\bigl(j(E_S)\bigr)
+ = [k(S):k(j(E_S))]
+ = [k(S):k(X_0(b))]\,[k(X_0(b)):k(j)].
+\]
+When $\operatorname{char} k\nmid b$, a generic elliptic curve has exactly
+$\psi(b)=b\prod_{p\mid b}(1+1/p)$ cyclic subgroups of order $b$ (by the
+Chinese remainder theorem and the count $p^e+p^{e-1}$ of cyclic subgroups
+of order $p^e$ inside $(\Z/p^e\Z)^2$).
+Hence $[k(X_0(b)):k(j)]=\psi(b)$.
+We have $[k(S):k(X_0(b))]\ge 1$ and $\psi(b)\ge b+1$ for every $b\ge 2$,
+with equality in the latter inequality precisely when $b$ is prime. This
+proves~\eqref{eq:x0b}.
+In particular, for every genus-zero prime $b\in\{2,3,5,7,13\}$,
+$\psi(b)=b+1>b$.
+
+\emph{Inseparable Frobenius and real Jacobi lift.}
+When $Y=p^k$ in characteristic $p$, the $k$-fold Frobenius isogeny
+$\mathrm{Fr}^k$ sends a local uniformizer $z$ at $\mathcal{O}$ to $z^Y$,
+so dividing by the simple zero $z$ leaves vanishing order $Y-1$ at
+$\mathcal{O}$.
+For a direct real Jacobi lift of $\mathcal{H}_b(Z,q)=\sum_{m\in\Z}c_m Z^m$
+($q=e^{2\pi i\tau}$, $\operatorname{Im}\tau>0$), the functional equation
+$\mathcal{H}_b(qZ,q)=q^{-b(b-1)/2}Z^{-(b^2-1)}\mathcal{H}_b(Z,q)$ forces
+$c_{m+b^2-1}=q^{m+b(b-1)/2}c_m$, splitting $\mathcal{H}_b$ into $b^2-1$
+separate residue theta series and giving $(b^2-1)^d$ combinations across
+$d$ quotients.
+Expanding $1/(1-q^\nu Z)$ directly puts $-2\pi(\operatorname{Im}\tau)\nu k$
+into the real quadratic form, whose $2\times 2$ minor
+$\det\bigl(\begin{smallmatrix}1+s_\nu&1\\1&s_k\end{smallmatrix}\bigr)=(1+s_\nu)s_k-1$
+is negative inside any wide dyadic window ($s_k\ll 1$), violating
+positive definiteness~\cite{p13}.
+
+\emph{Multiplicative single-relation $L[1/2]$ lower bound.}
+For any fixed $\alpha,\beta>0$ and any $d>0$, the arithmetic-geometric
+mean inequality yields
+\[
+ \frac{\alpha n}{d} + \beta d\log_2 n
+ \ge 2\sqrt{\alpha\beta\,n\log_2 n},
+\]
+so any algorithm paying both $2^{\alpha n/d}$ and $2^{\beta d\log_2 n}$
+multiplicatively has total cost at least
+\[
+ 2^{2\sqrt{\alpha\beta\,n\log_2 n}} = \Omega\bigl(L_q[1/2,2\sqrt{\alpha\beta}]\bigr).
+\]
+\end{proof}
+
+\subsection{Proofs of Higher-Genus and Matroid Filtration Obstructions}\label{app:b12}
+
+\begin{proof}[Proof of the Section~\ref{sec:walls} higher-genus and matroid claims]
+\emph{Hartogs codimension-two obstruction.}
+On an abelian variety $A$ of dimension $g\ge 2$, the proposed theta
+division requires a meromorphic section whose polar locus is supported
+solely on a codimension-$2$ subvariety $Z\subset A$.
+In complex dimension $g\ge 2$, Hartogs's extension theorem gives the
+result. Algebraically, we use the normality of $A$. On a normal variety
+the polar locus of a rational function has pure codimension $1$ if
+nonempty. Thus every regular function on $A\setminus Z$ extends
+regularly across $Z$. No such codimension-$2$ pole exists~\cite{p09}.
+
+\emph{Genus-two theta-multiplication involution split.}
+In the genus-$2$, $b=3$ theta-multiplication Koszul complex
+$0\to K(49)\to V(128)\xrightarrow{A} W(81)\to H^0(\mathcal{O}_Z)(2)\to 0$
+of~\cite{p14}, the universal involution $\iota(z)=-z$ commutes with $A$
+and decomposes every vector space into $+1$ (even) and $-1$ (odd)
+eigenspaces.
+Direct dimension counting of even and odd level-$3$ theta functions on
+$\mathcal{A}_2$ shows that the even subcomplex is exact (cokernel
+dimension $0$), while both basis classes of the $2$-dimensional cokernel
+$H^0(\mathcal{O}_Z)$ transform with eigenvalue $-1$ under $\iota$ and
+survive exclusively in the odd component.
+
+\emph{Logistic matroid basis complementarity.}
+Let $W$ be the column matroid of $A$ on ground set $E$ of size $s$ and
+let $K^*$ be its dual matroid (whose bases are the complements $E\setminus B$
+of bases $B$ of $W$).
+Let $\xi_j$ ($j\in E$) be independent centered symmetric random
+variables (in particular logistic of scale $x$, so $-\xi_j\stackrel{d}{=}\xi_j$).
+For every realization of $\xi$,
+\[
+ \max_{B\in\mathcal{B}(W)}\sum_{j\in B}(t_j+\xi_j)
+ = \sum_{j\in E}(t_j+\xi_j)
+   - \min_{B\in\mathcal{B}(W)}\sum_{j\in E\setminus B}(t_j+\xi_j)
+ = \sum_{j\in E}(t_j+\xi_j)
+   + \max_{B^*\in\mathcal{B}(K^*)}\sum_{j\in B^*}(-t_j-\xi_j).
+\]
+Taking expectations and using $\mathbb{E}[\xi_j]=0$ together with
+$-\xi\stackrel{d}{=}\xi$ yields
+$\Phi(W,x,t)-\Phi(K^*,x,-t)=\sum_{j\in E}t_j$ identically.
+Omitting two independent kernel relations increases the rank of the
+approximating dual matroid by $2$, so its bases no longer complement the
+bases of $W$ and the identity fails~\cite{p14}.
+
+\emph{Ordered-gap $O(s^7)$ filtration duality.}
+Let $U,V$ carry spanning lists of $p$ and $q$ weighted columns ($s=p+q$)
+inducing decreasing-threshold filtrations on an isomorphism
+$\delta:S/N\xrightarrow{\sim}T/P$ with adapted birth pairs $(a_i,c_i)$,
+and form $Q=(U\oplus V)/R$ where $R$ is the preimage of
+$\operatorname{graph}(\delta)$.
+Adding bonus $h$ to all target weights and running decreasing greedy on
+$Q$ (breaking cross-ties source-first) selects exactly
+$\dim U-\dim S+\#\{i:a_i-c_i\ge h\}$ sources, with optimal weight
+$W_{\max}(U/N)+W_{\max}(V/P+h)-\sum_i\min(a_i,c_i+h)$.
+Choosing two anchor thresholds $(B,C)$ from the $O(s^2)$ pairwise weight
+endpoints together with an input-independent offset family of
+$O(s^3)$ linear probes separating ties modulo $K$ recovers every ordered
+gap $G_k$ as a central-probe birth difference using at most
+$O(s^2\cdot s^2\cdot s^3)=O(s^7)$ linear labels~\cite{p14}.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:cond-lat}}\label{app:b13}
+
+\begin{proof}[Proof of Theorem~\ref{thm:cond-lat}]
+Under Conjecture~\ref{conj:lat}(a) (respectively (b)), the complete
+rank-$s$ Gaussian evaluation cost drops from $16^s=2^{4s}$ to
+$\tilde{O}(4^s)=2^{2s+o(s)}$ (respectively $\tilde{O}(2^s)=2^{s+o(s)}$).
+In the finite-scale log-cost objective~\eqref{eq:modelobj} of
+Appendix~\ref{app:b8}, this replaces $c_{\mathrm{lat}}(a+4d)=4(a+4d)$ by
+$2(a+4d)$ (for part (a)) or $a+4d$ (for part (b)).
+We hold all other terms fixed. In particular, we retain the weight
+$1/16$ on the $\nu=0$ slope boundary in \texttt{verify\_whitepaper.py}.
+Changing that weight to $1/4$ or $1/2$ would alter the total by less
+than $0.14\,d$ bits. Cheaper lattice summation allows more blocks $d$
+and hence a smaller radix $Y=B^{\lceil a/d\rceil}$.
+Minimizing~\eqref{eq:modelobj} over the exact integer search domains of
+Appendix~\ref{app:b8} yields the rows for Conjecture~\ref{conj:lat}(a)
+and~\ref{conj:lat}(b) in Table~\ref{tab:cond}:
+\begin{itemize}
+\item At $c_{\mathrm{lat}}=2$: block crossovers fall from $8{,}800/8{,}608$
+to $6{,}208/6{,}016$ bits (reductions of $29.5\%$ and $30.1\%$), full
+crossovers fall from $13{,}728/13{,}472$ to $9{,}632/9{,}344$ bits, and
+at $n=256$ the exponents fall from $709.2/701.2$ to $583.9/573.9$ (block,
+saving $125.3/127.3$ bits) and from $885.9/877.9$ to $727.7/716.7$ (full,
+saving $158.2/161.2$ bits).
+\item At $c_{\mathrm{lat}}=1$: block crossovers fall to $4{,}896/4{,}672$
+bits (reductions of $44.4\%$ and $45.7\%$), full crossovers fall to
+$7{,}488/7{,}200$ bits, and in characteristic two the block exponent
+falls to $498.3$ at $n=256$ (saving $202.9$ bits) and to $4{,}532.1$ at
+$n=16{,}384$ (saving $1{,}461.7$ bits).
+\end{itemize}
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:cond-na}}\label{app:b14}
+
+\begin{proof}[Proof of Theorem~\ref{thm:cond-na}]
+Under Conjecture~\ref{conj:na}, every restricted sphere query
+$\Sphere(C,k,J,\mathcal{I})$ needed by Section~\ref{app:a3} is decided in
+time $(\DS Y^4)^{1+o(1)} b_{\mathrm{lat}}^s 2^{\beta d\log_2 n}$, which
+replaces the algebraic exponent $\alpha=12$ by $\alpha=4$.
+Substitute $\alpha=4$ and the value from Theorem~\ref{thm:smolyak},
+$\beta=1$, into the balance law~\eqref{eq:balance}
+(Appendix~\ref{app:b1}). The leading constant is
+$2\sqrt{\alpha\beta}=2\sqrt{4\cdot 1}=4$. Thus the deterministic running
+time without modular forms is $L_q[1/2,4]$.
+In the finite-scale block model~\eqref{eq:modelobj}, replacing
+$12\log_2 Y$ by $4\log_2 Y$ (setting $\alpha=4,\gamma=0$) and minimizing
+over the block domain at $c_{\mathrm{lat}}\in\{4,2,1\}$ reproduces the
+three rows involving Conjecture~\ref{conj:na} in Table~\ref{tab:cond},
+with crossovers $3{,}520/3{,}456$ bits ($16^s$), $2{,}400/2{,}304$ bits
+($4^s$), and $1{,}824/1{,}728$ bits ($2^s$).
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:cond-semaev}}\label{app:b15}
+
+\begin{proof}[Proof of Theorem~\ref{thm:cond-semaev}]
+Let $H\ge 2$ and $h\ge 2$ lie in the regime of
+Conjecture~\ref{conj:semaev}, with $|\mathcal{F}_H|=\Theta(H)$ points in
+$\langle P\rangle$. Each abscissa has at most two opposite ordinates. We
+fix one sign per abscissa in the relation matrix over $\Z/N\Z$.
+Collecting $H+O(1)$ relations to exceed the factor-base dimension
+requires an expected $H\max(1,h!\,p/H^h)$ trials, each costing
+$H^{o(1)}2^{\kappa h^\eta}$ operations.
+Solving the resulting sparse linear system of dimension $O(H)$ and row
+weight $h+O(1)$ over $\Z/N\Z$ by Wiedemann's algorithm costs
+$H^{2+o(1)}$ operations.
+Put $b=\log_2 H$, $D=\kappa h^\eta$, and $R=n+\log_2(h!)$. The base-$2$
+logarithm of the total expected cost (up to $o(b)$ factors) is
+\begin{equation}\label{eq:semaevobj}
+ C(n;h,b) = \max\bigl\{b + D + \max(0, R - h b),\ 2b\bigr\}.
+\end{equation}
+For fixed $h$, minimizing~\eqref{eq:semaevobj} over $b>0$ splits at the
+threshold $b_{\mathrm{th}}=R/h$.
+If $(R+D)/(h+1)\le R/h$, the minimum occurs where $b+D+R-hb=2b$, giving
+$b_1=(R+D)/(h+1)$ and cost $2b_1$.
+Otherwise the optimal choice sets $b_2=\max(R/h,D)$ and gives cost
+$\max(b_2+D,2b_2)$.
+
+Asymptotically as $n\to\infty$ with $\eta\ge 1$, choosing $b\sim D=\kappa h^\eta$
+balances relation collection $2^{b+D}$ against linear algebra $2^{2b}$
+while keeping $R-hb\le 0$, i.e., $h b\sim R$.
+Because $\log_2(h!)=O(h\log_2 h)=o(h^{\eta+1})$ for $\eta\ge 1$, we have
+$R=n(1+o(1))$ and $\kappa h^{\eta+1}=n(1+o(1))$, whence
+\[
+ h = (n/\kappa)^{1/(\eta+1)}(1+o(1)),
+ \qquad
+ \log_2 T(p) = 2b = 2\kappa^{1/(\eta+1)} n^{\eta/(\eta+1)}(1+o(1)).
+\]
+Since $n=\ln p/\ln 2+O(1)$, this establishes~\eqref{eq:semaev-bound}.
+When $\eta=2$, $\eta/(\eta+1)=2/3$, whereas every $\eta<2$ yields
+exponent strictly less than $2/3$.
+At $\eta=1$, $h=\sqrt{n/\kappa}\,(1+o(1))$ and
+\[
+ \ln T(p)
+ = 2\sqrt{\kappa n}\,(\ln 2)\,(1+o(1))
+ = 2\sqrt{\kappa\ln 2}\,\sqrt{\ln p}\,(1+o(1))
+ = o\bigl(\sqrt{(\ln p)(\ln\ln p)}\bigr),
+\]
+proving~\eqref{eq:lhalf0}.
+We evaluate the exact piecewise minimum of~\eqref{eq:semaevobj},
+retaining $\log_2(h!)=\ln\Gamma(h+1)/\ln 2$, over $2\le h<400$. This
+reproduces the last two rows of Table~\ref{tab:cond}. We obtain $35.7$
+bits at $(n,\kappa,h)=(256,1,17)$ and $48.0$ bits at
+$(n,\kappa,h)=(256,2,12)$.
+\end{proof}
+
+\begingroup\raggedright
+\begin{thebibliography}{18}
+
+\bibitem{base}
+K.~Zhang, \emph{Elliptic Curve Discrete Logarithms in $L[1/2]$ Time}, preprint,
+16 December 2026, commit \texttt{50ed6776ed8af0c3823a7fe0f94edb66f8f244a2}
+(\texttt{hexagon:2612.02490v1}).
+
+\bibitem{nechaev}
+V.~I.~Nechaev, \emph{Complexity of a determinate algorithm for the discrete
+logarithm}, Mat.\ Zametki \textbf{55} (1994), no.~2, 91--101.
+
+\bibitem{shoup}
+V.~Shoup, \emph{Lower bounds for discrete logarithms and related problems},
+Advances in Computational Algebra and Number Theory, Lecture Notes in Comput.\
+Sci.\ \textbf{1233} (1997), 256--266.
+
+\bibitem{semaev}
+I.~Semaev, \emph{Summation polynomials and the discrete logarithm problem on
+elliptic curves}, preprint, 2004.
+
+\bibitem{smolyak}
+S.~A.~Smolyak, \emph{Quadrature and interpolation formulas for tensor products
+of certain classes of functions}, Dokl.\ Akad.\ Nauk SSSR \textbf{148} (1963),
+1042--1045.
+
+\bibitem{trefethen}
+L.~N.~Trefethen, \emph{Is Gauss quadrature better than Clenshaw\textendash
+Curtis?}, SIAM Rev.\ \textbf{50} (2008), no.~1, 67--87.
+
+\bibitem{p01}
+J.~Babb, B.~Goodell, R.~Salazar, F.~Slaughter, and L.~Szramowski, \emph{Parallelogram tie-recovery and sharp tie-set bounds for lattice Gaussian
+summation}, Dead Math Society preprint CS-DMS-2026-ECDLP-01, December 2026.
+
+\bibitem{p02}
+J.~Babb, B.~Goodell, R.~Salazar, F.~Slaughter, and L.~Szramowski, \emph{Universal shift collapse and fourth-root phase cancellation for
+quadratic-phase Gaussian sums}, Dead Math Society preprint CS-DMS-2026-ECDLP-02,
+December 2026.
+
+\bibitem{p03}
+J.~Babb, B.~Goodell, R.~Salazar, F.~Slaughter, and L.~Szramowski, \emph{LLL-free index-two batch Voronoi descent and Gray-order single-tape
+bubbling for lattice Gaussian sums}, Dead Math Society preprint
+CS-DMS-2026-ECDLP-03, December 2026.
+
+\bibitem{p04}
+J.~Babb, B.~Goodell, R.~Salazar, F.~Slaughter, and L.~Szramowski, \emph{Binary coordinate splitting and unphased mass reduction for
+quadratic-phase Gaussian sums}, Dead Math Society preprint CS-DMS-2026-ECDLP-04,
+December 2026.
+
+\bibitem{p05}
+J.~Babb, B.~Goodell, R.~Salazar, F.~Slaughter, and L.~Szramowski, \emph{Rational Gaussian convolution and epsilon-free smoothing windows for
+subexponential elliptic curve discrete logarithms}, Dead Math Society preprint
+CS-DMS-2026-ECDLP-05, December 2026.
+
+\bibitem{p06}
+J.~Babb, B.~Goodell, R.~Salazar, F.~Slaughter, and L.~Szramowski, \emph{Dual-lattice mod-$p$ shell weights and direct $t$-Newton inversion for
+subexponential elliptic curve discrete logarithms}, Dead Math Society preprint
+CS-DMS-2026-ECDLP-06, December 2026.
+
+\bibitem{p07}
+J.~Babb, B.~Goodell, R.~Salazar, F.~Slaughter, and L.~Szramowski, \emph{Modular-form-free subexponential elliptic curve discrete logarithms,
+small-characteristic zero-CRT reconstruction, and physical-space window
+enumeration}, Dead Math Society preprint CS-DMS-2026-ECDLP-07, December 2026.
+
+\bibitem{p08}
+J.~Babb, B.~Goodell, R.~Salazar, F.~Slaughter, and L.~Szramowski, \emph{Unboxed one-dimensional short-box reduction and fast Cauchy contour
+quadrature for subexponential elliptic curve discrete logarithms}, Dead Math
+Society preprint CS-DMS-2026-ECDLP-08, December 2026.
+
+\bibitem{p09}
+J.~Babb, B.~Goodell, R.~Salazar, F.~Slaughter, and L.~Szramowski, \emph{Outer search collapse, split-nodal rational pencils, balanced slope
+wedges, and finite-scale practicality bounds for subexponential elliptic curve
+discrete logarithms}, Dead Math Society preprint CS-DMS-2026-ECDLP-09,
+December 2026.
+
+\bibitem{p10}
+J.~Babb, B.~Goodell, R.~Salazar, F.~Slaughter, and L.~Szramowski, \emph{Adjoint scalar projection, Smolyak sparse-grid windows, and
+constant-depth coarse-shell interpolation for subexponential elliptic curve
+discrete logarithms}, Dead Math Society preprint CS-DMS-2026-ECDLP-10,
+December 2026.
+
+\bibitem{p11}
+J.~Babb, B.~Goodell, R.~Salazar, F.~Slaughter, and L.~Szramowski, \emph{Jacobi parity-squared theta collapse and exact single-side slope
+counting for subexponential elliptic curve discrete logarithms}, Dead Math
+Society preprint CS-DMS-2026-ECDLP-11, December 2026.
+
+\bibitem{p12}
+J.~Babb, B.~Goodell, R.~Salazar, F.~Slaughter, and L.~Szramowski, \emph{Abelian-root extension-field evaluation, automorphism-stabilizer shells,
+Smolyak shell-continuum hybrids, and explicit-$B$ finite-scale auditing},
+Dead Math Society preprint CS-DMS-2026-ECDLP-12, December 2026.
+
+\bibitem{p13}
+J.~Babb, B.~Goodell, R.~Salazar, F.~Slaughter, and L.~Szramowski, \emph{Structural mirror barriers for subexponential elliptic curve discrete
+logarithms: metaplectic enumeration, complex doubling, Walsh\textendash
+Hadamard convolution, real-lifted Jacobi locks, and modular field-degree
+conservation}, Dead Math Society preprint CS-DMS-2026-ECDLP-13, December 2026.
+
+\bibitem{p14}
+J.~Babb, B.~Goodell, R.~Salazar, F.~Slaughter, and L.~Szramowski, \emph{Global single-scale Smolyak windows, unit-fraction slope cancellation,
+and homological synthesis for subexponential elliptic curve discrete
+logarithms}, Dead Math Society preprint CS-DMS-2026-ECDLP-14, December 2026.
+
+\end{thebibliography}
+\endgroup
+
+\end{document}

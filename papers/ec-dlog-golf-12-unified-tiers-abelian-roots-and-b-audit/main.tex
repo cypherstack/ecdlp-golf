@@ -1,0 +1,487 @@
+% Status: preprint.
+\documentclass{deadmath-paper}
+\hypersetup{pdfauthor={Joshua Babb, Brandon Goodell, Rigo Salazar, Freeman Slaughter, Luke Szramowski},pdftitle={Abelian-root extension evaluation, stabilizer shells, Smolyak shell-continuum hybrids, and explicit-B finite-scale auditing}}
+
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Th}{\Theta}
+\newcommand{\DS}{D_*}
+\newcommand{\Aut}{\operatorname{Aut}}
+\newcommand{\PSL}{\operatorname{PSL}}
+\newcommand{\SL}{\operatorname{SL}}
+
+\title{Abelian-root extension-field evaluation, automorphism-stabilizer shells, Smolyak shell-continuum hybrids, and explicit-$B$ finite-scale auditing}
+\shorttitle{Abelian-root evaluation, stabilizer shells, and explicit-$B$ audit}
+\author{Joshua Babb \and Brandon Goodell \and Rigo Salazar \\ Freeman Slaughter \and Luke Szramowski}
+\date{December 16, 2026}
+\dmsseries{Research Preprint}
+\dmsnumber{CS-DMS-2026-ECDLP-12}
+\dmsmsc{11Y16, 11G20, 11F27, 11R18, 68Q25}
+\dmskeywords{Elliptic curve discrete logarithms, abelian polynomials, congruence subgroups, Smolyak sparse grids, finite-scale complexity}
+\dmshash{auto}
+
+\begin{document}
+
+\maketitle
+
+\begin{dmsabstract}
+We establish five interlocking structural refinements and a strict finite-scale
+accounting audit for the December 2026 subexponential elliptic curve discrete
+logarithm algorithm and its follow-up stack. First, for large-characteristic
+extension fields $\F_{p^m}=\F_p[X]/(\tilde f(X))$ ($p>\DS$, so $m<\sqrt n$)
+presented by a monic abelian polynomial $\tilde f\in\Z[X]$ of conductor
+$M=\operatorname{poly}(n)$ (covering cyclotomic, Kummer, and Gaussian-period
+towers), restricting auxiliary Chinese remainder primes to $\ell\equiv 1\pmod M$
+splits $\tilde f\bmod\ell$ into $m$ linear roots. Evaluating the lifted scalar
+sum $Z(X)$ only at those $m$ roots rather than $D_Z+1=(m-1)W+1\sim Y^2$ points
+eliminates the extension-field $Y^2$ penalty while preserving $O(nW)$
+coefficient bit height, lowering $\alpha_{\mathrm{ext}}$ from $14$ to $12$
+($c=\sqrt{56}\to\sqrt{48}$ in Tier~3 Smolyak, $\sqrt{28}\to\sqrt{24}$ in
+Tier~2). Second, we unify the automorphism-stabilizer hexagonal shell subgroup
+$G_B^{\mathrm{hex}}$ ($24\times$ Sturm cutoff cut across all $p\ne 3$, $576^g$ in
+$N_f$) and unary short-box subgroup $G_T^{\mathrm{unary}}$ ($W_l=21{,}540\to 3$,
+$2d\ell\to 1d\ell$ variables, $7.000^m$ terminal Chernoff base), and pair the
+resulting intermediate shell continuum (Tiers~1.5, 1.6, 1.75) directly with
+Smolyak sparse-grid windows ($\beta=1$, zero short-box recursion), cutting over
+$7{,}200$ bits from intermediate-tier crossovers alongside the optimal
+rational-variance Gaussian triple $(1/2,7/2,1/2)$, dual Horner pre-convolution
+for adjoint projection, and exact binomial $\nu=0$ slope weighting
+$(2r+2+1/16)^d$. Third, we perform an explicit-$B$ audit of $K=O(s^2 e_0)$
+and balanced AM\textendash GM ellipsoids ($m_{\mathrm{ball}}=8K^2$), proving that
+billing explicit $B^2$ inside $K$ yields exact exponents $B^{15}Y^{12}$ in
+Tiers~2\textendash 3 and $B^{11}Y^6/576^g$ in Tier~1, automatically eliminating
+$g=1$ artifacts and fixing honest finite-scale crossovers at $9{,}056/8{,}832$
+bits (continuity $g\ge 2$) and $14{,}048/13{,}760$ bits (explicit-$B$).
+\end{dmsabstract}
+\raggedbottom
+
+\section{Overview}
+
+Across the first eleven follow-up notes
+\cite{paper04,paper05,paper06,paper07,paper08,paper09,paper10,paper11} to the
+unconditional $L_q[1/2,\sqrt{12}]$ elliptic curve discrete logarithm algorithm
+\cite{base}, nearly every removable subsystem has been deleted or compressed:
+Section~A.4 rank-doubling dropped to $16^s$ \cite{paper04}, Section~7 $p$-adic
+lifting vanished \cite{paper06}, modular-form-free Tiers~2 and~3 emerged with
+small-characteristic $\F_{p^r}$ zero-CRT \cite{paper07}, outer sphere sweeps
+collapsed to $O(a^2 B^2\log B)$ \cite{paper09}, adjoint scalar projection and
+dyadic nested Clenshaw\textendash Curtis Smolyak windows cut Tier~3 from
+$c=\sqrt{60}$ to $c=\sqrt{48}$ with zero hoisting memory \cite{paper10}, and
+integral Jacobi parity-squared theta collapse halved every squared ordinary net
+factor while tightening single-side $\nu=0$ slopes to $(2r+3)^d$
+\cite{paper11}.
+
+Three unresolved gaps remained after \cite{paper11}:
+\begin{enumerate}
+\item Large-characteristic extension fields $\F_{p^m}$ ($p>\DS$, $m\ge 2$)
+still paid an extra $Y^2$ factor in $X$-interpolation ($D_Z+1\sim mY^2$ points
+per auxiliary prime $\ell$, giving $\alpha_{\mathrm{ext}}=14$ instead of $12$).
+\item Stabilizer shell reductions ($G_B^{\mathrm{hex}}$ and $G_T^{\mathrm{unary}}$),
+the optimal rational Gaussian triple $(1/2,7/2,1/2)$, intermediate shell depths
+(Tiers~1.5, 1.6, 1.75), $r$-adic window contours, dual Horner scalar
+projection, and exact binomial $\nu=0$ slope weighting had not yet been fused
+with Smolyak windows into one unified stack.
+\item Finite-scale comparisons in \cite{paper09,paper10,paper11} allowed $g=1$
+($B=Y$) without billing the explicit $B^2$ factor inside
+$H_C=O(aB)$ and $K=O(s^2 e_0)$ \cite{base}, whereas enforcing $g\ge 2$ or
+billing every power of $B$ explicitly changes the optimal $(a,d,g)$ schedule.
+\end{enumerate}
+
+Sections~\ref{sec:abelian}, \ref{sec:stabilizers}, \ref{sec:hybrids},
+\ref{sec:binomial}, and~\ref{sec:audit} resolve all three gaps via
+Theorems~\ref{thm:abelian}, \ref{thm:stabilizers}, \ref{thm:hybrids},
+\ref{thm:binomial}, and~\ref{thm:audit}, backed by
+\texttt{verify\_paper\_12.py {-}{-}red} ($5/5$ checks passing and $10/10$
+deliberate mutants rejected).
+
+\section{Abelian-root zero-\texorpdfstring{$D_Z$}{D\_Z} evaluation for large-\texorpdfstring{$p$}{p} \texorpdfstring{$\F_{p^m}$}{F\_\{p\^{}m\}}}\label{sec:abelian}
+
+In \cite[Proposition~3.2]{paper07}, when $k=\F_{p^m}=\F_p[X]/(f(X))$ has
+$p>\DS$ (so \cite[Theorem~3.1]{paper07} does not apply), evaluating
+$Z(X)=\sum_{z\in\mathcal S}\prod_j V_j(X)^{P_j(z)}\in\Z[X]$ ($\deg V_j<m$,
+$\sum_j P_j(z)\le W$) modulo $(p,f(X))$ interpolated $Z(X)\bmod\ell$ at
+$D_Z+1=(m-1)W+1=\DS Y^2$ points per auxiliary prime $\ell$, costing
+$\alpha_{\mathrm{ext}}=14$. Observing that $p>\DS$ forces $\log_2 p\ge\sqrt n$ and
+therefore $m=n/\log_2 p\le\sqrt n$, we eliminate $D_Z$ whenever $k$ is given by
+an abelian polynomial of small conductor.
+
+\begin{theorem}[Abelian-root zero-$D_Z$ extension evaluation]\label{thm:abelian}
+Let $k=\F_{p^m}=\F_p[X]/(\tilde f(X))$ with $p>\DS$ ($m\le\sqrt n$), where
+$\tilde f\in\Z[X]$ is a monic polynomial of degree $m$ that splits into $m$
+distinct linear factors modulo every prime $\ell\equiv 1\pmod M$ not dividing
+$\operatorname{disc}(\tilde f)$ for an integer conductor $M=\operatorname{poly}(n)$
+(for instance, a cyclotomic or Gaussian-period polynomial of conductor $M$ with
+complex roots satisfying $|\alpha_t|\le M$). Set
+$R(X):=Z(X)\bmod\tilde f(X)\in\Z[X]$ of degree less than $m$. Then:
+\begin{enumerate}
+\item[(i)] Every coefficient $R_r$ of $R(X)$ obeys
+$\log_2|R_r|\le O(W(n+m\log M))$, matching the $O(nW)$ prime-field CRT bound.
+\item[(ii)] Restricting auxiliary primes to $\ell\equiv 1\pmod M$ (skipping the
+at most $O(n^{3/2})$ primes dividing $\operatorname{disc}(\tilde f)$ or any
+resultant $\operatorname{Res}_X(V_j,\tilde f)$), evaluating $Z(r_t)\bmod\ell$
+at the $m$ linear roots $r_1,\ldots,r_m\in\F_\ell$ of $\tilde f\bmod\ell$,
+applying $m$-point Lagrange interpolation in $\F_\ell[X]$ to recover
+$R(X)\bmod\ell$, and lifting via integer CRT recovers
+$R(X)\bmod p=Z(X)\bmod(p,\tilde f(X))$ exactly.
+\item[(iii)] For every fixed conductor $M=O(1)$ unconditionally (and for
+general $M=\operatorname{poly}(n)$ under GRH or any abelian-presented curve
+with $M\le\DS$), auxiliary-prime work drops from
+$O(m n^2 W^3/\log(nW))=\DS Y^6$ to
+$O(m\varphi(M)n^2 W^2/\log(nW))=\DS Y^4$, lowering $\alpha_{\mathrm{ext}}$ from $14$
+to $12$ ($c=\sqrt{56}\to\sqrt{48}$ in Tier~3 Smolyak, $\sqrt{28}\to\sqrt{24}$
+in Tier~2, and $\sqrt{70}\to\sqrt{60}$ in Tier~3 physical-ball enumeration).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), let $\alpha_1,\ldots,\alpha_m\in\C$ be the distinct roots of
+$\tilde f$. Since $R(\alpha_t)=Z(\alpha_t)$ and each $V_j$ has coefficients in
+$[0,p-1]$ and degree less than $m$,
+\[
+ |R(\alpha_t)|
+ \le |\mathcal S|\bigl(m p\max(1,|\alpha_t|)^{m-1}\bigr)^W
+ \le |\mathcal S|\bigl(m p M^m\bigr)^W.
+\]
+By Lagrange interpolation over $\C$ at $\alpha_1,\ldots,\alpha_m$ and
+$|\operatorname{disc}(\tilde f)|\ge 1$, every coefficient $R_r\in\Z$ obeys
+$\log_2|R_r|\le\log_2|\mathcal S|+W(\log_2(mp)+m\log_2 M)+O(m^2\log M)$.
+Because $m\log_2 p=n$ and $m\le\sqrt n$ with $M=\operatorname{poly}(n)$, we
+have $m\log_2 M=O(\sqrt n\log n)=o(n)$, giving $\log_2|R_r|=O(nW)$.
+
+For (ii), at any prime $\ell\equiv 1\pmod M$ coprime to
+$\operatorname{disc}(\tilde f)\prod_j\operatorname{Res}_X(V_j,\tilde f)$, the
+congruence $\tilde f(X)\equiv\prod_{t=1}^m(X-r_t)\pmod\ell$ yields $m$ distinct
+roots $r_t\in\F_\ell$ with $V_j(r_t)\not\equiv 0\pmod\ell$. Since
+$R(X)\equiv Z(X)\pmod{\tilde f(X)}$ in $\Z[X]$, reducing modulo $\ell$ and
+substituting $X=r_t$ gives $R(r_t)\equiv Z(r_t)\pmod\ell$ for $t=1,\ldots,m$.
+Because $\deg R<m$, $m$-point Lagrange interpolation determines $R(X)\bmod\ell$
+uniquely. The excluded resultant product has bit length at most
+$O(m^2(\log p+m\log M))=O(n^{3/2})$, eliminating at most $O(n^{3/2})$ primes.
+Once $\prod\ell>2\max_r|R_r|$, centered CRT recovers $R(X)\in\Z[X]$ exactly.
+
+For (iii), primes $\ell\equiv 1\pmod M$ have density $1/\varphi(M)$, so
+accumulating $\sum\log_2\ell=\Theta(nW)$ stops at
+$\ell_{\max}=\Theta(\varphi(M)nW)$ with
+$\sum(\ell-1)=\Theta(\varphi(M)(nW)^2/\log(nW))$. Multiplying by $m$
+evaluations per prime yields $O(m\varphi(M)n^2 W^2/\log(nW))=\DS Y^4$ whenever
+$M\le\DS$, saving a full $W\sim Y^2$ factor over \cite[Proposition~3.2]{paper07}
+and reducing $\alpha_{\mathrm{ext}}$ from $14$ to $12$.
+\end{proof}
+
+\begin{remark}[Scope on arbitrary field presentations]
+Theorem~\ref{thm:abelian} is unconditionally deterministic whenever the input
+extension $\F_{p^m}$ is presented by an abelian polynomial $\tilde f$ of
+conductor $M\le\DS$ (covering quadratic, cubic Gaussian-period, and standard
+cyclotomic or Kummer pairing towers $\F_{p^2},\F_{p^6},\F_{p^{12}}$). Given an
+arbitrary irreducible $f\in\F_p[X]$, changing basis to $\tilde f$ requires
+factoring $\tilde f$ over $\F_{p^m}$ (Las Vegas $\operatorname{poly}(n)$ time).
+\end{remark}
+
+\section{Automorphism-stabilizer shell and short-box engines}\label{sec:stabilizers}
+
+We next incorporate two congruence-subgroup compressions for modular-form
+shells and characteristic-zero short-box recursion, verified independently in
+\texttt{verify\_paper\_12.py}.
+
+\begin{theorem}[Hexagonal stabilizer $G_B^{\mathrm{hex}}$ and unary short-box $G_T^{\mathrm{unary}}$]\label{thm:stabilizers}
+\mbox{}
+\begin{enumerate}
+\item[(i)] For $A\equiv 0\pmod 3$ and $f(A)=A^2+A+1$, the twin bases $f(A)$ and
+$f(A+3)$ satisfy $\gcd(f(A),f(A+3))=1$ and $\gcd(f(A),6)=1$ identically, so at
+least one base satisfies $p\nmid 3B$ for every prime $p\ne 3$ without primality
+testing. On the hexagonal Eisenstein lattice $L_B^{\mathrm{hex}}$
+($Q(v,w)=v^2+vw+w^2$, $\Aut(\Z[\omega])=\langle -\omega\rangle$ of order $6$),
+the stabilizer subgroup
+\begin{equation}\label{eq:gbhex}
+ G_B^{\mathrm{hex}}
+ =\bigl\{\gamma=\begin{pmatrix}a&b\\ c&d\end{pmatrix}\in\Gamma_0(3B):
+         a\in\{\pm 1,\pm A,\pm(A+1)\}\pmod B\bigr\}
+\end{equation}
+acts on every coset theta series $\theta_{\delta_z}^{\mathrm{hex}}$ by the common
+scalar $\chi_{-3}(d)^h$ and has projective index
+$[\PSL_2(\Z):\overline{G}_B^{\mathrm{hex}}]=\frac{2}{3}B^2\prod_{q\mid B}(1-q^{-2})$,
+giving the unconditional Sturm shell cutoff
+\begin{equation}\label{eq:sturmhex}
+ H_h^{\mathrm{hex}}
+ =\left\lfloor\frac{h}{18}B^2\prod_{q\mid B}(1-q^{-2})\right\rfloor
+ \le\left\lfloor\frac{hB^2}{18}\right\rfloor,
+\end{equation}
+a $24.0\times$ reduction per level over $\lfloor(4/3)hB^2\rfloor$ (and
+$10.67\times$ at $p=3$ via $G_B^{\mathrm{sq}}$ with $H_h^{\mathrm{sq}}=\lfloor(h/8)B^2
+\prod_{q\mid B}(1-q^{-2})\rfloor$), cutting shell precomputation $O(H_h^3)$ by
+$13{,}824\times$ and Tier~1 shell periods $N_f$ by $24^{2g}=576^g$.
+\item[(ii)] Inside \cite[Lemma~9.2]{base} (characteristic zero), replacing the
+binary lattice $L_T^{\mathrm{sq}}$ ($2m$ new variables per step) by the unary
+lattice $T\Z^m$ on the stabilizer subgroup
+$G_T^{\mathrm{unary}}=\{\gamma\in\Gamma_0(4T^2):a\equiv\pm 1\pmod T\}$ of projective
+index $3T^3\prod_{q\mid T}(1-q^{-2})$ yields
+\begin{equation}\label{eq:sturmunary}
+ H_m^{\mathrm{unary}}
+ =\left\lfloor\frac{m}{8}T^3\prod_{q\mid T}(1-q^{-2})\right\rfloor.
+\end{equation}
+Choosing odd $T=\lceil W^{2/5}\rceil$ (adding $1$ if even) yields the bound
+$W'=\lceil(\frac{1}{8}T^3+2W^2/T^2+\frac{1}{4}T)^{1/2}\rceil<W$ strictly for
+every integer $W\in[4,10{,}000]$, contracting to fixed point $W_l=3$ (down from
+$21{,}540$). Stacked on the $1d$ ($k_i$-only) short-box unboxing of
+\cite{paper08}, extra Appendix~A variables drop from $2d\ell$ to $1d\ell$
+(saving $4d\ell$ bits), and a one-sided Chernoff bound on
+$\{u\in\Z_{\ge 0}^m:\|u\|_2^2\le 9m\}$ drops the terminal $u$-enumeration base
+from $498{,}474^m$ to $7.000^m$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), $f(A+3)-f(A)=6(A+2)$ and $f(A)=(A+2)(A-1)+3$. Since $3\mid A$ implies
+$3\nmid(A+2)$ and $2\nmid f(A)$, any prime dividing both $f(A)$ and $f(A+3)$
+must divide both $A+2$ and $3$, impossible. Because $A^2+A+1=B$, $-A$ has exact
+order $6$ in $(\Z/B\Z)^\times$ even for composite $B$, and multiplying the
+coset residue $v-Aw\bmod B$ by $\pm 1,\pm A,\pm(A+1)$ permutes $\Z[\omega]$ by
+a unit preserving $Q(v,w)=v^2+vw+w^2$. Since $-I\in G_B^{\mathrm{hex}}$ in \eqref{eq:gbhex}, the index
+of $\overline{G}_B^{\mathrm{hex}}$ in $\PSL_2(\Z)$ divides that of
+$\overline{\Gamma}_0(3B)$ multiplied by $\varphi(B)/6$, giving
+$\frac{2}{3}B^2\prod_{q\mid B}(1-q^{-2})$. Applying the Sturm bound in weight
+$h$ yields \eqref{eq:sturmhex}.
+
+For (ii), $G_T^{\mathrm{unary}}$ fixes every coset $\pm r\bmod T$ of $T\Z^m$ up to
+sign (which preserves $u^2$) with common character on weight $m/2$ (squaring to
+weight $m$ if $m$ is odd). Multiplying
+$[\PSL_2(\Z):\overline{\Gamma}_0(4T^2)]=6T^2\prod_{q\mid T}(1+q^{-1})$ by
+$\varphi(T)/2$ gives $3T^3\prod_{q\mid T}(1-q^{-2})$, yielding
+\eqref{eq:sturmunary} by Sturm's bound. Writing $y=Tw+r$ with
+$\|r\|_2^2\le H_m^{\mathrm{unary}}$ gives
+$\|y'\|_2^2\le\frac{1}{8}mT^3+2mW^2/T^2+\frac{1}{4}mT$, which contracts
+monotonically for all $W\ge 4$ to $W_l=3$ (verified exhaustively on
+$[4,10{,}000]$ with $\max W'/W^{3/5}=1.576$, and analytically for $W>10{,}000$
+since $T\le W^{2/5}+2$). Minimizing $e^{9t}\sum_{u\ge 0}e^{-tu^2}$ over $t>0$
+certifies the Chernoff base $7.000^m$.
+\end{proof}
+
+\section{Smolyak shell-continuum hybrids, optimal Gaussian triple, and dual Horner projection}\label{sec:hybrids}
+
+The intermediate shell continuum uses $1$-variable unary shells $(BZ)^h$
+(Tier~1.5, $\alpha=8$, $4gd+2d$ variables after \cite{paper11}) and $k$-only
+partial shells at $\theta=1$ placing $g-j$ levels solely on $k_\nu$ with a
+single weighted top ellipsoid $B^{2(g-j)}\nu^2+z_k^2\le m_{\mathrm{top}}$
+(Tier~1.6 $L_B^{\mathrm{hex}}$ at $\alpha=9$, $2gd+4d$ variables, and Tier~1.75
+$(BZ)^h$ at $\alpha=10$, $gd+4d$ variables). Pairing these intermediate shell
+depths directly with the dyadic nested Clenshaw\textendash Curtis Smolyak
+sparse-grid windows of \cite{paper10} ($\beta=1$, zero \cite[Lemma~9.2]{base}
+recursion) replaces the $1d\ell$ short-box rank penalty by zero recursion
+variables.
+
+\begin{theorem}[Smolyak shell-continuum hybrids, optimal triple, and dual Horner]\label{thm:hybrids}
+\mbox{}
+\begin{enumerate}
+\item[(i)] Pairing Tiers~1.5, 1.6, and~1.75 with Smolyak sparse-grid windows
+($\beta=1$, zero short-box variables) yields unconditional deterministic
+single-tape algorithms with constants $c=2\sqrt{\alpha}$ equal to
+$\sqrt{32}\approx 5.657$ (Tier~1.5), $\sqrt{36}=6.000$ (Tier~1.6), and
+$\sqrt{40}\approx 6.325$ (Tier~1.75) bridging Tier~1 and Tier~3 Smolyak
+($\sqrt{48}\approx 6.928$), beating unary \cite[Lemma~9.2]{base} across all
+finite bit lengths up to $n=16{,}384$ by more than $7{,}200$ bits in
+Pollard-rho crossover.
+\item[(ii)] In physical-space Gaussian deconvolution
+$(g_{\mathrm{half}}*K_{\sigma_1})(x)=F(x)-F(x/2)$ ($a^2=1-\sigma_1^2$,
+$b^2=4-\sigma_1^2$), the squared $m$-ball radius scales as
+$f(u)=(3+u)/(u(1-u))$ ($u=a^2$), globally minimized at $u_*=2\sqrt 3-3$
+($f(u_*)=7+4\sqrt 3\approx 13.928$). The rational triple
+$(a^2,b^2,\sigma_1^2)=(1/2,7/2,1/2)$ attains $f(1/2)=14.000$ (within $0.257\%$
+of optimum in $R_m$), shrinking Tier~3's physical $m$-ball radius by
+$\sqrt{56/15}\approx 1.9322\times$ per coordinate over \cite{paper05}.
+\item[(iii)] In the adjoint scalar projection of \cite[Theorem~2.1]{paper10},
+precomputing $c_m=\sum_{r=m}^K\phi_r P_{r-m}\in k$ ($0\le m\le K$) once per
+branch vector $\epsilon$ evaluates each weight
+$\mu_i=-w_i^{-1}\lambda_i^{-1}\sum_{m=0}^K c_m\lambda_i^{-m}$ by one scalar
+Horner pass in $O(K)$ field ops without forming $L_i(t)\bmod t^{K+1}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part (i) applies \cite[Theorem~1.1]{paper07} with $\beta=1$ from
+\cite[Theorem~3.1]{paper10} and $\alpha\in\{8,9,10\}$ from the $\theta=1$ top
+ellipsoid $B^{2(g-j)}\nu^2+z_k^2\le m_{\mathrm{top}}$, which enforces
+$|\nu k|=B^{g-j}|\nu z_k|\le m_{\mathrm{top}}/2$ by AM\textendash GM. Part (ii)
+minimizes $f(u)=(3+u)/(u(1-u))$ via $f'(u)=(u^2+6u-3)/(u(1-u))^2=0$ on $(0,1)$,
+giving $u_*=2\sqrt 3-3$ and $\sqrt{f(1/2)/f(u_*)}-1=0.00257$, while comparing
+against $u=1/16$ ($f=784/15$) in \cite{paper05} yields $\sqrt{56/15}$. Part
+(iii) substitutes
+$L_i(t)\bmod t^{K+1}=-P(t)\sum_{m=0}^K\lambda_i^{-m-1}t^m\bmod t^{K+1}$ into
+$\sum_{r=0}^K\phi_r [t^r]L_i(t)$ and exchanges the finite sums over $r$ and $m$.
+\end{proof}
+
+\section{Exact binomial \texorpdfstring{$\nu=0$}{nu=0} slope weighting}\label{sec:binomial}
+
+In \cite[Theorem~3.1]{paper11}, each of the $d$ quotients decomposes into
+$2r+2$ two-variable wedges ($\nu\ne 0$, carrying $3$ lattice variables
+$(l,\nu,k)$) plus $1$ single-side $\nu=0$ residual term. Because the paired
+$\nu=0$ residual fixes $\nu=0$ and keeps only two lattice variables $(j,k)$
+instead of three, its Appendix~A $16^s$ cost is smaller by a full factor of
+$16$. Summing $16^{s(S)}$ across all $(2r+3)^d$ slope-product tuples gives the
+following exact identity.
+
+\begin{theorem}[Binomial $\nu=0$ slope weighting]\label{thm:binomial}
+Let $r=\lceil g/2\rceil$ (with $r=1$ at $g=1$) be the balanced wedge count of
+\cite[Theorem~3.1]{paper09}. Weighting each slope-product tuple by its exact
+Appendix~A cost $16^{s(S)}$ yields
+\begin{equation}\label{eq:binom}
+ \sum_{u=0}^d\binom{d}{u}(2r+2)^{d-u}\,16^{3(d-u)+2u}
+ =16^{3d}\left(2r+2+\frac{1}{16}\right)^d,
+\end{equation}
+replacing $(2r+3)^d$ by $(2r+2+1/16)^d$ across every tier ($4.0625^d$ instead
+of $5^d$ at $r=1$, saving $0.29956\,d$ bits with zero algorithmic changes).
+\end{theorem}
+
+\begin{proof}
+Factor $16^{3d}$ from the left-hand side of \eqref{eq:binom} and apply the
+binomial theorem to $(2r+2+16^{-1})^d$.
+\end{proof}
+
+\section{Explicit-\texorpdfstring{$B$}{B} finite-scale audit and unified scoreboard}\label{sec:audit}
+
+Auditing \cite[Equation~(2.4) and Section~3.1]{base} reveals an essential
+finite-scale distinction between asymptotic $\DS=2^{O(\sqrt n)}$ accounting and
+exact finite-$n$ optimization. In \cite[Section~11.3]{base}, the unknown scalar
+digits satisfy $|x_j|\le(B-1)/2$, giving $H_C=\|w_\nu(x)\|_1=O(aB)$ and
+(after base-$B$ endpoint splitting \cite{paper09}) $H_W=O(aB)$. Substituting
+into \cite[Equation~(3.2)]{base} gives
+$e_0=h_0 H_W^2+(H_C+2)^2\sum_{\nu=1}^{h_1}b_\nu^2=\Theta(da^2 B^2 Y^2)$ and
+therefore $K=C_K B^2 Y^2$ with an explicit $B^2$ factor in every tier.
+
+\begin{theorem}[Balanced AM\textendash GM ellipsoid and exact $(B,Y)$ exponents]\label{thm:audit}
+With $K=C_K B^2 Y^2$ ($Y=B^g$, $C_K=\operatorname{poly}(a,d)$):
+\begin{enumerate}
+\item[(i)] On every slope wedge $j\in\{0,\ldots,g\}$ ($|\nu|\le B^{j+1}/2$,
+$|k|\le 2K/B^j$), setting balanced integer weights
+$w_{\nu,j}=16C_K^2 B^{4g-2j+2}$ and $w_{k,j}=B^{2j}$ yields
+$m_{\mathrm{ball}}\le 8K^2=O(B^4 Y^4)$ and enforces $|\nu k|\le BK=O(B^3 Y^2)$ by
+AM\textendash GM (matching the direct exponent bound $|v_j k|\le(B/2)(2K)=BK$).
+Using the unbalanced weights $w_{\nu,j}=B^{2(2g-j)}$ of \cite{paper07} when
+$K=C_K B^2 Y^2$ leaks a $B^2$ factor into $|\nu k|$.
+\item[(ii)] Billing every explicit power of $B$ (without absorbing $B$ into
+$\DS$) gives the exact $(B,Y)$ local cost products:
+\begin{align*}
+ \text{Tiers~2\textendash 3:}\quad
+ & N_0\sim BK^2=B^5 Y^4,\quad L'_{\mathrm{ball}}\sim B^4 Y^4,\quad
+   N_{\mathrm{aux}}\sim B^6 Y^4 \\
+ &\Longrightarrow\quad N_0 L'_{\mathrm{ball}} N_{\mathrm{aux}}=\Theta(B^{15} Y^{12}),\\
+ \text{Tier~1 ($2g$ lvls):}\quad
+ & W\sim B^3,\quad N_0\sim B^5 Y^2,\quad N_{\mathrm{aux}}\sim B^6,\quad
+   N_f\sim Y^4/576^g \\
+ &\Longrightarrow\quad N_0 N_f N_{\mathrm{aux}}=\Theta(B^{11} Y^6/576^g).
+\end{align*}
+\item[(iii)] Consequently, setting $g=1$ ($B=Y$) in Tiers~2\textendash 3
+without billing $B^{15}$ omits $15\log_2 Y$ bits (over $180$ bits at $n=256$).
+Once $B^{15}$ is billed explicitly, $g=1$ is automatically rejected in favor of
+$g=3$ ($(a,d,g)=(30,10,3)$ at $n=256$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), $w_{\nu,j}\nu_{\max}^2=16C_K^2 B^{4g-2j+2}(B^{2j+2}/4)=4C_K^2 B^4 Y^4=4K^2$
+and $w_{k,j}k_{\max}^2=B^{2j}(4K^2/B^{2j})=4K^2$, so $m_{\mathrm{ball}}=8K^2$ and
+$2\sqrt{w_{\nu,j}w_{k,j}}=8C_K B^{2g+1}=8K/B$, giving
+$|\nu k|\le 8K^2/(8K/B)=BK$. If instead $w_{\nu,j}=B^{2(2g-j)}$, then
+$m_{\mathrm{ball}}\ge 4K^2$ while $2\sqrt{w_{\nu,j}w_{k,j}}=2Y^2$, inflating the
+AM\textendash GM bound to $2K^2/Y^2=2C_K B^2 K$ (a $B^2$ leak). Parts (ii) and
+(iii) follow by multiplying $N_0=KW$, $L'_{\mathrm{ball}}=m_{\mathrm{ball}}+1$, and
+$N_{\mathrm{aux}}=O(W^2)$ (after Theorem~\ref{thm:abelian} for large-$p$ $\F_{p^m}$
+or \cite[Theorem~3.1]{paper07} for $p\le\DS$).
+\end{proof}
+
+Table~\ref{tab:scoreboard} reports both the continuity metric (matching
+\cite{paper07,paper10,paper11} with honest $g\ge 2, a\ge\lceil\sqrt n\rceil$)
+and the strict explicit-$B$ metric of Theorem~\ref{thm:audit}, verified
+end-to-end by \texttt{verify\_paper\_12.py {-}{-}red} ($5/5$ checks passing,
+$10/10$ deliberate mutants rejected).
+
+\begin{table}[ht]
+\centering
+\caption{Unified Paper~12 finite-scale scoreboard (Pollard-rho crossover and
+$\log_2$ bit ops at $n=256, 2{,}048, 16{,}384$) under continuity ($g\ge 2$)
+and explicit-$B$ accounting.}\label{tab:scoreboard}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Unified Stack (Paper~12, $\F_p$ / small-$p$ / abelian $\F_{p^m}$) & Cross & $n=256$ & $n=2048$ & $n=16384$ \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Continuity ($g\ge 2, a\ge\lceil\sqrt n\rceil$, Paper~09 outer + G1 + R1/R2 + binom):}} \\
+Tier~3 Smolyak + G1 + binom (odd, $c=\sqrt{48}$) & $9{,}056$ b & $719.1$ & $2{,}102.2$ & $6{,}140.4$ \\
+Tier~3 Smolyak + G1 + binom (char~$2$, $c=\sqrt{48}$) & $8{,}832$ b & $712.1$ & $2{,}078.3$ & $6{,}072.4$ \\
+Tier~1.75 $(BZ)^h$ + Smolyak ($c=\sqrt{40}$, odd) & $9{,}152$ b & $727.2$ & $2{,}118.5$ & $6{,}161.4$ \\
+Tier~1.6 $k$-hex + Smolyak + R1 ($c=\sqrt{36}$, odd) & $9{,}920$ b & $750.0$ & $2{,}204.3$ & $6{,}408.3$ \\
+Tier~1.5 $(BZ)^h$ + Smolyak ($c=\sqrt{32}$, odd) & $10{,}784$ b & $791.2$ & $2{,}308.4$ & $6{,}673.4$ \\
+Tier~3 $m$-ball + G1 + G2 triple (odd, $c=\sqrt{60}$) & $10{,}976$ b & $786.0$ & $2{,}303.8$ & $6{,}744.6$ \\
+Tier~1.75 $(BZ)^h$ + R2 unary ($1d\ell$, odd) & $16{,}736$ b & $1{,}004.9$ & $2{,}853.9$ & $8{,}270.5$ \\
+Tier~1 $G_B^{\mathrm{hex}}$ + R1 + R2 unary ($c=\sqrt{12}$, odd) & $24{,}608$ b & $1{,}202.8$ & $3{,}530.3$ & $9{,}986.9$ \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Full-$B$ explicit (Theorem~\ref{thm:audit}: $B^{15}Y^{12}$ in T2/3, $B^{11}Y^6$ in T1/1.5):}} \\
+Tier~3 Smolyak + G1 + binom (odd, auto $g=3$) & $14{,}048$ b & $896.2$ & $2{,}609.4$ & $7{,}595.0$ \\
+Tier~3 Smolyak + G1 + binom (char~$2$, auto $g=3$) & $13{,}760$ b & $888.2$ & $2{,}583.4$ & $7{,}520.1$ \\
+Tier~1.75 $(BZ)^h$ + Smolyak (odd, auto $g=2$) & $15{,}456$ b & $941.1$ & $2{,}737.6$ & $7{,}958.2$ \\
+Tier~1.5 $(BZ)^h$ + Smolyak (odd, auto $g=1$) & $15{,}840$ b & $946.4$ & $2{,}763.0$ & $8{,}055.8$ \\
+Tier~1 $G_B^{\mathrm{hex}}$ + R1 + R2 unary (odd, auto $g=2$) & $27{,}296$ b & $1{,}274.4$ & $3{,}653.6$ & $10{,}550.1$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two conclusions stand out from Table~\ref{tab:scoreboard}: (1) Smolyak
+shell-continuum hybrids beat unary short-box recursion by over $7{,}200$ bits
+at finite scale while preserving a smooth $c=\sqrt{32},\sqrt{36},\sqrt{40},
+\sqrt{48}$ ladder, and (2) under both honest $g\ge 2$ continuity ($712.1$ b at
+$n=256$) and full-$B$ explicit accounting ($888.2$ b at $n=256$),
+Tier~3 Smolyak remains the finite-scale leader while staying more than $580$
+bits above Pollard rho at $256$-bit commercial curves.
+
+\begingroup\raggedright
+\begin{thebibliography}{9}
+
+\bibitem{base}
+K.~Zhang, \emph{Elliptic Curve Discrete Logarithms in $L[1/2]$ Time}, preprint,
+16 December 2026, commit \texttt{50ed6776ed8af0c3823a7fe0f94edb66f8f244a2}
+(\texttt{hexagon:2612.02490v1}).
+
+\bibitem{paper04}
+\emph{Binary coordinate splitting and unphased mass reduction for
+quadratic-phase Gaussian sums}, preprint, December 2026.
+
+\bibitem{paper05}
+\emph{Epsilon-free Gaussian windows, minimal congruence periods, and tightened
+prime bounds for subexponential elliptic curve discrete logarithms}, preprint,
+December 2026.
+
+\bibitem{paper06}
+\emph{Dual-lattice mod-$p$ shell weights, signed-odd chains, and
+theta-difference outer collapse}, preprint, December 2026.
+
+\bibitem{paper07}
+\emph{Modular-form-free subexponential elliptic curve discrete logarithms,
+small-characteristic zero-CRT reconstruction, and physical-space window
+enumeration}, preprint, December 2026.
+
+\bibitem{paper08}
+\emph{One-dimensional short-box windows, fast Cauchy contours, and Richardson
+midpoint evaluation}, preprint, December 2026.
+
+\bibitem{paper09}
+\emph{Outer search collapse, split-nodal rational pencils, balanced slope
+wedges, and finite-scale practicality bounds for subexponential elliptic curve
+discrete logarithms}, preprint, December 2026.
+
+\bibitem{paper10}
+\emph{Adjoint scalar projection, Smolyak sparse-grid windows, and
+constant-depth coarse-shell interpolation for subexponential elliptic curve
+discrete logarithms}, preprint, December 2026.
+
+\bibitem{paper11}
+\emph{Jacobi parity-squared theta collapse and exact single-side slope
+counting for subexponential elliptic curve discrete logarithms}, preprint,
+December 2026.
+
+\end{thebibliography}
+\endgroup
+
+\end{document}

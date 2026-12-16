@@ -1,0 +1,142 @@
+\section{An elliptic net supported on solutions}\label{sec:nets}
+
+\subsection{A regular model for the net}
+
+Write $L(x)=a_1x+a_3$ and $N(x)=x^3+a_2x^2+a_4x+a_6$. Use affine points $R_j=(x_j,y_j)$, $1\le j\le s$, with distinct $x_j$ and $Z_j=2y_j+L(x_j)\ne0$. The notation $R_v=\sum_j[v_j]R_j$ is reserved for integer vectors $v$. For standard basis vectors $e_j$, set
+\[
+ A_j(v)=2v_j^2-v_j\sum_i v_i,\quad B_{ij}(v)=v_iv_j,\quad
+ D_v=\sum_j A_j(v)+\sum_{i<j} B_{ij}(v).
+\]
+Following the net convention of~\cite{stange}, we fix the normalization of $W_v$ by the complex formula
+\begin{equation}\label{eq:sigma}
+ W_v=\frac{\sigma(\sum_j v_jz_j)}
+ {\prod_j\sigma(z_j)^{A_j(v)}
+  \prod_{i<j}\sigma(z_i+z_j)^{B_{ij}(v)}} .
+\end{equation}
+Here $\sigma(z)=z+O(z^5)$, $x=\wp-(a_1^2+4a_2)/12$ and $2y+L(x)=-\wp'$. Thus $W_0=0$, $W_{-v}=-W_v$, $W_{e_i}=W_{e_i+e_j}=1$ for $i\ne j$, and $W_{2e_i}=Z_i$. We spell out the algebraic meaning of \eqref{eq:sigma} since the characteristic can divide an index.
+
+Over $\Z[a_1,a_2,a_3,a_4,a_6,x_1,\ldots,x_s]$ adjoin $y_j$ subject to $y_j^2+L(x_j)y_j=N(x_j)$. Denote this ring by $\cA$. It is free on the squarefree monomials in the $y_j$. It embeds in its characteristic-zero generic fibre, a domain by geometric integrality of the product of the generic curves. Put
+\[
+ E_j=Z_j^2=L(x_j)^2+4N(x_j),\qquad
+ D=\prod_j E_j\prod_{i<j}(x_j-x_i).
+\]
+Use weights one for all base indeterminates and two for $y_j$. Reduction in the free basis never increases weighted degree.
+
+\begin{lemma}\label{lemma:net}
+If $\|v\|_1\le H$ for an integer $H\ge1$, then $D^{H^2}W_v\in\cA$ and its weighted degree is $O(s^2H^2)$. Under any specialization to the indicated open set of a smooth curve,
+\[
+                    W_v=0 \quad\Longleftrightarrow\quad R_v=O.
+\]
+\end{lemma}
+
+\begin{proof}
+For $v\ne0$ discard zero entries. Set $m_i=|v_i|$, $\epsilon_i=\operatorname{sgn}(v_i)$, $h_i=\binom{m_i}{2}$ and $u=\sum_i m_i$. Let $f_j$ be the usual ordered basis $1,x,y,x^2,xy,\ldots$ of $\mathcal L(u[O])$, with the first $u$ elements taken in order of pole. In particular, $x^i$ has pole order $2i$ and $x^iy$ has pole order $2i+3$. At $\epsilon_iR_i$ expand the ordinate as $\eta_i(w)$ in $w=x-x_i$. Form
+\[
+ \mathcal M_{(i,h),j}=[w^h] f_j(x_i+w,\eta_i(w)),
+                     \qquad 0\le h<m_i ,
+\]
+with rows ordered first by $i$, then by $h$. The confluent formula in our convention is
+\begin{equation}\label{eq:conf}
+ W_v=(-1)^{\sum_i h_i}
+ \prod_i\epsilon_i^{m_i u+\sum_{j>i}m_i m_j}
+ \frac{\det\mathcal M\prod_i(-\epsilon_iZ_i)^{h_i}}
+      {\prod_{i<j,\ \epsilon_i=\epsilon_j}(x_j-x_i)^{m_i m_j}} .
+\end{equation}
+Before confluence we use the Frobenius--Stickelberger determinant formula, in the basis above. For its derivative form see \^{O}nishi~\cite[equation~(0.1)]{onishi}. With complex parameters $w_i$ our normalization gives
+\[
+ \det(f_j(w_i))=
+ \frac{\sigma(\sum_iw_i)\prod_{i<j}\sigma(w_i-w_j)}
+      {\prod_i\sigma(w_i)^u}.
+\]
+Fix all but the last point in general position. Both sides are elliptic with pole order at most $u$ at $O$ and vanish at the first $u-1$ points. Riemann--Roch leaves a one-dimensional space. The leading term as the last point tends to $O$ reduces the scalar to that for $u-1$, starting from $1$. Let the $i$th cluster coalesce at $\epsilon_i z_i$. Divide by its Vandermonde in the increments, in increasing row order. The confluence on the left supplies $(-\epsilon_iZ_i)^{h_i}$, and the internal differences on the right supply $(-1)^{h_i}$. For pairs of equal signs use
+$\sigma(z_i-z_j)\sigma(z_i+z_j)=(x_j-x_i)\sigma(z_i)^2\sigma(z_j)^2$.
+Opposite signs give a signed sum argument. The sign from every pair of clusters is $\epsilon_i^{m_i m_j}$ and the point denominators contribute $\prod_i\epsilon_i^{m_i u}$. This proves \eqref{eq:conf}.
+
+If $\eta_i=\sum b_h w^h$, then $b_0$ is $y_i$ or $-L(x_i)-y_i$, and
+\[
+ b_h=\frac{\epsilon_i Z_i}{E_i}\left([w^h]N(x_i+w)
+       -a_1 b_{h-1}-\sum_{j=1}^{h-1}b_jb_{h-j}\right)\quad(h\ge1).
+\]
+Induction gives $E_i^{2h-1}b_h\in\cA$ of weighted degree at most $12h-2$ for $h\ge1$. In the induction the two positive indices in a product have combined denominator $E_i^{2h-2}$ before the final division. Multiplying row $(i,h)$ by $E_i^{2h}$ now gives entries of weighted degree at most $16u$. The total exponent used at $i$ is $m_i(m_i-1)$. Every remaining denominator exponent is at most $u^2$. The determinant, factors $Z_i^{h_i}$ and unused factors of $D^{H^2}$ have combined degree at most $24s^2H^2$.
+
+This defines the same rational net in every characteristic. Singularity of the matrix is equivalent to a nonzero function in $\mathcal L(u[O])$ vanishing with the indicated multiplicities. The degree is exhausted. The divisor criterion on a genus-one curve is precisely $\sum_i [m_i]\epsilon_iR_i=O$. Coefficients of formal series, rather than divided derivatives, give this test also in characteristics two and three. For $v=0$ take the zero element directly.
+\end{proof}
+
+\subsection{Regularizing a multiplication quotient}
+
+The addition identity for \eqref{eq:sigma}, in the form of Stange~\cite[Lemma~4.2]{stange}, gives
+\begin{align}
+ W_{u+v}W_{u-v}&=(x(R_v)-x(R_u))W_u^2W_v^2, \label{eq:polar}\\
+ \sum_{\rm cyc} W_{u+v}W_{u-v} W_w^2&=0. \label{eq:ward}
+\end{align}
+The first line holds on the open set where $R_u,R_v$ are affine. This follows from the characteristic-zero identity on the smooth locus by regularity there. The second, summed cyclically over $(u,v,w)$, is a regular identity without coordinates of these sums. We may prove it in characteristic zero and specialize in $\cA[1/D]$. The same argument applies below after denominators have been removed.
+
+Fix $e=e_1$. For odd $b>0$ write $\psi_b(x)=\sum_{j=0}^{l_b}c_j x^j$ for the division polynomial, with formal degree $l_b=(b^2-1)/2$ and leading coefficient $b$ before reduction. Set
+\begin{equation}\label{eq:regular}
+ X_v=x_1W_v^2-W_{v+e}W_{v-e},\qquad
+ C_{b,v}=\sum_{j=0}^{l_b}c_j X_v^j (W_v^2)^{l_b-j}.
+\end{equation}
+If $W_v\ne0$, then $X_v=W_v^2 x(R_v)$ by \eqref{eq:polar}. At a zero it equals $-W_{v+e}W_{v-e}\ne0$ by Lemma~\ref{lemma:net}. In particular $X_0=1$. The division-polynomial identity and composition give
+\begin{align}
+ W_{bv}&=W_v C_{b,v},&
+ C_{bc,v}&=C_{b,cv}C_{c,v}, \label{eq:composition}\\
+ W_v=0&\ \Longrightarrow\ C_{b,v}=b X_v^{l_b}. \label{eq:hit}
+\end{align}
+For $v\ne0$ cancel $W_v$ in the universal fraction field first, using \eqref{eq:sigma}. Formula \eqref{eq:regular} extends the result through its zero set. At $v=0$ the assertion is immediate. No inverse of $b$ was used.
+
+For clarity, the standard division polynomial recurrences~\cite{silverman} have $\psi_j=Z^{[2\mid j]}P_j(x)$ for $Z=2y+L(x)$. With $F=Z^2$ and $\epsilon=[2\mid k]$ they read
+\begin{align*}
+ P_{2k+1}&=F^{2\epsilon}P_{k+2}P_k^3-
+         F^{2(1-\epsilon)}P_{k-1}P_{k+1}^3 &&(k\ge2),\\
+ P_{2k}&=P_k(P_{k+2}P_{k-1}^2-P_{k-2}P_{k+1}^2) &&(k\ge3).
+\end{align*}
+For reference let $b_2=a_1^2+4a_2$, $b_4=2a_4+a_1a_3$, $b_6=a_3^2+4a_6$ and $b_8=a_1^2a_6+4a_2a_6-a_1a_3a_4+a_2a_3^2-a_4^2$. The initial values, obtained also from \eqref{eq:conf} in rank one, are $P_1=P_2=1$ and
+\begin{align*}
+ P_3&=3x^4+b_2x^3+3b_4x^2+3b_6x+b_8,\\
+ P_4&=2x^6+b_2x^5+5b_4x^4+10b_6x^3+10b_8x^2+
+         (b_2b_8-b_4b_6)x+b_4b_8-b_6^2 .
+\end{align*}
+The recurrences follow from \eqref{eq:ward} on $(k+1,k,1)$ and $(k+1,k-1,1)$, reducing $Z^2=F$ before specialization. Over the complex generic curve, $\psi_j\sim jz^{1-j^2}$, $x\sim z^{-2}$, $Z\sim2z^{-3}$ at zero. This also checks the leading coefficient for odd $j$. With the usual weights $2$ for $x$ and $i$ for $a_i$, $P_j$ is homogeneous of weight $j^2-1-3[2\mid j]$. Thus every $c_j$ in \eqref{eq:regular} has degree at most $b^2-1$ in the base coefficients. Lemma~\ref{lemma:net} applied at $v,v\pm e$ shows that
+\begin{equation}\label{eq:quotientdegree}
+ D^{(H+2)^2 b^2} C_{b,v}\in\cA,\qquad
+ \wt\deg\big(D^{(H+2)^2 b^2}C_{b,v}\big)\le 30s^2(H+2)^2b^2 .
+\end{equation}
+Here $H\ge1$ bounds $\|v\|_1$. Indeed, clearing $X_v$ and $W_v^2$ by $D^{2(H+2)^2}$ bounds the weighted degrees by $49s^2(H+2)^2$. The homogeneous degree $l_b$ gives the asserted bound with room for one further factor $D^{(H+2)^2}$.
+
+\subsection{Telescoping without dividing at a zero}
+
+Let $M$ be an odd integer prime to $p$ annihilating the points. Fix a chain
+$0=A_0<A_1<\cdots<A_t=M$ with odd differences $b_j=A_{j+1}-A_j$. The symbols $A_j$ here are integer endpoints. Define
+\begin{equation}\label{eq:weight}
+ \Omega(v)=\sum_{j<t} C_{b_j,v}\,
+ W_{(A_{j+1}+A_j)v+2e}
+ \prod_{\substack{0\le h\le t\\ h\ne j,j+1}}W_{A_hv+e}^2 .
+\end{equation}
+\begin{proposition}\label{proposition:gate}
+The regular identity
+\[
+ \Omega(v)=C_{M,v}\,W_{Mv+2e}\prod_{h=1}^{t-1}W_{A_hv+e}^2
+\]
+holds even if a partial product vanishes. Under the annihilation hypothesis, $\Omega(v)\ne0$ exactly when $R_v=O$.
+\end{proposition}
+\begin{proof}
+Write $p_j=W_{A_jv+e}^2$ and $q_j=W_{A_jv+2e}W_{A_jv}$. In \eqref{eq:ward} use the triple $A_{j+1}v+e,A_jv+e,e$. This gives
+\[
+ q_{j+1}p_j-q_jp_{j+1}=W_{b_j v}W_{(A_{j+1}+A_j)v+2e}.
+\]
+Multiply by the other $p_h$ and sum. Since $q_0=0$ and $p_0=1$, only the term at $t$ remains. Cancel the common $W_v$ universally for $v\ne0$, as above. At the zero vector use $\sum_j b_j=M$. If $R_v\ne O$, \eqref{eq:composition} forces $C_{M,v}=0$. Otherwise \eqref{eq:hit} is a unit and the other factors correspond to $R_1$ and $[2]R_1$, both nonzero by the assumptions on the points.
+\end{proof}
+
+\begin{example}\label{example:thirteen}
+On $y^2=x^3+x+1$ over $\F_{13}$ the point $(4,2)$ has order nine. For the rank-one net and endpoints $0,1,4,9$ one gets
+\[
+\begin{array}{c|rrr|r}
+ i& b_0=1 & b_1=3 & b_2=5 & \Omega(i)\\ \hline
+ 0&4&12&7&10\\
+ 1&12&9&5&0\\
+ 8&9&4&0&0\\
+ 9&12&10&8&4
+\end{array}
+\]
+The entry $p_1$ is zero at $i=8$. At $0$ and $9$ the represented point is the same, but the weights differ. The search below uses only one surviving contribution at the decisive step.
+\end{example}

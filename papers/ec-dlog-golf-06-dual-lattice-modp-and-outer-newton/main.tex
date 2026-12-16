@@ -1,0 +1,531 @@
+% Status: preprint.
+\documentclass{deadmath-paper}
+\hypersetup{pdfauthor={Joshua Babb, Brandon Goodell, Rigo Salazar, Freeman Slaughter, Luke Szramowski},pdftitle={Dual-lattice mod-p shell weights, signed-odd chains, and theta-difference outer collapse}}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\F}{\mathbb F}
+\newcommand{\D}{\mathcal D}
+\newcommand{\qq}{\mathfrak q}
+\newcommand{\pp}{\mathfrak p}
+\newcommand{\SL}{\mathrm{SL}_2(\Z)}
+\newcommand{\DS}{D_*}
+\newcommand{\res}{\operatorname{Res}}
+\title{Dual-lattice mod-$p$ shell weights, signed-odd chains, and theta-difference outer collapse}
+\shorttitle{Shell weights and outer arithmetic}
+\author{Joshua Babb \and Brandon Goodell \and Rigo Salazar \\ Freeman Slaughter \and Luke Szramowski}
+\date{December 16, 2026}
+\dmsseries{Research Preprint}
+\dmsnumber{CS-DMS-2026-ECDLP-06}
+\dmsmsc{11Y16, 11G20, 11F27, 68Q25}
+\dmskeywords{Elliptic curve discrete logarithms, dual lattice, modular forms, Tate curve, Newton inversion}
+\dmshash{auto}
+
+\begin{document}
+
+\maketitle
+
+\begin{dmsabstract}
+We replace rational common weights in Zhang's elliptic curve search
+by prime field weights. A change of lattice at two keeps the cusp
+comparison in good reduction. Signed carries shorten the net identity.
+Working in the Tate parameter reduces the outer single-tape cost to
+$D_*Y^5$ by schoolbook arithmetic and to $D_*Y^4$ using short quadratic
+sums. The full time bound remains $L_q[1/2,\sqrt{12}]$.
+\end{dmsabstract}
+\raggedbottom
+
+\section{The denominator in the example}
+We use the input and output conventions of \cite{Z}. Over the supplied
+power basis of $k=\F_q$, $q=p^m$, find the least nonnegative $i$
+with $[i]P=Q$ on a nonsingular long Weierstrass curve, or report
+absence, optionally returning the order of $P$ in either case.
+
+In Examples 6.2 and 7.1 of \cite{Z}, a square digit represents
+$v+2w\bmod 5$ with cost $v^2+w^2$. Write $a_j(z)$ for the number of
+pairs of digits of total cost $j$ representing $z$. The displayed
+rational solution uses $c_0=1$, $c_2=-15$, $c_{66}=1/3$.
+Clearing its denominator at three requires modulus nine for one
+level and permits modulus twenty-seven for two. Yet the four unit
+vectors represent the four nonzero residues once each. So do the
+four vectors $(\pm1,\pm1)$ of cost two. Thus a label with two
+nonzero entries requires two unit vectors at cost two, and one
+with just one nonzero entry requires a cost-two vector and zero.
+In particular $a_2(1,1)=1$. On all $25$ labels
+\[
+                  a_0(z)+a_2(z)=1
+\]
+even over $\Z$. We can take $\bar c_0=\bar c_2=1$ over $\F_3$.
+The general question is whether reduction can always precede the
+linear solve.
+
+Put $n=3+\lceil\log_2 q\rceil$, $X_n=\sqrt{n\log_2 n}$ and write
+$\DS$ for a variable factor $2^{O(\sqrt n)}$. Use
+\[
+ a=\lceil\sqrt n\rceil,\quad
+ d=\left\lceil\sqrt{12n/\lceil\log_2 n\rceil}\right\rceil,\quad
+ g=\lceil a/d\rceil,\quad k_0=\lceil n/(2a)\rceil,\ Y=B^g .
+\]
+Both choices below have $B^a>2^n$, $B$ odd and
+$\log_2 B=n/a+O(1)$. Hence $gd\le a+d$ and
+$\log_2 Y=(1/\sqrt{12}+o(1))X_n$.
+
+\section{Dual-lattice common weights}\label{sec:shell}
+Set $x=2^{k_0}$. For odd $p$ take $A\in\{x,x+2\}$ and use
+\[
+ B=A^2+1,\quad
+ Q(v,w)=v^2+w^2,\quad \rho(v,w)=v+Aw,\quad N_0=4B
+\]
+choosing $p\nmid B$. Indeed a common prime divisor of the two
+candidates divides $4(x+1)$ and is odd, so $x^2+1$ reduces to
+two there, a contradiction. At $p=2$ take $A\in\{x,x+1\}$ and use
+\[
+ B=A^2+A+1,\quad
+ Q(v,w)=v^2+vw+w^2,\quad \rho(v,w)=v-Aw,\quad N_0=3B .
+\]
+Choose $A\not\equiv1\bmod3$, so $B$ is prime to six.
+For $h\ge1$ let $a_j(z)$ count $h$ digit pairs with $\sum Q=j$
+and coordinatewise $\rho\equiv z\bmod B$.
+
+\begin{theorem}\label{th:shell}
+With $H_h=\lfloor hN_0^2/12\rfloor$ there are weights satisfying
+\begin{equation}\label{eq:common}
+ \sum_{j=0}^{H_h}\bar c_j a_j(z)=1\quad\text{in }\F_p
+ \qquad(z\in(\Z/B)^h).
+\end{equation}
+They can be computed deterministically in $(B+h)^{O(1)}$ bit
+operations for the parameters above.
+\end{theorem}
+\begin{proof}
+Give the kernel $L_B$ of the residue map squared norm $2Q$.
+Use $(B,0)$ first and $(-A,1)$ or $(A,1)$ second.
+The respective Gram matrices are
+\[
+ G_s=2B\begin{pmatrix}B&-A\\-A&1\end{pmatrix},\qquad
+ G_e=B\begin{pmatrix}2B&2A+1\\2A+1&2\end{pmatrix}.
+\]
+Their determinants are $4B^2,3B^2$, and
+\[
+ 4B G_s^{-1}=2\begin{pmatrix}1&A\\A&B\end{pmatrix},\qquad
+ 3B G_e^{-1}=\begin{pmatrix}2&-(2A+1)\\-(2A+1)&2B\end{pmatrix}.
+\]
+In dual coordinates $y$, the second scaled half norm is
+$y_1^2-(2A+1)y_1y_2+B y_2^2$. In either case the first dual
+basis vector has half norm $1/N_0$, proving exact level.
+For $L=L_B^h$ the module $\D=L^\vee/L$ has order $(\det G)^h$
+prime to $p$. Integral vectors lie in $L^\vee$ and give isotropic
+classes $\delta_z$ indexed by the labels.
+
+Write $e(u)=\exp(2\pi i u)$, $\qq=e(\tau)$ and
+$\theta_\delta=\sum_{v\in L+\delta}\qq^{Q_L(v)}$ for the half norm
+$Q_L$. Under the weight $h$ slash action, translation multiplies
+each component by $e(Q_L(\delta))$. Poisson summation gives for
+inversion $S_0$ the matrix
+\[
+ \frac{(-i)^h}{\sqrt{|\D|}}
+       \big(e(-\langle\delta,\eta\rangle)\big)_{\delta,\eta}.
+\]
+These are the even signature Weil matrices \cite{St}. We use the
+congruence theorem for the Weil representation of an even signature
+finite quadratic module \cite{Sch,St}, which makes $\Gamma(N_0)$
+act trivially. Since $\Gamma_1(N_0)$ reduces to translations,
+each $\theta_{\delta_z}$ is a form on $\Gamma_1(N_0)$.
+Every transform has nonnegative powers of $\qq^{1/N_0}$ integral
+at any $\pp\mid p$ of $\mathbb Q(\zeta_{4N_0},\sqrt{|\D|})$,
+by the two matrices. Only the zero class supplies a constant, so
+\begin{equation}\label{eq:cusp}
+ [\qq^0](\theta_{\delta_z}|_h S_0)=(-i)^h/\sqrt{|\D|}.
+\end{equation}
+In particular the hexagonal value is $(-i)^h/(\sqrt3 B)^h$.
+
+Take an integral lift $F=\sum b_z\theta_{\delta_z}$ of a relation
+modulo $p$ through degree $H_h$. Put
+$m_0=[\SL:\Gamma_1(N_0)]\le N_0^2$ by the bottom row modulo $N_0$.
+With the identity among the representatives form
+\[
+ G=\left(\prod_{M\in\Gamma_1(N_0)\backslash\SL}F|_h M\right)^{12}.
+\]
+Permutation of factors gives full level and weight $12h m_0$.
+Modulo $\pp$ its order is at least $12(H_h+1)>h m_0$.
+For $r=h m_0$ the integral Miller basis
+$E_4^{3(r-b)}\Delta^b$, $0\le b\le r$, starts with $\qq^b$
+and spans by the valence bound \cite{Stein}. Triangular elimination
+thus puts every coordinate in $\pp$, also at two and three.
+In the residue field series domain some factor vanishes identically.
+
+Here the passage back from that cusp matters. After enlarging the
+local field to split the cusps, the compactified curve $X_1(N_0)$
+has smooth geometrically connected special fibre by good reduction
+\cite{DR,Katz}. The level is at least five and invertible.
+The generic section of the $h$th Hodge power extends integrally:
+its only possible pole is the irreducible special fibre, and a pole
+there would, after clearing its exact order, give a nonzero reduction
+with zero expansion at infinity. This contradicts the expansion
+principle, equivalently injectivity into the completed local ring
+on that smooth integral fibre. Slash expansions are the Tate
+expansions with transported level structure, up to unit changes
+of trivialization and cusp parameter (all widths divide $N_0$).
+Thus the zero factor forces zero reduction everywhere by the same
+principle. Equation \eqref{eq:cusp} gives $\sum b_z=0\bmod p$.
+
+Consequently assigning one to each truncated vector defines a
+linear functional on their span. In $R=\F_p[X]/(X^{H_h+1})$
+enumerate one-digit series $V_b$ by residue. The square box has
+radius $\lfloor\sqrt{H_h}\rfloor$. In the hexagonal case
+$H_h=\lfloor3hB^2/4\rfloor$ and completing either square gives
+radius $\lfloor\sqrt{4H_h/3}\rfloor$. Starting at $(1,1)$ in
+$R\oplus\F_p$, apply all maps $(V,c)\mapsto(VV_b,c)$ to the
+current basis and retain an independent spanning sublist. After
+$h$ stages these span precisely the augmented products by linearity.
+Solve for a row on the first coordinates giving the last coordinate.
+This extends the functional and gives \eqref{eq:common}. Each
+stage retains at most $H_h+2$ rows and $\log p=O(n)=O(\log^2 B)$.
+\end{proof}
+
+At each low level use $\rho$ in the digit expansion. Subtracting
+the chosen digits and dividing by $B$ gives the next targets.
+Induction with \eqref{eq:common} gives total weight one, even with
+different numbers of levels. Since $Q\ge(v^2+w^2)/2$, the carry
+bound for $m_y$ levels is
+\[
+ |z_y|\le |y|B^{-m_y}+(1+A)\sqrt{2\max H_h}/(B-1).
+\]
+Thus the common top ball and converse bounds of \cite[Section 6]{Z}
+still apply. Negation preserves both forms and the parity pivot
+still has coefficient one. The hexagonal cross term is allowed by
+the positive definite quadratic filter of \cite[Section 8]{Z}.
+There are at most $2g$ tables of length $O(hB^2+1)$, so the
+frequency product remains at most $\DS Y^4$.
+
+\section{Signed carries and endpoints}
+\begin{proposition}\label{pr:chain}
+For the odd annihilator $M<2^n$ prime to $p$, the net gate of
+\cite[Sections 3 and 4]{Z} admits $t\le d+1$ steps, at most
+$2d+1$ ordinary nets and at most $d$ positive odd quotient factors
+of size at most $Y$ per summand. Both index bounds $H_W,H_C$
+are at most $\DS$.
+\end{proposition}
+\begin{proof}
+Starting with $u=M$, take $r=u\bmod Y$ in $[0,Y)$ and set
+$c=r$ if zero or odd, $c=r-Y$ otherwise. Replace $u$ by
+$(u-c)/Y\le\lceil u/Y\rceil$. After $d$ steps the remaining
+$c_d$ is zero or one. Use the nonzero $c_jY^j$ as increments
+of endpoints $A_i$ starting at zero and ending at $M$.
+All increments are odd since $Y$ is odd.
+
+For the normalized net $W$ with first index vector $e$, put
+$p_i=W_{A_iv+e}^2$, $q_i=W_{A_iv+2e}W_{A_iv}$.
+Ward's identity gives, with $b_i=A_{i+1}-A_i$,
+\[
+ q_{i+1}p_i-q_ip_{i+1}
+ =W_{b_iv}W_{(A_i+A_{i+1})v+2e}.
+\]
+Antisymmetry gives the regular extension $C_{-b,v}=-C_{b,v}$
+of $W_{bv}/W_v$. Multiply by the other $p_j$, sum and cancel
+$W_v$ in the generic domain for $v\ne0$. This gives
+\[
+ \sum_{i<t}C_{b_i,v}W_{(A_i+A_{i+1})v+2e}
+ \prod_{j\ne i,i+1}p_j
+ = C_{M,v}W_{Mv+2e}\prod_{0<j<t}p_j .
+\]
+At $v=0$ use $\sum b_i=M$. Regular specialization permits zeros
+and arbitrary endpoint order. The right side detects $R_v=O$
+as before, since at a hit $C_{M,v}=M X_v^{(M^2-1)/2}\ne0$
+and the remaining points are $R_e,[2]R_e$.
+There are $2t-1$ ordinary factors. Composition gives
+\[
+ C_{c_jY^j,v}=\operatorname{sgn}(c_j)C_{|c_j|,Y^jv}
+             \prod_{i<j}C_{Y,Y^iv}.
+\]
+At the top the leading quotient is one.
+
+Expand each fixed endpoint and endpoint sum in signed base $B$
+before convolution. Their absolute values are $O(Y^d)$ by the
+geometric sum. Use $B^i e_1$ and $B^i e_2$ for both columns as
+needed. There are $O(a+gd)$ positions including the fixed centers
+of \cite[Section 4]{Z}. Each coefficient is a sum of $O(a+gd)$
+products of a digit bounded by $B$ and an affine input digit
+bounded by $\DS$. A quotient shift moves positions by $gi$.
+The column shifts by at most twice the column count to avoid
+coincidences change only the first coefficient by a sum of small
+multiples. They exist after the small-order scan since the order
+exceeds $8aB$. This proves the two norm bounds and preserves the
+quadratic correction exponents of the net change of variables.
+\end{proof}
+
+\section{Direct Newton iteration and the outer cost}
+Use the family $E_S$ of \cite[Section 5]{Z}, with
+$a_1(S)=1+(a_1-1)S$, $a_i(S)=a_iS$ for $i=2,3,4$,
+$a_6(S)=S+(a_6-1)S^2$ and linear abscissas from
+$u_j/(1-u_j)^2$ to $x_j$. The $u_j$ are nonzero, distinct up
+to inversion and different from $\pm1$. Write
+\[
+ T_l=l(l-1)/2,\quad \Theta(Z,t)=\sum_{l\in\Z}(-1)^lt^{T_l}Z^l,
+ \quad\Lambda(t)=\prod_{a\ge1}(1-t^a)^3 .
+\]
+\begin{theorem}\label{th:outer}
+For the Tate abscissa of \cite{Z},
+\begin{equation}\label{eq:theta}
+ X(v,t)-X(U,t)=\Lambda(t)^2
+ \frac{v\Theta(vU,t)\Theta(U/v,t)}
+ {\Theta(U,t)^2\Theta(v,t)^2}.
+\end{equation}
+The outer calculation uses $\DS Y^2$ bits. Its record cost on
+RAM or multitape is at most $\DS Y^3$, or $\DS Y^2$ with fast
+variable substitution as below. On one tape the corresponding
+transition bounds are $\DS Y^5$ without Fourier multiplication
+and $\DS Y^4$ with the fast method.
+\end{theorem}
+\begin{proof}
+For complex $0<|t|<1$ the expansion
+\[
+ X(U,t)=\frac U{(1-U)^2}+
+ \sum_{a,j\ge1}jt^{aj}(U^j+U^{-j}-2)
+\]
+is the periodization of $U/(1-U)^2$ up to a constant, by geometric
+expansion on $|t|<|U|<1$. The right side of \eqref{eq:theta}
+is periodic under $U\mapsto tU$ and invariant under inversion
+by $\Theta(tZ)=-Z^{-1}\Theta(Z)=\Theta(1/Z)$.
+The triple product gives $\Theta(U)/(1-U)\to\Lambda$ at one.
+Thus the only possible pole modulo periods has leading term
+$-1/(1-U)^2$, as on the left. Inversion symmetry in $\log U$
+excludes a residual simple pole. The difference is constant by
+compactness and vanishes at $U=v$. Clearing denominators gives
+integral Laurent polynomial identities coefficientwise, valid in
+every characteristic.
+
+\medskip\noindent\textit{Direct solution.}
+Use the five coefficient equations of \cite[Section 5]{Z} for
+$x=\gamma^2X+r$, $y=\gamma^3Y+w\gamma^2X+z$.
+Keeping $t$ independent replaces the last unknown by $S$.
+At $(\gamma,w,r,z,S)=(1,0,0,0,0)$ the Jacobian is
+\[
+ \begin{pmatrix}
+ -1&2&0&0&a_1-1\\0&-1&3&0&a_2\\0&0&1&2&a_3\\
+ 0&0&0&-1&a_4\\0&0&0&0&1
+ \end{pmatrix}.
+\]
+The Tate coefficient $A_6=-t+O(t^2)$ gives $S=-t+O(t^2)$.
+Compute $A_4,A_6$ by divisor sums, dividing the integral
+$a^3(5+7a^2)$ by twelve before reduction. Newton correction
+by the inverse Jacobian doubles precision since the residual
+after linear cancellation lies in the square of the precision
+ideal. Solve $\gamma^2 X(U,t)+r=x_j(S)$ starting at
+$u_j^{\pm1}$ by the same argument, using \eqref{eq:theta}
+with constant $v=u_j^{\pm1}$. Its fixed $X(v,t)$ takes
+$O(K\log(2K))$ divisor terms. The initial derivative of $X$ is
+$(1+U)/(1-U)^3$, a unit. Evaluate derivatives by dual numbers.
+Recover the ordinates directly from the curve quadratic by Newton
+with the corresponding nodal root $U(0)^2/(1-U(0))^3$.
+The difference of the two roots is a unit even at two.
+Also $\Lambda=-\partial_Z\Theta(1,t)$.
+
+With $s$ columns and quotient sizes $b_\nu$, take
+\[
+ e_0=h_0H_W^2+(H_C+2)^2\sum_\nu b_\nu^2,\qquad
+ K=\max(4Y^2,128s^2(e_0+1))\le\DS Y^2
+\]
+using integer bounds from Proposition~\ref{pr:chain}.
+By the degree lemma and ordinate projection of \cite{Z}, weighting
+each branch by $D(S)^{e_0}\prod_j
+(y_j-Y_j^{-\epsilon_j})/(Y_j^{\epsilon_j}-Y_j^{-\epsilon_j})$
+gives after summation $P(S(t))$ through degree $K$, where $D$
+is the base denominator and $\deg P\le K$.
+
+\medskip\noindent\textit{Field interpolation.}
+Here are the details replacing Section 7 of \cite{Z}.
+Use Theorem~\ref{th:shell} directly in $k$. On bounded digit
+coordinates $|z_i|\le C\le\DS$, $C\ge1$, split integer-valued
+quadratic exponents by finite differences into multiples $aP_0$
+of $1,z_i,\binom{z_i}2,z_i z_j$ for $i<j$. For a unit $V$
+take the degree $K$ representatives $U_\pm=[V^{\pm a}]_K$.
+Use the ordinary polynomial
+\[
+ U_+^{J_0+P_0} U_-^{J_0},\qquad J_0=C^2+1 .
+\]
+Both powers are positive and the truncation is correct. With
+signed differences intact the explicit monomial $t^E$ has
+$0\le E\le E_*\le\DS Y^2$ on support by the slope bounds of
+\cite[Section 6]{Z}. Taking $r_0$ to include also the pairs
+for scalar powers of the node gives
+\[
+ W=3J_0r_0\le\DS,\qquad N=1+E_*+KW\le\DS Y^2 .
+\]
+Use $N$ distinct nonzero field nodes, available eventually since
+$\log N=o(n)$, with enumeration for bounded exceptions.
+Separate differences only there, so negative $E$ is harmless
+and off-support terms cancel. A zero representative kills its
+product. No nodewise inverse relation is assumed. Interpolate
+and truncate before branch projection. The arithmetic of
+\cite[Section 8]{Z} now uses modulus $p$ and integer representatives
+of the prime field weights. Field records take $O(n)$ bits.
+The exponent budget $W$ and auxiliary reconstruction lengths
+still carry the factor $\DS$.
+
+\medskip\noindent\textit{Final substitution.}
+One may revert $S$ by Newton composition and compose $P(S(t))$
+with the inverse by the near-linear algorithm of Kinoshita and Li
+\cite{KL}. Classical Brent and Kung \cite{BK} alone do not give
+that bound. In fact only one scalar is needed. Write $S=tL$ and
+$F=P(S(t))$. Then
+\begin{equation}\label{eq:res}
+ P(1)=[t^K]F S'(t)L^{-K-1}\frac{1-S^{K+1}}{1-S}.
+\end{equation}
+Take the residue of $P(S)\sum_{j=0}^K S^{-j-1}\,dS$
+under substitution. Residues are invariant in every
+characteristic. For each Laurent monomial the identity over
+characteristic zero follows by differentiation or the logarithmic
+derivative, and is integral in the coefficients of $L$ and
+$L(0)^{-1}$. Compute $S$ one extra order. Divide
+\eqref{eq:res} by $D(1)^{e_0}$.
+
+\medskip\noindent\textit{Elementary schedule.}
+There are $\DS$ groups, branches, fixed unit arrays and Newton
+steps in total, by the counts in \cite[Section 10]{Z}. The
+variable net indices stay inside the node sums. For fixed arrays
+such as $\Theta(U_iU_j,t)$ only $O(\sqrt K)$ Laurent terms
+survive. Each needs $O(\log(2K))$ multiplications by powering,
+including over dual numbers. Unit inversion uses Newton doubling.
+Cantor and Kaltofen multiplication \cite{CK} takes quasi-linear
+work in the length. Product and remainder trees give quasi-linear
+multipoint evaluation and interpolation: at leaves divide values
+by the derivative of the node product, then combine child sums
+by multiplying each by the opposite child product and adding.
+Division uses reversed unit inversion. Each level has linear total
+length. This gives $\DS Y^3$ record operations. On multitape,
+tree levels are sequential blocks. Recursive Fourier multiplication
+uses sequential butterflies after sorting by partner index, with
+monomial shifts within coefficient blocks by cyclic scans. Merge
+sorting each permutation adds only logarithmic factors at each
+level to the total work (the permutations are separate passes).
+Divisor contributions can likewise be sorted by target index.
+
+On one tape multiply two length $N$ arrays in $\DS N^2$
+transitions. For each coefficient carry it along an aligned
+scan of the other array and output track, shifting that track
+one place per pass. Returning costs another scan. A moving
+short buffer is copied one cell at a time at polynomial cost
+in its length. Horner scans evaluate at all nodes in the same
+bound. Build the product of linear factors by successive scans,
+synthetically divide once per node, evaluate the quotient at that
+node and add its scaled coefficients by a further scan. This is
+the barycentric Lagrange formula with no Fourier multiplication.
+Even random placement of divisor terms fits this bound. With
+$O(\sqrt K)$ theta terms and \eqref{eq:res} the total is
+$\DS Y^5$.
+
+\medskip\noindent\textit{Fast substitution in theta.}
+Univariate composition alone does not account for the varying
+coefficients $t^{T_l}$. We give the missing reduction explicitly.
+Split $l=j$ and $l=-j-1$ for $j\ge0$, truncating each interval
+at $T_l\le K$. Write $j$ in base $B$ with
+$r=O(1+\log K/\log B)=O(1+\sqrt{\log n})$ digits.
+Partition each initial interval into $O(r)$ boxes by the first
+digit smaller than the upper endpoint, including equality
+separately. On each box $l,T_l$ are integer-valued quadratics.
+Apply the positive shift above to \emph{both} $U^l$ and $t^{T_l}$
+with $C=B$, treating $t$ separately at nonzero nodes as before.
+Explicitly, keep $t^{T_l}$ intact in the interpoland, and split
+$\lambda^{T_l}$ only after evaluation. Absorb $(-1)^l$ as a
+unit power. This gives $\DS Y^2$ nodes and total exponent
+$\DS$ at a node. For a dual argument $U+\epsilon V$, compute
+the additional sum with coefficient $l$ and multiply it by
+$V/U$. To implement $l$, expand it linearly in the digits,
+using one digit weight at a time.
+
+We verify the cost per node. Use the integer reconstruction of
+\cite[Section 8]{Z}: powers of total degree $W$ in power-basis
+representatives give degree at most $(m-1)W$ and coefficient
+norm bounded by $B^r B p (mp)^W$ per digit-weighted sum.
+Hence $\DS$ trial primes and auxiliary evaluations of size
+$\DS$ suffice by the prime count there. Avoid zeros of all
+nonzero representatives at auxiliary points. For an auxiliary
+prime $\ell$, discrete logs by tabulation give a quadratic
+exponent $Q_0$ modulo $\ell-1$. Fourier expand the integer
+representative of the primitive root power on this cyclic
+group. A digit multiplier can alternatively be removed by
+fixing that digit in $B$ separate calls. The resulting sums are
+\[
+ \sum_{z\text{ in box}} e(bQ_0(z)/(\ell-1)).
+\]
+To use \cite[Section 9]{Z}, insert the Gaussian
+$G=2^{-u}\sum z_i^2$. The perturbation is at most
+$\pi B^r rB^2 2^{-u}$. Choose $u$ so this is below
+$1/(32\ell^2)$, and request the same absolute accuracy for
+each window. The unrestricted mass is at most
+$(1+2^{u/2})^r$ by integral comparison. The normalized Fourier
+coefficients have total absolute value at most $\ell^2$.
+Computing each to $1/(32\ell(B^r+1))$ by the elementary
+exponential approximation of \cite[Section 8]{Z} leaves total
+error below $1/2$ with a further $1/16$ for rounding. Thus
+integer rounding, reduction and CRT recover the exact answer.
+All precision parameters have polynomial size in $n$.
+With $r$ intervals of length at most $B$ the window time is
+$2^{O(r\log n)}=\DS$. This use of the window theorem depends
+only on the Gaussian algorithm, independently of the search.
+
+Consequently fast trees and multiplication now give $\DS Y^2$
+record operations and bits. Scanning the full storage per
+operation costs $\DS Y^4$ transitions. The same bound covers
+transfers to and from the separate local region. This proves
+the theorem.
+\end{proof}
+
+\begin{table}[ht]
+\caption{Bounds by section of \cite{Z}. Cost rows omit $\DS$.
+Pairs give elementary and fast schedules.}\label{tab:cost}
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Section and quantity & Base preprint & Paper 06\\
+\midrule
+4. Steps, ordinary nets & $2d,\ 4d-1$ & $d+1,\ 2d+1$\\
+4. $H_W$ & $Y\DS$ & $\DS$\\
+5. Parameter & $t(S)$ & $S(t)$\\
+6. Weights & rational, square & $\F_p$, square or hexagonal\\
+7. Coefficient bits & $\DS$ with lifts & $O(n)$, no lifting section\\
+10. Outer records & $Y^8$ & $Y^3,\ Y^2$\\
+10. Outer transitions & $Y^{10}$ & $Y^5,\ Y^4$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:cost} concerns outer work. The local calculation
+still takes $\DS Y^4 n^{d/2}$ per node in its own $\DS$ bits.
+By the two-region simulation of \cite[Section 10]{Z} and
+Theorem~\ref{th:outer}, even the elementary schedule gives
+\[
+ T\le\DS(Y^5+Y^6 n^{d/2}),
+\]
+\[
+ \limsup_{n\to\infty}\frac{\log_2 T}{X_n}
+ \le\max\{5/\sqrt{12},6/\sqrt{12}+\sqrt{12}/2\}=\sqrt{12}.
+\]
+The unchanged search and primary reductions of \cite{Z} therefore
+retain the unconditional bound for both outputs. If the radix
+scale becomes $\log_2 Y\sim X_n/c$, the fast outer term costs
+$4/c$ on this scale and fits $c$ down to two. This says nothing
+about attaining two in the local calculation.
+
+\begin{thebibliography}{99}
+\bibitem{BK} R. Brent and H. Kung, Fast algorithms for manipulating
+formal power series, J. ACM \textbf{25} (1978), 581\textendash 595.
+\bibitem{CK} D. Cantor and E. Kaltofen, On fast multiplication of
+polynomials over arbitrary algebras, Acta Inform. \textbf{28}
+(1991), 693\textendash 701.
+\bibitem{DR} P. Deligne and M. Rapoport, Les sch\'emas de modules
+de courbes elliptiques, Lecture Notes in Math. 349, Springer, 1973.
+\bibitem{Katz} N. Katz, $p$-adic properties of modular schemes and
+modular forms, Lecture Notes in Math. 350, Springer, 1973.
+\bibitem{KL} Y. Kinoshita and B. Li, Power series composition in
+near-linear time, preprint, 2024, arXiv:2404.05177.
+\bibitem{Sch} N. Scheithauer, The Weil representation of
+$\mathrm{SL}_2(\Z)$ and some applications, Int. Math. Res. Not.
+(2009), 1488\textendash 1545.
+\bibitem{Stein} W. Stein, Modular Forms, a Computational Approach,
+American Mathematical Society, 2007.
+\bibitem{St} F. Str\"omberg, Weil representations associated with
+finite quadratic modules, Math. Z. \textbf{275} (2013), 509\textendash 527.
+\bibitem{Z} K. Zhang, Elliptic Curve Discrete Logarithms in
+$L[1/2]$ Time, preprint, 16 Dec 2026, commit
+\texttt{50ed6776ed8af0c3823a\allowbreak 7fe0f94edb66f8f244a2}.
+\end{thebibliography}
+\end{document}

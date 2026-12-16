@@ -1,0 +1,405 @@
+% Status: preprint.
+\documentclass{deadmath-paper}
+\hypersetup{pdfauthor={Joshua Babb, Brandon Goodell, Rigo Salazar, Freeman Slaughter, Luke Szramowski},pdftitle={Strict Voronoi descent, LLL-free index-two extensions, and triangular tie initialization}}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\A}{\mathcal A}
+\newcommand{\poly}{\operatorname{poly}}
+\newcommand{\one}{\mathbf 1}
+\title{Strict Voronoi descent, LLL-free index-two extensions, and triangular tie initialization}
+\shorttitle{Strict Voronoi descent and triangular initialization}
+\author{Joshua Babb \and Brandon Goodell \and Rigo Salazar \\ Freeman Slaughter \and Luke Szramowski}
+\date{December 16, 2026}
+\dmsseries{Research Preprint}
+\dmsnumber{CS-DMS-2026-ECDLP-03}
+\dmsmsc{11Y16, 11H06, 68Q25}
+\dmskeywords{Lattice Gaussian sums, Voronoi cell, closest vector problem, Gray order, single-tape Turing machine}
+\dmshash{auto}
+
+\begin{document}
+
+\maketitle
+
+\begin{dmsabstract}
+One closest vector suffices to seed a search for all parity minima.
+A symbolic shift gives each remaining minimum a strictly shorter
+predecessor. We use the search to construct Voronoi lists by halving
+generators and recover tie counts and fourth-root sums by distance order.
+In rank $r$ a fixed number of tables costs $4^r$ on multiple tapes
+and $8^r$ on one tape, up to polynomial factors, with $2^r$ records.
+\end{dmsabstract}
+\raggedbottom
+
+\section{The local problem}
+We replace the geometry of \cite[Appendix A.1 and A.2]{base} and the
+initialization and tape layout in Appendix A.3. Write
+$\langle x,y\rangle=x^tGy$ for a rational positive definite metric
+with symmetric matrix $G$. Given a rational invertible matrix $F$ of
+order $r$ and rational shift $c$, set, for $h\in\{0,c\}$ and
+$\alpha\in\{0,1\}^r$,
+\[
+ \Lambda=F\Z^r,\quad S_{h,\alpha}=h+F\alpha/2+\Lambda,\quad
+ d_{h,\alpha}=\min_{x\in S_{h,\alpha}}\|x\|^2.
+\]
+Let $T(h,\alpha)$ be the minimizers. We need one witness per entry
+and certain sums over $T$, even when many witnesses tie.
+Doubling the points converts each row to one batch modulo $2\Lambda$.
+Write $L$ for input bit length, including the data of any given
+basis and target, and $n=2^r$. Costs count deterministic tape
+transitions with a fixed number of tapes. Record operations below
+allow polynomial factors in $L$, also in the requested precision
+$t$ for numerical work.
+
+\section{Strict descent}
+For a rank $m$ lattice $H$ use the closed cell
+$V=\{x:2\langle x,v\rangle\le\|v\|^2\ (v\in H)\}$,
+allowing an orthogonal complement in the ambient space.
+
+\begin{proposition}[Strict descent bound]\label{prop:strict}
+Points in $(t+H)\cap 2V$ congruent modulo $2H$ have equal norm.
+A strictly decreasing descent there visits at most $2^m$ points.
+\end{proposition}
+\begin{proof}
+Write $x-y=2v$ with $v\in H$. The inequalities
+$\langle x,v\rangle\le\|v\|^2$ and
+$\langle y,-v\rangle\le\|v\|^2$ sum to equality. Thus
+$\|x-2v\|^2=\|x\|^2$. There are $2^m$ classes.
+\end{proof}
+
+Use the Voronoi list $\A(H)$ of \cite[Appendix A.2]{base},
+following \cite{mv}. Take one shortest representative and its negative
+in each nonzero class modulo $2H$. These tests suffice. For any
+omitted nonzero $w$, let $v$ represent its class, using zero for
+the zero class. The nonzero vectors $(w\pm v)/2$ sum to $w$ and
+their squared lengths sum to at most $\|w\|^2$. Induction on length
+and addition of their tests prove the assertion.
+
+For $m>0$ maximize $\rho=2\langle x,v\rangle/\|v\|^2$ over the list.
+Stop at $\rho\le1$. Otherwise $y=x/\rho$ and $y-v$ both belong
+to $V$, since $y$ ties zero and $v$ as closest lattice sites.
+Convexity gives $(x-v)/\rho\in V$, and subtraction strictly
+decreases length. Starting in $2V$ thus preserves membership there.
+Proposition~\ref{prop:strict} replaces the $3^m$ packing estimate
+in each scale of \cite{base}. Rank zero requires no steps.
+
+\section{Batch search and construction}
+\begin{theorem}\label{thm:batch}
+Given $\A(H)$ in a rational lattice basis, one can find one shortest
+point in every class of $t+H$ modulo $2H$ in
+$O(4^m\poly(L))$ multitape time, $O(8^m\poly(L))$ one-tape time
+and $O(2^m\poly(L))$ bits of space, with $L$ measuring the basis,
+metric and target alone. With $q_F$ the product of denominators
+of $F/2$, constructing $\A(q_F\Lambda)$ and computing both rows
+of distances and witnesses obey the same bounds with $m=r$,
+without LLL or a search over last coefficients.
+\end{theorem}
+\begin{proof}
+\emph{Symbolic residuals.}
+In basis matrix $B$ use coordinates in the span, with Gram matrix
+$D=B^tGB$. Project by $D^{-1}B^tG$, retaining the constant
+orthogonal term for output. Add $D^{-1}(\epsilon,\ldots,\epsilon^m)^t$
+to the target coordinates for positive infinitesimal $\epsilon$
+(this is $G^{-1}(\epsilon,\ldots,\epsilon^m)^t$ in intrinsic
+coordinates with metric $G$). We store only ordinary residuals.
+In these coordinates compare ratios by lexicographic order on
+\[
+ (2\langle x,v\rangle,2v_1,\ldots,2v_m)/\|v\|^2
+\]
+and lengths by $(\|x\|^2,2x_1,\ldots,2x_m)$, suppressing the
+common quadratic term. Distinct residuals never tie. All finite
+strict comparisons hold for sufficiently small positive $\epsilon$.
+Indeed in any bounded search region only finitely many lattice
+points occur, and a bounded perturbation enlarges the region by a
+bounded amount. Minimizers exist by discreteness and minimize the
+ordinary norm first.
+
+Start with a global minimum of the perturbed coset. To find it,
+clear denominators of basis and target by common scaling and make
+the metric integral by a scalar. Choose $j\ge0$ with
+$2^j>2(\|t\|+1)$ in these units. The perturbed target lies in
+$2^jV$ by Cauchy-Schwarz since nonzero lattice lengths are at
+least one. Descend for $2^{j-1}H,\ldots,H$ with the scaled lists,
+keeping the same perturbation. Each stage starts in twice its cell,
+so Proposition~\ref{prop:strict} applies to the perturbed points.
+
+\emph{Settlement.}
+Temporarily include the perturbation in $x$. The minimum in a
+parity class lies in the interior of $2V$ by uniqueness against
+all $2H$ translations. Unless globally minimal it has
+$1<\rho<2$. The preceding convexity argument puts $x-v$ in
+$\rho V\subset\operatorname{int}(2V)$, so it is itself the unique
+minimum in its class, strictly shorter than $x$. This is the
+predecessor property needed for Dijkstra settlement.
+
+Seed only the global class. Repeatedly settle the least tentative
+point, offering its sums with every list vector to unsettled
+classes and keeping the least offer per class. The least true
+unsettled minimum already has an offer equal to it, initially by
+seeding and subsequently by its settled predecessor. No offer
+can beat its own true minimum. Induction proves correctness.
+Drop the perturbation after settlement.
+
+With $p=2^m$, a minimum scan and one round of offers cost
+$O(p\poly(L))$ on multiple tapes. Sort offers by class using
+alternating runs on pairs of tapes and merge with the ordered
+table, in $O(\log(2p))$ passes. On one tape, sequentially
+locating each destination costs $O(p^2\poly(L))$ per round.
+There are $p$ rounds. Each descent scan also fits these bounds.
+Only a constant number of tables coexist.
+
+\emph{Adding a generator.}
+Start with rank zero. For the next column $b$ of $q_F F$ write
+$H$ for the preceding prefix, $h$ for the perpendicular height
+of $b$, and $S$ for the sum of squared orthogonalized lengths
+of the preceding columns. In any prescribed prefix parity,
+backward rounding of coefficients to the nearest allowed integer
+leaves each orthogonal coefficient of absolute value at most one,
+even with an arbitrary shift in the span. Hence the parallel
+squared cost is at most $S$.
+
+Choose a power of two $M\ge1$ with $M^2h^2>S$.
+In $H+\Z Mb$ the last coefficient $k$ contributes $k^2M^2h^2$.
+For even parity zero costs at most $S$, and for odd parity one
+costs at most $S+M^2h^2$. Thus only $0,\pm1$ can minimize.
+Use the old table including zero and the batches at $\pm Mb$
+over $H$, comparing within each parity. This builds the enlarged list.
+
+If the current lattice $K$ has last column $2v$, halve it to get
+$K'=K\cup(v+K)$. Compute the two batches over $K$ at zero and
+$v$. Relabel their witnesses in the new basis and take minima
+by new parity. Indeed $2K\subset 2K'$ has index two, so each new
+class merges exactly two old classes across the combined array.
+Adjoin negatives to obtain $\A(K')$. Repeat to reach $b$.
+Finally query $q_F\Lambda$ at $2q_Fh$ for each shift $h$,
+dividing witnesses by $2q_F$ and squared costs by $(2q_F)^2$.
+
+\emph{Size bounds.}
+After clearing denominators all original Gram entries have
+polynomial bit length. For leading minors $\Delta_i$ with
+$\Delta_0=1$, the squared heights are $\Delta_i/\Delta_{i-1}$.
+Positive integral minors are at least one and at most $i!C^i$
+for entry bound $C$. Hence the least admissible $M$ has polynomial
+bit length and only polynomially many halvings occur. Every
+intermediate basis is an original prefix with at most one scaled
+column. The same minor estimates, also for cofactors, bound
+projection matrices and inverses by numbers of polynomial bit
+length. Each parity has a candidate formed by adding a binary
+column sum to the target. This bounds all true minimum lengths,
+hence also list lengths and single-step offers. Initial scale
+exponents are polynomial and descent never increases ordinary
+length. Ambient coordinates retain a common input denominator
+and are bounded via $\|x\|_2^2\le\|G^{-1}\|_\infty\|x\|^2$.
+Recover coefficients by the fixed projection matrix of each
+basis, recomputing comparisons from these data. Thus no iterative
+denominator growth occurs. Summing polynomially many batches
+proves the bounds.
+\end{proof}
+
+\section{Initialization and doubling}
+For $x=h+F(\alpha/2+k_x)$ write $\chi(k)=i^{\gamma^t k}$
+with $\gamma\in(\Z/4\Z)^r$. Put
+$n_\alpha=|T(h,\alpha)|$ and
+$z_\alpha=\sum_{x\in T(h,\alpha)}\chi(k_x)$,
+using superscript zero for the unshifted row.
+
+\begin{theorem}\label{thm:ties}
+From the distances and witnesses, exact counts and character sums
+require no tie lists. Per character the time is $O(n^2\poly(L))$
+on multiple tapes and $O(n^{5/2}\poly(L))$ on one tape.
+Each doubling scale takes $O(n^2\poly(L+t))$ on either model,
+with exactly $rn^2/4$ adjacent record swaps for the one-tape
+permutation. Space is $O(n\poly(L+t))$ bits throughout.
+\end{theorem}
+\begin{proof}
+\emph{Triangular equations.}
+Compute the zero row first, starting with $n_0^0=z_0^0=1$.
+Within each row process increasing distance, breaking ties arbitrarily.
+For each remaining entry set $e=2$ if $h=0$ and $e=1$ otherwise.
+Write $\sum_b'$ for the indices satisfying
+\[
+ d_{h,\alpha\oplus b}+d_{0,b}=d_{h,\alpha},
+ \qquad b\ne0,\qquad b\ne\alpha\ \text{if }h=0 .
+\]
+Then
+\begin{align}
+ n_\alpha(n_\alpha-e)&=\sum_b' n_{\alpha\oplus b} n_b^0,
+ \label{eq:count}\\
+ (n_\alpha-e)z_\alpha&=\sum_b'
+ \chi((\one-\alpha)\wedge b) z_{\alpha\oplus b} z_b^0 .
+ \label{eq:sum}
+\end{align}
+Indeed the midpoint map of \cite{paper01} sends $(x,y)$ in
+$S_{h,\alpha}^2$ to $(u,v)=((x+y)/2,(x-y)/2)$ in
+$S_{h,\alpha\oplus b}\times S_{0,b}$ for
+$b=k_x-k_y\bmod 2$. Conversely $x=u+v$, $y=u-v$ give
+\[
+ k_x=k_u+k_v+(\one-\alpha)\wedge b,\qquad
+ k_y=k_u-k_v-\alpha\wedge b,
+\]
+where $\wedge$ is coordinatewise multiplication. The mean squared
+length of $x,y$ equals $\|u\|^2+\|v\|^2$. Taking minimizing
+$u,v$ shows the distance sum is at least $d_{h,\alpha}$.
+Thus pairs of ties correspond exactly to pairs of ties with
+equality. Count them, then weight by $\chi(k_x)$ as in
+\cite{paper02}. The index zero contributes $n_\alpha,z_\alpha$
+respectively, as does $\alpha$ in the nonzero unshifted entries.
+Removing these terms gives \eqref{eq:count} and \eqref{eq:sum}.
+
+Since $d_{0,b}>0$ for $b\ne0$, each first factor is earlier.
+In the zero row the second factor is also earlier because
+$\alpha\oplus b\ne0$. The positive quadratic root gives the count.
+If $n_\alpha>e$, divide exactly in \eqref{eq:sum}. Otherwise
+a shifted singleton uses its witness, and an unshifted pair uses
+the witness and its negative, with coefficients $k$ and $-k-\alpha$.
+Negation guarantees at least two points in this latter case.
+Two distinct ties cannot have equal coefficient parity, since
+their midpoint would improve the minimum within the translate.
+Thus counts are at most $n$ and all sums and intermediate
+Gaussian integers have polynomial bit length. On multiple tapes
+sort a copy by the key $\alpha\oplus b$ as needed to align
+the factors for each output, using linear space and
+$O(n\poly(L))$ time per output.
+
+\emph{One-tape permutation.}
+Use aligned fixed-width tracks indexed by binary $\alpha$.
+Keep an output accumulator and fixed data at each position.
+A movable track holds the data indexed by $\alpha\oplus b$.
+Sweep $b$ in reflected Gray order $j\oplus\lfloor j/2\rfloor$
+for $0\le j<n$, starting at zero. Broadcast the record for $b$
+by copying it along the tape in a moving work field.
+Flipping bit $\ell$ exchanges adjacent halves of length
+$k=2^\ell$ within each block of $2k$ movable records.
+Bubble each right record left across the $k$ left records
+in order. This takes $k^2$ adjacent swaps per block, with
+return travel of the same order. The transition into step $j>0$
+flips the bit of the lowest set bit of $j$, so bit $\ell$
+flips $n/(2k)$ times. Total swaps are
+\[
+ \sum_{\ell=0}^{r-1}\frac{n}{2k}\frac{n}{2k}k^2=rn^2/4
+ \qquad(k=2^\ell\text{ in each summand}).
+\]
+Copy fresh input from fixed tracks at the next scale. No return
+permutation is needed. Multiple movable fields travel as one record.
+
+\emph{Grouped initialization.}
+Partition each distance order into consecutive groups of at most
+$\lfloor\sqrt n\rfloor$ entries. Before a group, use one Gray sweep
+to accumulate contributions from completed groups, masking unknown
+entries. For an internal contribution write $\beta=\alpha\oplus b$.
+In a shifted row $\beta$ must be internal if the term was missed.
+In the zero row either $\beta$ or $b$ may be internal. Prepare
+requests for every ordered pair of group members (output, internal
+factor), specifying its role and obtaining the other index by XOR.
+When both factors are internal assign the first role only, to avoid
+duplication. There are $O(n)$ requests. Attach distances, external
+values and internal positions by sorting and joining with the tables.
+All such operations cost $O(n^2\poly(L))$ on one tape by adjacent
+insertion sort and scans, including any rearrangement of tracks.
+
+Process outputs in order, keeping requests in output order.
+After solving each entry broadcast its values to all later requests
+naming it on either side by a full scan. Test the distance equality
+and exclusions before using any values. Strict triangularity
+guarantees availability. Even a full scan per output fits the
+quadratic group budget. There are $O(\sqrt n)$ groups.
+
+\emph{Numerical scales.}
+Let $M_\tau,Z_\tau$ sum $e^{-\pi\tau(\|x\|^2-d_{h,\alpha})}$
+over each translate with multipliers $1,\chi(k_x)$ respectively.
+For $W=M,Z$ write $\chi_W=1,\chi$ respectively. The same bijection gives
+\begin{align*}
+ M_\tau(h,\alpha)W_\tau(h,\alpha)
+ &=\sum_b \chi_W((\one-\alpha)\wedge b) w_b
+ W_{2\tau}(h,\alpha\oplus b)W_{2\tau}(0,b),\\
+ w_b&=\exp\bigl(-2\pi\tau(d_{h,\alpha\oplus b}+d_{0,b}-d_{h,\alpha})\bigr).
+\end{align*}
+One sweep accumulates both right sides. Take the positive mass
+root and divide the second sum by it.
+
+For completeness take $q_0=q_F$ times the product of denominators
+of $c$, and $R=q_0^2$ times that of $G$. Excesses are multiples
+of $1/R$. In shell $j/R$ equal coefficients modulo $2(j+1)$
+would give a midpoint in the translate and squared separation
+at most $4j/R$, whereas distinct points then have squared
+separation at least $4(j+1)^2/R$. Hence the shell has at most
+$[2(j+1)]^r$ points. For $\tau\ge1$ both magnitudes are bounded
+by $U=2^u>2^r r!(1+R)^{r+1}$, taking the least such power,
+by summing with $(j+1)^r\le r!\binom{j+r}r$ and
+$(1-e^{-\pi/R})^{-1}\le1+R$.
+
+Use \cite[Appendix A.3]{base} with $v=r+3u+12$,
+\[
+ J=\max\{6,2\lceil\log_2(1+R(t+u+5v+16))\rceil\},
+ \qquad p=t+(J+5)v .
+\]
+At $2^J$ the omitted tail is at most
+$Ue^{-\pi(2^J-1)/R}<2^{-p}$ since $1+J\le2^{J/2}$.
+Initialize with the exact tie sums. For child error
+$2^{-p}\le E\le1$, clip weights to $[0,1]$ within $2^{-p}$
+and accumulate dyadic products exactly. Each sum has error at
+most $4nU^2E$ by expanding products, since the carry has modulus
+one. Taking the root costs no amplification since the true mass
+is at least one. Round within $2^{-p}$ and clip mass to $[1,U]$.
+Division by this mass adds at most $U$ times its error to the
+numerator error, plus rounding within $2^{-p}$. Both new errors
+are at most $2^v E$. Thus at scale one error is at most
+$2^{-t-5v}$, leaving room to restore $e^{-\pi d_{h,\alpha}}$
+within $2^{-p}$ and round each component to $t+2$ fractional
+bits for error below $2^{-t}$. All widths and the number of
+scales are polynomial in $L+t$ by the rational exponential
+and root algorithms of \cite[Appendix A.3]{base}.
+\end{proof}
+
+\section{Cost in the full split}
+For a bounded number of unphased or signed tables,
+Theorems~\ref{thm:batch} and~\ref{thm:ties} give local time
+$O(4^r\poly(L+t))$ on multiple tapes and $O(8^r\poly(L+t))$
+on one tape. In the full split of \cite{paper02}, $r=2s$.
+Reuse the two distance rows and stream at most $4^s$ characters,
+each costing $4^r$ up to polynomial factors on multiple tapes.
+The diagonal transform and pivot column can use ordered scans
+and sorts within this budget. With input length $N$ and precision
+$P$, the polynomial depth and bit bounds of \cite[Appendix A.4]{base}
+give $O(64^s\poly(N+P))$ time and $O(4^s\poly(N+P))$ space.
+
+\begin{table}[ht]
+\caption{Full split multitape factors per depth. The first three
+columns use the accounting in \cite{paper02}. Additional targets
+share the initial quadratic matrices.}\label{tab:cost}
+\centering\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & Base & Paper 01 & Paper 02 & Paper 03\\
+\midrule
+Single target & $2304^s$ & $576^s$ & $288^s$ & $64^s$\\
+Additional target & $2304^s$ & $576^s$ & $144^s$ & $64^s$\\
+Passes at most & $2\cdot4^s$ & $2\cdot4^s$ & $4^s$ & $4^s$\\
+Points per descent scale & $3^m$ & $3^m$ & $3^m$ & $2^m$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}
+The last column of Table~\ref{tab:cost} still pays for all characters.
+Paper 04's binary single-coordinate unphased split needs only
+a bounded number of rank $2s$ tables per stage. Substituting in
+Theorems~\ref{thm:batch} and~\ref{thm:ties} gives $16^s$ multitape
+and $64^s$ one-tape factors directly.
+\end{remark}
+
+\begin{thebibliography}{9}
+\bibitem{base}
+Kaiyi Zhang, \emph{Elliptic Curve Discrete Logarithms in $L[1/2]$ Time},
+preprint, 16 December 2026, commit
+\texttt{50ed6776ed8af0c3823a7fe0f94edb66f8f244a2}.
+\bibitem{paper01}
+\emph{Parallelogram tie-recovery for lattice Gaussian sums},
+preprint, December 2026.
+\bibitem{paper02}
+\emph{Universal shift collapse and real-signed doubling for lattice Gaussian sums},
+preprint, December 2026.
+\bibitem{mv}
+D. Micciancio and P. Voulgaris,
+\href{https://doi.org/10.1137/100811970}{\emph{A deterministic single exponential time algorithm for most lattice problems based on Voronoi cell computations}},
+SIAM Journal on Computing \textbf{42} (2013), 1364\textendash1391.
+\end{thebibliography}
+\end{document}

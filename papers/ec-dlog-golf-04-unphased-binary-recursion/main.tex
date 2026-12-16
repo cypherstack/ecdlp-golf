@@ -1,0 +1,818 @@
+% Status: preprint.
+\documentclass{deadmath-paper}
+\hypersetup{pdfauthor={Joshua Babb, Brandon Goodell, Rigo Salazar, Freeman Slaughter, Luke Szramowski},pdftitle={Binary coordinate splitting and unphased mass reduction for quadratic-phase Gaussian sums}}
+
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\e}{\mathbf e}
+\newcommand{\poly}{\operatorname{poly}}
+
+\title{Binary coordinate splitting and unphased mass reduction for quadratic-phase Gaussian sums}
+\shorttitle{Binary coordinate splitting and unphased mass reduction}
+\author{Joshua Babb \and Brandon Goodell \and Rigo Salazar \\ Freeman Slaughter \and Luke Szramowski}
+\date{December 16, 2026}
+\dmsseries{Research Preprint}
+\dmsnumber{CS-DMS-2026-ECDLP-04}
+\dmsmsc{11Y16, 11H06, 68Q25}
+\dmskeywords{Lattice Gaussian sums, Poisson summation, binary coordinate splitting, unphased mass doubling}
+\dmshash{auto}
+
+\begin{document}
+
+\maketitle
+
+\begin{dmsabstract}
+We replace the $2^s$-child recursion of Section~A.4 in the December 2026
+preprint by a single-coordinate binary split with $J_0=2$ children per depth,
+combined with an unconstrained unimodular substitution $x=u-y$ in the
+$2\times 2$ Gram matrix $G_{p,q}=A_p\overline{A_q}$. Eliminating the parity
+constraint $u\equiv v\bmod 2$ removes the $2^s$-term parity projector $\rho$
+completely. After Poisson summation in $y$, every continuous parameter cancels
+identically from the phase, leaving only $\frac12 k^tu+\frac{p-q}{4}k_j$.
+Both diagonal entries $|A_0|^2$ and $|A_1|^2$ are read from a single unphased
+positive-real coset mass table $\Theta_{\mathrm{diag}}$ in rank $r=2s$ (triggering
+the zero-test exit after one table), while the off-diagonal entry $G_{1,0}$
+splits by $k_j\bmod 2$ into two unphased positive-real coset mass tables
+$\Theta_{\mathrm{off}}^{(0)}$ and $\Theta_{\mathrm{off}}^{(1)}$ giving its real and
+imaginary parts separately. Every table is computed purely from the real mass
+recursion $M_\tau$ initialized by exact scalar tie counts $n_\alpha$, with
+zero phased table $Z_\tau$, zero complex doubling, and zero division by
+$M_\tau$. Stacked on the LLL-free parity-minima, triangular tie-count, and
+Gray-order mass doubling engine of the third follow-up note, deterministic
+quadratic-phase evaluation in dimension $s$ collapses from $2304^s$ in the
+base preprint, $576^s$ in the first note, $288^s$ in the second note, and
+$64^s$ when pairing the second and third notes, down to $16^s\poly(N+P)$
+multitape bit time, $64^s\poly(N+P)$ local one-tape transitions, and
+$4^s\poly(N+P)$ bits of space, preserving every precision, error, and
+Section~10 space bound.
+\end{dmsabstract}
+\raggedbottom
+
+\section{Eliminating the parity projector and phased tables}\label{sec:intro}
+
+This note gives the fourth incremental refinement to \cite{base}, replacing
+only the quadratic-phase recursion in \cite[Section~A.4]{base} and stacking
+directly on the unphased rank-$r$ lattice mass engine of \cite{paper03}.
+Sections~1 through~10 of \cite{base} remain unchanged. All deterministic bit
+operation counts, local one-tape transition counts, and space bounds carry
+polynomial factors whose exponents are absolute constants independent of the
+dimension $s$.
+
+Recall the quadratic-phase problem of \cite[Theorem~A.1]{base}. Given a
+rational symmetric positive definite matrix $A\in\Q^{s\times s}$, a rational
+center $a\in\Q^s$, and a rational quadratic polynomial
+$Q(z)=z^tCz+b_0^tz+c_0$ with $C=C^t\in\Q^{s\times s}$, $b_0\in\Q^s$, and
+$c_0\in\Q$, of total input bit length $N$, we wish to approximate
+\begin{equation}\label{eq:quadsum}
+\begin{gathered}
+ S(A,a,Q)=\sum_{z\in\Z^s}\exp(-\pi\|z-a\|_A^2)\e(Q(z)),\\
+ \|x\|_A^2=x^tAx,\qquad \e(t)=\exp(2\pi it),
+\end{gathered}
+\end{equation}
+within complex absolute error $2^{-P}$. When $s=0$, the sum consists of the
+single term $\e(c_0)$ and is evaluated directly.
+
+In \cite[Section~A.4]{base}, splitting every coordinate simultaneously via
+$z=2x+\epsilon$ ($\epsilon\in\{0,1\}^s$) creates $J_0=2^s$ children. Forming
+each Gram entry $A_\epsilon\overline{A_\eta}$ through the parity-constrained
+substitution $u=x+y$, $v=x-y$ ($u\equiv v\bmod 2$) introduces a $2^s$-term
+projector average over $\rho\in\{0,1\}^s$. Even after \cite{paper01} hoisted
+Voronoi preprocessing to $576^s$, \cite{paper02} collapsed all $8^s$ Gram
+shifts onto one base shift at $288^s$ (with $144^s$ per additional shared
+quadratic target), and \cite{paper03} reduced rank-$r$ lattice initialization
+and doubling to $O(4^r\poly(L))=O(16^s\poly(N+P))$ multitape time and
+$O(2^r\poly(L))=O(4^s\poly(N+P))$ space, retaining the $2^s$-child split and
+the $\rho$ projector of \cite{paper02} still invokes up to $4^s$ separate
+carry-signed doubling tables $Z^{\mathrm{real}}_\tau$ per depth (one per pair
+$(\sigma,\rho)\in(\{0,1\}^s)^2$). That $4^s$ outer loop bottlenecks the
+combination of \cite{paper02} and \cite{paper03} at
+$4^s\cdot 16^s=64^s\poly(N+P)$ multitape bit time.
+
+We remove both the $2^s$-child branching and the $2^s$-term parity projector
+together. Cycling over a single coordinate $j=(k\bmod s)+1$ splits
+\eqref{eq:quadsum} into $J_0=2$ children $A_0,A_1$. Inside the $2\times 2$
+Gram matrix $G_{p,q}=A_p\overline{A_q}$, the unconstrained unimodular
+substitution $x=u-y$ over $(u,y)\in\Z^s\times\Z^s$ eliminates $y^tHy$
+without introducing any parity restriction on $(u,y)$. Poisson summation in
+$y$ then cancels every continuous parameter identically from the phase,
+leaving only $\frac12 k^tu+\frac{p-q}{4}k_j$. Consequently, the entire
+$2\times 2$ Gram matrix at each depth reduces to at most three unphased
+positive-real coset mass tables in rank $r=2s$ (and only one on an early
+zero-test exit). Every doubling table $Z_\tau$, every character-sum tie
+initializer, and every division by $M_\tau$ disappears completely.
+
+\subsection*{Unphased interface from the third follow-up note}
+For a rank-$r$ lattice $\Lambda=F\Z^r$ ($F\in\mathrm{GL}_r(\Q)$), rational
+symmetric positive definite metric $G\in\Q^{r\times r}$, and rational shift
+$c\in\Q^r$ of total bit length $L$, write
+\begin{gather*}
+ S_{h,\alpha}=\Lambda+h+F\alpha/2,\qquad
+ d_{h,\alpha}=\min_{x\in S_{h,\alpha}}\|x\|_G^2,\\
+ T(h,\alpha)=\{x\in S_{h,\alpha}:\|x\|_G^2=d_{h,\alpha}\},\qquad
+ n_\alpha(h)=|T(h,\alpha)|
+\end{gather*}
+for $h\in\{0,c\}$ and $\alpha\in\{0,1\}^r$. Let $q_F$, $q_c$, and $g_0$ be
+the products of the positive entry denominators of $F/2$, $c$ (taking $q_c=1$
+when $c=0$), and $G$, respectively, and put $q_0=q_Fq_c$ and $R=g_0q_0^2$.
+As in \cite[Section~A.1]{base}, every $x\in S_{h,\alpha}$ satisfies
+$\|x\|_G^2\in R^{-1}\Z$, and the normalized unphased mass
+\[
+ M_\tau(h,\alpha)=\sum_{x\in S_{h,\alpha}}\exp\bigl(-\pi\tau(\|x\|_G^2-d_{h,\alpha})\bigr)
+\]
+satisfies $1\le n_\alpha(h)\le M_\tau(h,\alpha)<U=2^u$ for all $\tau\ge 1$,
+where $U=2^u$ is the least power of two strictly above
+$2^r r!(1+R)^{r+1}$. Write
+\begin{equation}\label{eq:thetadef}
+ \Theta(c,\alpha)=\sum_{x\in S_{c,\alpha}}\exp(-\pi\|x\|_G^2)
+ =\exp(-\pi d_{c,\alpha})M_1(c,\alpha)\in(0,U)
+\end{equation}
+for the positive-real unphased coset mass table. By \cite{paper03}, strict
+$2^m$-step Voronoi descent \cite{mv} with LLL-free index-two extensions computes the
+exact rational distances $d_{h,\alpha}$ for $h\in\{0,c\}$ and
+$\alpha\in\{0,1\}^r$, triangular recurrence over increasing $d_{h,\alpha}$
+recovers the exact integer tie counts $n_\alpha(h)$ without storing tie
+lists, and reflected binary Gray-order real mass doubling computes
+$\widehat\Theta(c,\alpha)\in[0,U]$ satisfying
+$|\widehat\Theta(c,\alpha)-\Theta(c,\alpha)|<2^{-l}$ for all
+$\alpha\in\{0,1\}^r$ simultaneously in
+\begin{itemize}
+\item $O(4^r\poly(L+l))$ deterministic multitape bit operations,
+\item $O(8^r\poly(L+l))$ local one-tape Turing machine transitions, and
+\item $O(2^r\poly(L+l))$ bits of working space.
+\end{itemize}
+Section~\ref{sec:tables} verifies the standalone precision propagation of
+the unphased mass recursion $M_\tau$ with zero phased table $Z_\tau$.
+
+\section{Single-coordinate binary splitting and zero-projector Poisson summation}\label{sec:poisson}
+
+Fix dimension $s\ge 1$ and current rational data $(A,a,Q)$ with
+$Q(z)=z^tCz+b_0^tz+c_0$, $A=A^t\succ 0$, and $C=C^t$.
+
+\begin{lemma}[Single-coordinate binary split]\label{lem:split}
+At recursion depth $k\ge 0$, set $j=(k\bmod s)+1\in\{1,\ldots,s\}$, let
+$e=e_j\in\Z^s$ be the $j$-th standard basis vector, and define
+\[
+ D=I+ee^t,\qquad D^{-1}=I-\frac12 ee^t.
+\]
+Every $z\in\Z^s$ decomposes uniquely as $z=Dx+pe$ with $x\in\Z^s$ and
+$p\in\{0,1\}$. Consequently $S(A,a,Q)=A_0+A_1$, where for $p\in\{0,1\}$,
+\begin{equation}\label{eq:child}
+ A_p=\sum_{x\in\Z^s}\exp(-\pi\|x-a_p\|_{A'}^2)\e(x^tHx+b_p^tx+c_p),
+\end{equation}
+with symmetric positive definite $A'=DAD$, symmetric $H=DCD$, and
+\begin{equation}\label{eq:childparams}
+ a_p=D^{-1}(a-pe),\qquad
+ b_p=2pDCe+Db_0,\qquad
+ c_p=p^2C_{jj}+pb_{0,j}+c_0.
+\end{equation}
+Moreover, $De=2e$, $D^{-1}e=\frac12 e$, $2He=4DCe$, and for all
+$p,q\in\{0,1\}$,
+\begin{equation}\label{eq:diffs}
+ a_p-a_q=-\frac{p-q}{2}e,\qquad
+ b_p-b_q=2(p-q)DCe=(p-q)He.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Because $D$ multiplies the $j$-th coordinate by $2$ and fixes all other
+coordinates, $z=Dx+pe$ is equivalent to $z_i=x_i$ for $i\ne j$ and
+$z_j=2x_j+p$, which gives a bijection
+$\Z^s\times\{0,1\}\to\Z^s$. For the Gaussian exponent,
+$z-a=Dx+pe-a=D(x-D^{-1}(a-pe))=D(x-a_p)$, so
+$\|z-a\|_A^2=\|x-a_p\|_{DAD}^2=\|x-a_p\|_{A'}^2$, and $A'=DAD$ is symmetric
+positive definite because $D=D^t$ is nonsingular. For the phase, since
+$D=D^t$ and $C=C^t$,
+\begin{align*}
+ Q(Dx+pe)
+ &=(Dx+pe)^tC(Dx+pe)+b_0^t(Dx+pe)+c_0\\
+ &=x^t(DCD)x+(2pe^tCD+b_0^tD)x+(p^2e^tCe+pb_0^te+c_0)\\
+ &=x^tHx+b_p^tx+c_p,
+\end{align*}
+proving \eqref{eq:child} and \eqref{eq:childparams}. The relations $De=2e$
+and $D^{-1}e=\frac12 e$ yield $He=DCDe=2DCe$, $2He=4DCe$, and
+\eqref{eq:diffs}.
+\end{proof}
+
+We now express the $2\times 2$ Gram entries $G_{p,q}=A_p\overline{A_q}$
+without parity projection and show that every continuous parameter cancels
+identically.
+
+\begin{theorem}[Zero-projector Poisson identity]\label{thm:poisson}
+By Lemma~\ref{lem:split}, set
+\begin{equation}\label{eq:levelmat}
+\begin{gathered}
+ B_{\mathrm{new}}=\frac12 A',\qquad M_y=2A',\\
+ G_{\mathrm{diag}}=\begin{pmatrix}B_{\mathrm{new}}&0\\0&M_y^{-1}\end{pmatrix},\qquad
+ F_1=\begin{pmatrix}I&0\\-2H&I\end{pmatrix},
+\end{gathered}
+\end{equation}
+and for $p,q\in\{0,1\}$ define the rational shift
+\begin{equation}\label{eq:cpq}
+ c_{p,q}=\begin{pmatrix}-a_p-a_q\\-b_p-b_q\end{pmatrix}
+ =\begin{pmatrix}-2D^{-1}a+\frac{p+q}{2}e\\-2Db_0-2(p+q)DCe\end{pmatrix}
+ \in\Q^{2s}.
+\end{equation}
+Then $G_{\mathrm{diag}}$ is symmetric positive definite, $F_1$ is unimodular, and
+every Gram entry $G_{p,q}=A_p\overline{A_q}$ ($p,q\in\{0,1\}$) satisfies the
+absolutely convergent identity
+\begin{equation}\label{eq:grampoisson}
+\begin{aligned}
+ G_{p,q}=(\det 2A')^{-1/2}
+ \sum_{(u,k)\in\Z^s\times\Z^s}
+ &\exp\Bigl(-\pi\Bigl\|c_{p,q}+F_1\begin{pmatrix}u\\k\end{pmatrix}
+  \Bigr\|_{G_{\mathrm{diag}}}^2\Bigr)\\
+ &\cdot\e\Bigl(\frac12 k^tu+\frac{p-q}{4}k_j\Bigr).
+\end{aligned}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Expanding $G_{p,q}=A_p\overline{A_q}$ from \eqref{eq:child} gives
+\begin{align*}
+ G_{p,q}=\sum_{x,y\in\Z^s}
+ &\exp\bigl(-\pi(\|x-a_p\|_{A'}^2+\|y-a_q\|_{A'}^2)\bigr)\\
+ &\cdot\e(x^tHx-y^tHy+b_p^tx-b_q^ty+c_p-c_q).
+\end{align*}
+Apply the unimodular bijection $(u,y)\mapsto(x,y)=(u-y,y)$ on unconstrained
+$(u,y)\in\Z^s\times\Z^s$. Because no parity restriction couples $u$ and $y$,
+no projector sum is introduced.
+
+First complete the square in $y$ inside the Gaussian exponent. Put
+$y_0=(u-a_p+a_q)/2$, so that
+$u-y-a_p=-(y-y_0)+\frac12(u-a_p-a_q)$ and
+$y-a_q=(y-y_0)+\frac12(u-a_p-a_q)$. By the parallelogram identity for the
+$A'$ inner product,
+\begin{align}
+ \|u-y-a_p\|_{A'}^2+\|y-a_q\|_{A'}^2
+ &=2\|y-y_0\|_{A'}^2+\frac12\|u-a_p-a_q\|_{A'}^2\notag\\
+ &=\|y-y_0\|_{M_y}^2+\|u-a_p-a_q\|_{B_{\mathrm{new}}}^2.\label{eq:sqcomp}
+\end{align}
+
+Next substitute $x=u-y$ into the phase. Because $H=H^t$, the quadratic term
+$y^tHy$ cancels identically:
+\begin{align}
+ x^tHx-y^tHy&+b_p^tx-b_q^ty+c_p-c_q\notag\\
+ &=(u-y)^tH(u-y)-y^tHy+b_p^t(u-y)-b_q^ty+c_p-c_q\notag\\
+ &=(u^tHu+b_p^tu+c_p-c_q)-(2Hu+b_p+b_q)^ty.\label{eq:phasey}
+\end{align}
+
+Fix $u\in\Z^s$ and put $\eta=2Hu+b_p+b_q$. Because $M_y=2A'\succ 0$, the
+function $f(y)=\exp(-\pi\|y-y_0\|_{M_y}^2)\e(-\eta^ty)$ is a Schwartz
+function on $\R^s$. Shifting the integration variable $w=y-y_0$ yields its
+Fourier transform
+\begin{align*}
+ \widehat f(\xi)
+ &=\int_{\R^s}\exp(-\pi\|y-y_0\|_{M_y}^2)\e(-(\xi+\eta)^ty)\,dy\\
+ &=(\det M_y)^{-1/2}\exp\bigl(-\pi\|\xi+\eta\|_{M_y^{-1}}^2\bigr)\,
+   \e\bigl(-(\xi+\eta)^ty_0\bigr).
+\end{align*}
+Applying Poisson summation $\sum_{y\in\Z^s}f(y)=\sum_{m\in\Z^s}\widehat f(m)$
+\cite[pp.~2\textendash4]{elkies} and substituting $m=-k$ ($k\in\Z^s$) gives
+\begin{equation}\label{eq:poissony}
+\begin{aligned}
+ \sum_{y\in\Z^s}&\exp(-\pi\|y-y_0\|_{M_y}^2)\e(-\eta^ty)\\
+ &=(\det 2A')^{-1/2}\sum_{k\in\Z^s}
+  \exp\bigl(-\pi\|k-\eta\|_{M_y^{-1}}^2\bigr)\,
+  \e\bigl((k-\eta)^ty_0\bigr).
+\end{aligned}
+\end{equation}
+Combining \eqref{eq:sqcomp} with the Gaussian factor in \eqref{eq:poissony}
+produces the positive definite quadratic norm
+\[
+ \|u-a_p-a_q\|_{B_{\mathrm{new}}}^2+\|k-2Hu-b_p-b_q\|_{M_y^{-1}}^2
+ =\Bigl\|c_{p,q}+F_1\begin{pmatrix}u\\k\end{pmatrix}\Bigr\|_{G_{\mathrm{diag}}}^2,
+\]
+where the explicit form \eqref{eq:cpq} follows directly from
+\eqref{eq:childparams} and $D^{-1}e=\frac12 e$.
+
+Now combine the outer phase from \eqref{eq:phasey} with the Poisson phase
+$(k-\eta)^ty_0$ from \eqref{eq:poissony}, using $y_0=\frac12 u+\frac12(-a_p+a_q)$
+and $\eta=2Hu+b_p+b_q$:
+\begin{align*}
+ \Phi_{p,q}(u,k)
+ &=u^tHu+b_p^tu+(c_p-c_q)+(k-2Hu-b_p-b_q)^t\frac{u-a_p+a_q}{2}\\
+ &=\bigl(u^tHu-u^tHu\bigr)+\frac12 k^tu
+  +\Bigl(\frac{b_p-b_q}{2}+H(a_p-a_q)\Bigr)^tu\\
+ &\quad+\frac12 k^t(-a_p+a_q)
+  +\Bigl((c_p-c_q)-\frac12(b_p+b_q)^t(-a_p+a_q)\Bigr).
+\end{align*}
+We verify that every continuous parameter cancels identically:
+\begin{enumerate}
+\item[(1)] The quadratic term $u^tHu$ cancels identically.
+\item[(2)] By \eqref{eq:diffs} and $He=2DCe$, the linear $u$-coefficient is
+\begin{align*}
+ \frac{b_p-b_q}{2}+H(a_p-a_q)
+ &=(p-q)DCe+H\Bigl(-\frac{p-q}{2}e\Bigr)\\
+ &=(p-q)DCe-(p-q)DCe=0.
+\end{align*}
+\item[(3)] By \eqref{eq:diffs}, the linear $k$-term is
+$\frac12 k^t(-a_p+a_q)=\frac{p-q}{4}k^te=\frac{p-q}{4}k_j$.
+\item[(4)] By \eqref{eq:childparams}, \eqref{eq:diffs}, and $De=2e$,
+\begin{align*}
+ \frac12(b_p+b_q)^t(-a_p+a_q)
+ &=\frac{p-q}{4}\bigl(2(p+q)DCe+2Db_0\bigr)^te\\
+ &=\frac{p-q}{4}\bigl(4(p+q)e^tCe+4b_0^te\bigr)\\
+ &=(p-q)\bigl((p+q)C_{jj}+b_{0,j}\bigr)\\
+ &=(p^2-q^2)C_{jj}+(p-q)b_{0,j}=c_p-c_q,
+\end{align*}
+so the constant term vanishes identically.
+\end{enumerate}
+Hence $\Phi_{p,q}(u,k)=\frac12 k^tu+\frac{p-q}{4}k_j$ identically. Because
+$G_{\mathrm{diag}}\succ 0$ and $\det F_1=1$, the quadratic form
+$F_1^tG_{\mathrm{diag}}F_1$ is positive definite, so the double series
+\eqref{eq:grampoisson} converges absolutely and equals $G_{p,q}$.
+\end{proof}
+
+\section{Three unphased positive-real coset mass tables}\label{sec:tables}
+
+In \eqref{eq:grampoisson}, the phase $\e(\frac12 k^tu+\frac{p-q}{4}k_j)$
+depends only on $u\bmod 2$, $k_i\bmod 2$ ($i\ne j$), and $k_j\bmod 2$ (when
+$p=q$) or $k_j\bmod 4$ (when $p\ne q$). Partitioning $\Z^{2s}$ into parity
+cosets expresses the entire $2\times 2$ Gram matrix in terms of at most
+three unphased positive-real coset mass tables in rank $r=2s$. Write
+$\oplus$ for componentwise addition modulo two on binary vectors.
+
+\begin{theorem}[Three unphased positive-real coset mass tables]\label{thm:threetables}
+Keep the notation of Lemma~\ref{lem:split} and Theorem~\ref{thm:poisson} in
+rank $r=2s$. Define the diagonal base shift
+\begin{equation}\label{eq:cdiag}
+ c_{\mathrm{diag}}=\begin{pmatrix}-2D^{-1}a\\-2Db_0\end{pmatrix}\in\Q^{2s},
+\end{equation}
+the doubled lattice basis $F_{\mathrm{diag}}=2F_1$, and for
+$(\alpha_u,\alpha_k)\in(\{0,1\}^s)^2$ the unphased positive-real coset mass
+table on $c_{\mathrm{diag}}+F_1(\alpha+2\Z^{2s})=c_{\mathrm{diag}}+F_{\mathrm{diag}}(\alpha/2+\Z^{2s})$:
+\begin{equation}\label{eq:thetadiag}
+ \Theta_{\mathrm{diag}}(\alpha_u,\alpha_k)
+ =\sum_{(w_u,w_k)\in\Z^{2s}}
+  \exp\Bigl(-\pi\Bigl\|c_{\mathrm{diag}}+F_1\begin{pmatrix}\alpha_u+2w_u\\\alpha_k+2w_k\end{pmatrix}
+   \Bigr\|_{G_{\mathrm{diag}}}^2\Bigr)>0.
+\end{equation}
+Put $E_j=I+ee^t$, define the index-two sublattice basis
+\begin{equation}\label{eq:foff}
+ F_{\mathrm{off}}=\begin{pmatrix}I&0\\-2H&E_j\end{pmatrix},\qquad
+ F_{\mathrm{off,2}}=2F_{\mathrm{off}},
+\end{equation}
+and for $\beta\in\{0,1\}$ define the rational shifts
+\begin{equation}\label{eq:cbeta}
+ c_\beta=\begin{pmatrix}-D^{-1}(2a-e)\\-2Db_0-2DCe+\beta e\end{pmatrix}\in\Q^{2s}
+\end{equation}
+and unphased positive-real coset mass tables on
+$c_\beta+F_{\mathrm{off}}(\alpha+2\Z^{2s})=c_\beta+F_{\mathrm{off,2}}(\alpha/2+\Z^{2s})$:
+\begin{equation}\label{eq:thetaoff}
+ \Theta_{\mathrm{off}}^{(\beta)}(\alpha_u,\tilde\alpha_k)
+ =\sum_{(w_u,w_k)\in\Z^{2s}}
+  \exp\Bigl(-\pi\Bigl\|c_\beta+F_{\mathrm{off}}\begin{pmatrix}\alpha_u+2w_u\\\tilde\alpha_k+2w_k\end{pmatrix}
+   \Bigr\|_{G_{\mathrm{diag}}}^2\Bigr)>0.
+\end{equation}
+Then:
+\begin{enumerate}
+\item[(i)] \emph{Single diagonal table.} Both squared child magnitudes are
+given by $\Theta_{\mathrm{diag}}$ alone:
+\begin{align}
+ |A_0|^2=G_{0,0}
+ &=(\det 2A')^{-1/2}\sum_{\alpha_u,\alpha_k\in\{0,1\}^s}
+   (-1)^{\alpha_u^t\alpha_k}\,\Theta_{\mathrm{diag}}(\alpha_u,\alpha_k),\label{eq:g00}\\
+ |A_1|^2=G_{1,1}
+ &=(\det 2A')^{-1/2}\sum_{\alpha_u,\alpha_k\in\{0,1\}^s}
+   (-1)^{(\alpha_u\oplus e_j)^t\alpha_k}\,\Theta_{\mathrm{diag}}(\alpha_u,\alpha_k).\label{eq:g11}
+\end{align}
+\item[(ii)] \emph{Two off-diagonal tables.} The off-diagonal Gram entry
+$G_{1,0}=A_1\overline{A_0}$ is given by $\Theta_{\mathrm{off}}^{(0)}$ and
+$\Theta_{\mathrm{off}}^{(1)}$ via
+\begin{equation}\label{eq:g10}
+\begin{aligned}
+ G_{1,0}=(\det 2A')^{-1/2}&\sum_{\beta\in\{0,1\}}i^\beta
+ \sum_{\alpha_u,\tilde\alpha_k\in\{0,1\}^s}\\
+ &\cdot(-1)^{\sum_{i\ne j}\tilde\alpha_{k,i}\alpha_{u,i}+\beta\alpha_{u,j}+\tilde\alpha_{k,j}}\,
+ \Theta_{\mathrm{off}}^{(\beta)}(\alpha_u,\tilde\alpha_k),
+\end{aligned}
+\end{equation}
+where the $\beta=0$ sum is $\operatorname{Re}(G_{1,0})$ and the $\beta=1$
+sum is $\operatorname{Im}(G_{1,0})$. Moreover $G_{0,1}=\overline{G_{1,0}}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Because \eqref{eq:grampoisson} converges absolutely, grouping its terms into
+disjoint parity cosets is unconditional.
+
+For (i), when $p=q=0$, \eqref{eq:cpq} gives $c_{0,0}=c_{\mathrm{diag}}$ and the
+phase in \eqref{eq:grampoisson} is $\e(\frac12 k^tu)=(-1)^{k^tu}$. Writing
+$u=\alpha_u+2w_u$ and $k=\alpha_k+2w_k$ uniquely with
+$(\alpha_u,\alpha_k)\in(\{0,1\}^s)^2$ and $(w_u,w_k)\in\Z^{2s}$ gives
+$(-1)^{k^tu}=(-1)^{\alpha_u^t\alpha_k}$, yielding \eqref{eq:g00}.
+
+When $p=q=1$, \eqref{eq:cpq} and $2He=4DCe$ from Lemma~\ref{lem:split} give
+\[
+ c_{1,1}
+ =\begin{pmatrix}-2D^{-1}a+e\\-2Db_0-4DCe\end{pmatrix}
+ =c_{\mathrm{diag}}+\begin{pmatrix}e\\-2He\end{pmatrix}
+ =c_{\mathrm{diag}}+F_1\begin{pmatrix}e\\0\end{pmatrix}.
+\]
+Substituting $u'=u+e$ ($u=u'-e$) in \eqref{eq:grampoisson} yields
+\[
+ c_{1,1}+F_1\begin{pmatrix}u\\k\end{pmatrix}
+ =c_{\mathrm{diag}}+F_1\begin{pmatrix}u'\\k\end{pmatrix}
+\]
+with phase $(-1)^{u^tk}=(-1)^{(u'-e)^tk}$. Writing $u'=\alpha_u+2w_u$ and
+$k=\alpha_k+2w_k$ gives $(u'-e)\bmod 2=\alpha_u\oplus e_j$, hence
+$(-1)^{(u'-e)^tk}=(-1)^{(\alpha_u\oplus e_j)^t\alpha_k}$, proving
+\eqref{eq:g11}.
+
+For (ii), set $p=1$ and $q=0$ in \eqref{eq:cpq}. Because $D^{-1}e=\frac12 e$,
+we have $-2D^{-1}a+\frac12 e=-D^{-1}(2a-e)$ and thus
+$c_{1,0}=\binom{-D^{-1}(2a-e)}{-2Db_0-2DCe}$. Split the $j$-th coordinate of
+$k\in\Z^s$ by parity as $k_j=2\tilde k_j+\beta$ with $\tilde k_j\in\Z$ and
+$\beta\in\{0,1\}$, and keep $\tilde k_i=k_i$ for $i\ne j$. In vector form,
+$k=E_j\tilde k+\beta e$ is a bijection $\Z^s\times\{0,1\}\to\Z^s$. Then
+\[
+ c_{1,0}+F_1\begin{pmatrix}u\\E_j\tilde k+\beta e\end{pmatrix}
+ =c_{1,0}+\begin{pmatrix}0\\\beta e\end{pmatrix}
+  +\begin{pmatrix}I&0\\-2H&E_j\end{pmatrix}\begin{pmatrix}u\\\tilde k\end{pmatrix}
+ =c_\beta+F_{\mathrm{off}}\begin{pmatrix}u\\\tilde k\end{pmatrix}.
+\]
+Notice that $F_{\mathrm{off}}\Z^{2s}$ has index two in $F_1\Z^{2s}$ (equivalently
+$\Lambda_{\mathrm{diag}}=2F_1\Z^{2s}$ is one index-two extension of
+$\Lambda_{\mathrm{off}}=2F_{\mathrm{off}}\Z^{2s}$ along $\binom{0}{2e_j}$). For the
+phase in \eqref{eq:grampoisson}, substituting $k_j=2\tilde k_j+\beta$ and
+$k_i=\tilde k_i$ ($i\ne j$) gives
+\begin{align*}
+ \frac12 k^tu+\frac14 k_j
+ &=\frac12\sum_{i\ne j}\tilde k_iu_i+\frac12(2\tilde k_j+\beta)u_j
+   +\frac14(2\tilde k_j+\beta)\\
+ &=\tilde k_ju_j+\frac{\beta}{4}
+   +\frac12\Bigl(\sum_{i\ne j}\tilde k_iu_i+\beta u_j+\tilde k_j\Bigr).
+\end{align*}
+Since $\tilde k_ju_j\in\Z$, applying $\e(\cdot)$ cancels $\tilde k_ju_j$
+and factors out $\e(\beta/4)=i^\beta$. Writing $u=\alpha_u+2w_u$ and
+$\tilde k=\tilde\alpha_k+2w_k$ uniquely with
+$(\alpha_u,\tilde\alpha_k)\in(\{0,1\}^s)^2$ and $(w_u,w_k)\in\Z^{2s}$ turns
+the remaining half-integer phase into the exact sign
+$(-1)^{\sum_{i\ne j}\tilde\alpha_{k,i}\alpha_{u,i}+\beta\alpha_{u,j}+\tilde\alpha_{k,j}}$,
+proving \eqref{eq:g10}. Because every table entry
+$\Theta_{\mathrm{off}}^{(\beta)}(\alpha_u,\tilde\alpha_k)$ and $(\det 2A')^{-1/2}$
+are real, the $\beta=0$ and $\beta=1$ sums are purely real and purely
+imaginary, respectively. Finally,
+$G_{0,1}=A_0\overline{A_1}=\overline{A_1\overline{A_0}}=\overline{G_{1,0}}$.
+\end{proof}
+
+\subsection*{Unphased real mass doubling without phased tables}
+We verify explicitly that each of the three tables $\Theta_{\mathrm{diag}}$,
+$\Theta_{\mathrm{off}}^{(0)}$, and $\Theta_{\mathrm{off}}^{(1)}$ is evaluated in
+\cite[Section~A.3]{base} and \cite{paper03} with zero phased table $Z_\tau$,
+zero complex or trigonometric operations, and zero division by $M_\tau$.
+
+\begin{proposition}[Unphased mass doubling precision]\label{prop:unphased}
+Let $r=2s$, and let $(G,F,c)$ be either $(G_{\mathrm{diag}},F_{\mathrm{diag}},c_{\mathrm{diag}})$
+or $(G_{\mathrm{diag}},F_{\mathrm{off,2}},c_\beta)$ of bit length $L$, with denominator
+parameter $R=g_0q_0^2$ and uniform mass bound $U=2^u>2^r r!(1+R)^{r+1}$ as
+in Section~\ref{sec:intro}. For target error $2^{-l}$ ($l\ge 1$), set
+\begin{equation}\label{eq:unphasedparams}
+\begin{aligned}
+ v_0&=r+2u+4,& B_0&=1+R(l+u+5v_0+16),\\
+ J&=\max(6,2\lceil\log_2 B_0\rceil),& p_0&=l+(J+5)v_0,\qquad \eta_0=2^{-p_0}.
+\end{aligned}
+\end{equation}
+Initialize $\widehat M_{2^J}(h,\alpha)=n_\alpha(h)=|T(h,\alpha)|$ for
+$h\in\{0,c\}$ and $\alpha\in\{0,1\}^r$ using the exact distances $d_{h,\alpha}$
+and triangular tie-count recurrence of \cite{paper03}, and iterate from
+$\tau=2^{J-1}$ down to $\tau=1$ using only the unphased positive-real mass
+recursion
+\begin{equation}\label{eq:massdouble}
+ M_\tau(h,\alpha)^2
+ =\sum_{b\in\{0,1\}^r}
+  \exp\bigl(-2\pi\tau(d_{h,\alpha\oplus b}+d_{0,b}-d_{h,\alpha})\bigr)\,
+  M_{2\tau}(h,\alpha\oplus b)M_{2\tau}(0,b),
+\end{equation}
+approximating each real weight to error $\eta_0$ (rounded to $p_0$ fractional
+bits and clipped to $[0,1]$), accumulating at exact denominator $2^{3p_0}$,
+taking the integer square root within $\eta_0$, and clipping to $[1,U]$.
+Multiplying $\widehat M_1(c,\alpha)$ by $\exp(-\pi d_{c,\alpha})\in(0,1]$
+computed to error $\eta_0$, rounding to $l+2$ fractional bits, and clipping
+to $[0,U]$ yields $\widehat\Theta(c,\alpha)\in[0,U]$ with
+$|\widehat\Theta(c,\alpha)-\Theta(c,\alpha)|<2^{-l}$ for all
+$\alpha\in\{0,1\}^r$. The cost is $O(4^r\poly(L+l))$ multitape bit
+operations, $O(8^r\poly(L+l))$ local one-tape transitions, and
+$O(2^r\poly(L+l))$ bits of space.
+\end{proposition}
+
+\begin{proof}
+Because $J\ge 6$, we have $1+J\le 2^{J/2}$ and $2^{J/2}\ge B_0$. Hence
+\[
+ 2^J\ge B_0(1+J)
+ \ge 1+R\bigl(l+u+(1+J)5v_0+16\bigr)
+ \ge 1+R(p_0+u+16).
+\]
+By \cite[Section~A.1]{base}, the nonminimal tail of $M_{2^J}(h,\alpha)$ is
+bounded by
+\[
+ U\exp\bigl(-\pi(2^J-1)/R\bigr)\le 2^u\exp\bigl(-\pi(p_0+u+16)\bigr)<\eta_0/16.
+\]
+Because $n_\alpha(h)$ is an exact integer, $\widehat M_{2^J}(h,\alpha)$ has
+zero rounding error and initial absolute error below $\eta_0$.
+
+Inductively, suppose $|\widehat M_{2\tau}-M_{2\tau}|\le E$ with
+$\widehat M_{2\tau}\in[1,U]$ and $E\in[\eta_0,1]$. Each weight
+$w_b\in(0,1]$ has nonnegative rational exponent argument, so its real Taylor
+approximation in \cite[Section~A.3]{base} yields $\widehat w_b\in[0,1]$
+with $|\widehat w_b-w_b|\le\eta_0\le E$. Each summand in
+\eqref{eq:massdouble} therefore has error at most
+\[
+ |\widehat w_b-w_b|M_1M_2+\widehat w_b|\widehat M_1-M_1|M_2
+ +\widehat w_b\widehat M_1|\widehat M_2-M_2|
+ \le (U^2+2U)E\le 4U^2E.
+\]
+Summing over $b\in\{0,1\}^r$ at exact denominator $2^{3p_0}$ bounds the
+right-hand side error by $4\cdot 2^rU^2E$. Since the true square root
+satisfies $M_\tau(h,\alpha)\ge 1$ and the approximate sum is nonnegative,
+taking the square root cannot increase the error ($|\sqrt x-\sqrt y|=|x-y|/(\sqrt x+\sqrt y)\le|x-y|$
+whenever $\sqrt y\ge 1$). Rounding by integer square root within $\eta_0$
+and clipping to $[1,U]$ gives
+\[
+ |\widehat M_\tau(h,\alpha)-M_\tau(h,\alpha)|
+ \le 4\cdot 2^rU^2E+\eta_0\le 5\cdot 2^rU^2E\le 2^{v_0}E.
+\]
+After $J$ doublings, $|\widehat M_1(c,\alpha)-M_1(c,\alpha)|\le 2^{Jv_0}\eta_0=2^{-l-5v_0}$.
+Multiplying by $\widehat e_\alpha\in[0,1]$ with
+$|\widehat e_\alpha-\exp(-\pi d_{c,\alpha})|\le\eta_0$ gives error at most
+$\eta_0U+2^{-l-5v_0}<2^{-l-4}$, and rounding to $l+2$ fractional bits (error
+at most $2^{-l-2}$) followed by clipping to $[0,U]$ leaves error below
+$2^{-l}$.
+
+By \cite{paper03}, LLL-free parity-minima construction and triangular
+tie-count initialization compute $d_{h,\alpha}$ and $n_\alpha(h)$ in
+$O(4^r\poly(L))$ multitape bit operations, $O(8^r\poly(L))$ local one-tape
+transitions, and $O(2^r\poly(L))$ bits of space. Across the
+$J=\poly(L+l)$ doubling scales, executing \eqref{eq:massdouble} in reflected
+binary Gray order uses $r2^{2r}/4$ adjacent record swaps per scale, costing
+$O(4^r\poly(L+l))$ multitape bit operations, $O(4^r\poly(L+l))$ local
+one-tape transitions, and $O(2^r\poly(L+l))$ bits of space for the distance
+tables and two adjacent real mass buffers. Adding the two phases gives the
+stated bounds.
+\end{proof}
+
+\section{Precision, termination, and complexity collapse}\label{sec:complexity}
+
+We now assemble the complete single-child cyclic binary recursion replacing
+\cite[Section~A.4]{base} and prove its exact precision, termination,
+bit-length, time, and space bounds.
+
+\begin{theorem}[Binary coordinate splitting complexity collapse]\label{thm:main}
+Let $s\ge 0$, and let $(A_0,a,Q)$ be rational quadratic-phase data of total
+bit length $N$ with $A_0=A_0^t\succ 0$. For any target precision $P\ge 1$,
+cyclic single-coordinate binary splitting using Lemma~\ref{lem:split},
+Theorem~\ref{thm:poisson}, Theorem~\ref{thm:threetables}, and
+Proposition~\ref{prop:unphased} approximates \eqref{eq:quadsum} within
+complex absolute error $2^{-P}$ deterministically in
+\begin{itemize}
+\item $O(16^s\poly(N+P))=O(2^{4s}\poly(N+P))$ multitape bit operations,
+\item $O(64^s\poly(N+P))=O(2^{6s}\poly(N+P))$ local one-tape transitions, and
+\item $O(4^s\poly(N+P))=O(2^{2s}\poly(N+P))$ bits of working space,
+\end{itemize}
+using at most three unphased positive-real coset mass tables per nonterminal
+depth (and one on an early zero-test exit) and zero phased tables $Z_\tau$.
+Every polynomial exponent is independent of $s$, and in
+\cite[Section~10]{base} total local space remains within $S_0\le D_*$.
+\end{theorem}
+
+\begin{proof}
+Dimension $s=0$ returns $\e(c_0)$ approximated to error $2^{-P}$ directly.
+Assume $s\ge 1$. Compute $A_0^{-1}$ once by rational Gaussian elimination
+and take the least nonnegative integer $h$ with $2^h\ge\|A_0^{-1}\|_\infty$.
+Because $A_0$ is symmetric positive definite,
+$\lambda_{\max}(A_0^{-1})\le\|A_0^{-1}\|_\infty\le 2^h$, so
+$A_0\succeq 2^{-h}I$. Put $V=s(h+1)$.
+
+At recursion depth $k\ge 0$, the target error is $\delta=2^{-m_k}$ with
+$m_k=P+7k$. Let $p_0,\ldots,p_{k-1}\in\{0,1\}$ be the chosen child bits along
+the path from depth $0$ to depth $k$, with split coordinate
+$j_t=(t\bmod s)+1$ and matrix $D_{j_t}=I+e_{j_t}e_{j_t}^t$ at depth $t$.
+The cumulative substitution from the original variable $z\in\Z^s$ to the
+depth-$k$ variable $x\in\Z^s$ is $z=E_kx+d_k$, where
+\begin{equation}\label{eq:ekdk}
+ E_k=\prod_{t=0}^{k-1}D_{j_t}=\operatorname{diag}(2^{q_1},\ldots,2^{q_s}),
+ \qquad q_i=\lfloor k/s\rfloor+\mathbf 1_{i\le (k\bmod s)},
+\end{equation}
+and $d_0=0$, $d_{t+1}=d_t+p_tE_te_{j_t}$. By induction on $k$, each
+coordinate satisfies $0\le d_{k,i}<2^{q_i}$. The active data at depth $k$
+are reconstructed directly from $z=E_kx+d_k$:
+\begin{gather*}
+ A_k=E_kA_0E_k,\qquad a_k=E_k^{-1}(a-d_k),\qquad C_k=E_kC_0E_k,\\
+ b_k=2E_kC_0d_k+E_kb_0,\qquad c_k=d_k^tC_0d_k+b_0^td_k+c_0.
+\end{gather*}
+Since every diagonal entry of $E_k$ is at least $2^{\lfloor k/s\rfloor}$,
+every $v\in\R^s$ satisfies
+\[
+ v^tA_kv=(E_kv)^tA_0(E_kv)\ge 2^{-h}\|E_kv\|_2^2
+ \ge 2^{2\lfloor k/s\rfloor-h}\|v\|_2^2.
+\]
+Hence $A_k\succeq\mu_kI$ with cyclic scaling lower bound
+$\mu_k=2^{2\lfloor k/s\rfloor-h}$.
+
+\smallskip\noindent\emph{Stopping rule and polynomial depth.}
+If $\mu_k\ge 64(s+m_k+1)^2$, round each coordinate of $a_k$ to a nearest
+integer (breaking ties deterministically) to form $z_*\in\Z^s$, and evaluate
+the single term $\exp(-\pi\|z_*-a_k\|_{A_k}^2)\e(Q_k(z_*))$ to error below
+$2^{-m_k-2}$. Because $A_k\succeq\mu_kI$, every $z\ne z_*$ has
+$\|z-a_k\|_{A_k}^2\ge\mu_k/4$, and splitting the Gaussian exponent in half
+as in \cite[Section~A.4]{base} bounds the omitted tail by
+\[
+ e^{-\pi\mu_k/8}\bigl(1+\sqrt{2/\mu_k}\bigr)^s
+ \le e^{-8\pi(s+m_k+1)^2}2^s<2^{-m_k-6},
+\]
+giving total error below $2^{-m_k}$.
+
+To bound the recursion depth, put $H_0=N+h+P+s+8\ge 9$. At the multiple
+$k=4sH_0$, we have $\lfloor k/s\rfloor=4H_0$ and therefore
+$\mu_k=2^{8H_0-h}\ge 2^{7H_0}$, whereas
+$s+m_k+1=s+P+28sH_0+1<29H_0^2$, so
+$64(s+m_k+1)^2<64\cdot 29^2H_0^4<2^{16}H_0^4$. Because $2^{x/2}>x$ for all
+$x\ge 5$ and $H_0\ge 9$, we have $H_0^4<2^{2H_0}$ and $2^{16}<2^{2H_0}$,
+whence $2^{16}H_0^4<2^{4H_0}<2^{7H_0}\le\mu_k$. Thus the stopping rule
+triggers at or before depth
+\[
+ K_{\max}\le 4sH_0.
+\]
+By Hadamard minor bounds on $A_0$, $h=N^{O(1)}$, and $s\le N$, so
+$H_0=\poly(N+P)$ and $K_{\max}=\poly(N+P)$.
+
+\smallskip\noindent\emph{Precision propagation at a nonterminal depth.}
+Suppose $\mu_k<64(s+m_k+1)^2$, and abbreviate $m=m_k$, $\delta=2^{-m}$.
+Split along $j=(k\bmod s)+1$ via Lemma~\ref{lem:split} ($J_0=2$ children
+$A_0,A_1$), setting
+\[
+ \tau_0=\frac{\delta}{16J_0}=\frac{\delta}{32}=2^{-m-5},\qquad
+ p_G=2m+12,\qquad 2^{-p_G}=\frac{\tau_0^2}{4}.
+\]
+Because $A'=A_{k+1}=E_{k+1}A_0E_{k+1}\succeq 2^{-h}I$, its inverse satisfies
+$(2A')^{-1}=\frac12 E_{k+1}^{-1}A_0^{-1}E_{k+1}^{-1}$. Moreover
+$\det(2A')\ge 2^{s(1-h)}$, so
+$\beta=(\det 2A')^{-1/2}\le 2^{s(h-1)/2}\le 2^V$. Compute the exact positive
+rational number $1/\det(2A')=p_1/q_1$ by rational elimination. For each
+unphased table call of Theorem~\ref{thm:threetables}, let $U=2^u$ be its
+mass bound from Section~\ref{sec:intro} and set
+\[
+ l=p_G+u+V+2s+14.
+\]
+Compute the scaled integer square root
+\[
+ \widehat\beta=2^{-l-4}\bigl\lfloor\sqrt{\lfloor 2^{2(l+4)}p_1/q_1\rfloor}\bigr\rfloor,
+\]
+which satisfies $0\le\beta-\widehat\beta<2^{-l-4}$.
+
+Invoke Proposition~\ref{prop:unphased} once on
+$(G_{\mathrm{diag}},F_{\mathrm{diag}},c_{\mathrm{diag}})$ at accuracy $2^{-l}$ to obtain
+$\widehat\Theta_{\mathrm{diag}}(\alpha_u,\alpha_k)\in[0,U]$ with error below
+$2^{-l}$. For any sign family $s_\alpha\in\{+1,-1\}$ over
+$\alpha\in\{0,1\}^{2s}$, the exact signed sum
+$\widehat S=\sum_{\alpha}s_\alpha\widehat\Theta(\alpha)$ satisfies
+$|\widehat S-S|<2^{2s-l}$ and $|\widehat S|\le 2^{2s+u}$. Multiplying by
+$\widehat\beta$ gives error
+\begin{align*}
+ |\widehat\beta\widehat S-\beta S|
+ &\le\beta|\widehat S-S|+|\widehat\beta-\beta||\widehat S|\\
+ &<2^V\cdot 2^{2s-l}+2^{-l-4}\cdot 2^{2s+u}
+  <2^{V+u+2s-l}=2^{-p_G-14}
+\end{align*}
+(using $V\ge 0$ and $u\ge 1$). Rounding each real component to $p_G+4$
+fractional bits adds at most $2^{-p_G-5}$ per component, giving real error
+below $2^{-p_G-4}$ and complex Euclidean error below
+$\sqrt 2\cdot 2^{-p_G-4}<2^{-p_G}=\tau_0^2/4$.
+
+Assemble $\widehat G_{0,0}$ and $\widehat G_{1,1}$ from
+$\widehat\Theta_{\mathrm{diag}}$ via \eqref{eq:g00}\textendash\eqref{eq:g11} in
+one linear pass over $\{0,1\}^{2s}$. Choose the pivot $*\in\{0,1\}$ with
+larger $\widehat G_{p,p}$ (breaking ties to $*=0$).
+\begin{enumerate}
+\item[(1)] \emph{Early zero-test exit.} If $\widehat G_{*,*}\le 4\tau_0^2$,
+then both $p\in\{0,1\}$ satisfy
+$|A_p|^2<\widehat G_{p,p}+\tau_0^2/4\le 17\tau_0^2/4<9\tau_0^2$, hence
+$|A_0+A_1|<6\tau_0=\frac{6}{32}\delta<\delta$. Release the tables and return
+$0$ immediately after just one unphased table.
+\item[(2)] \emph{Off-diagonal assembly and single recursive call.} Otherwise
+$\widehat G_{*,*}>4\tau_0^2$, so $|A_*|^2>15\tau_0^2/4$ (hence
+$|A_*|>\frac{\sqrt{15}}{2}\tau_0>\tau_0$) and for the other child $p\ne *$,
+$|A_p|^2<|A_*|^2+\tau_0^2/2<4|A_*|^2$, giving $|A_p|\le 2|A_*|$. Release
+$\widehat\Theta_{\mathrm{diag}}$, invoke Proposition~\ref{prop:unphased} on
+$(G_{\mathrm{diag}},F_{\mathrm{off,2}},c_0)$ and $(G_{\mathrm{diag}},F_{\mathrm{off,2}},c_1)$
+(reusing the shared unshifted table on $(G_{\mathrm{diag}},F_{\mathrm{off,2}})$ across
+$\beta\in\{0,1\}$) to form $\operatorname{Re}(\widehat G_{1,0})$ and
+$\operatorname{Im}(\widehat G_{1,0})$ via \eqref{eq:g10}, and put
+$\widehat G_{0,1}=\overline{\widehat G_{1,0}}$. Form the exact dyadic column
+sum $C_*=\widehat G_{0,*}+\widehat G_{1,*}$, release all $4^s$-sized tables,
+and recurse on $A_*$ at target error $\tau_0/4=2^{-m-7}$ ($m_{k+1}=m+7$).
+On receiving $\widehat A_*$ with $|\widehat A_*-A_*|\le\tau_0/4$, every
+$p\in\{0,1\}$ satisfies
+\[
+ \left|\frac{\widehat G_{p,*}}{\overline{\widehat A_*}}-A_p\right|
+ \le\frac{\tau_0^2/4+2|A_*|(\tau_0/4)}{|A_*|-\tau_0/4}\le\tau_0,
+\]
+because $\frac14\tau_0^2+\frac12|A_*|\tau_0\le|A_*|\tau_0-\frac14\tau_0^2$
+holds for $|A_*|\ge\tau_0$. Dividing $C_*$ by $\overline{\widehat A_*}$ and
+rounding real and imaginary parts within total complex error $\delta/4$
+yields error at most $2\tau_0+\delta/4=\frac{5}{16}\delta<\delta$.
+\end{enumerate}
+
+\smallskip\noindent\emph{Bit lengths, time, and space.}
+For every $k\le K_{\max}\le 4sH_0$, every exponent $q_i$ in \eqref{eq:ekdk}
+satisfies $0\le q_i\le 4H_0$, and $0\le d_{k,i}<2^{q_i}$. Reconstructing
+$A'$, $(2A')^{-1}=\frac12 E_{k+1}^{-1}A_0^{-1}E_{k+1}^{-1}$, $H$,
+$c_{\mathrm{diag}}$, and $c_\beta$ directly from $(A_0,A_0^{-1},C_0,a,b_0,E_{k+1},d_k)$
+keeps every entry numerator and denominator within $\poly(N+P)$ bits. Since
+$G_{\mathrm{diag}}$, $F_{\mathrm{diag}}$, and $F_{\mathrm{off,2}}$ each have $O(s^2)$
+nonzero entries, the denominator products $g_0,q_F,q_c$, the parameter
+$\log_2 R=\log_2(g_0q_0^2)$, the mass exponent $u$, and the table accuracy
+$l=p_G+u+V+2s+14$ are all bounded by $\poly(N+P)$. Moreover, every child sum
+has magnitude at most $(1+2^{h/2})^s$, so $C_*$ and $\widehat A_*$ also have
+$\poly(N+P)$ bits.
+
+Each of the at most $K_{\max}=\poly(N+P)$ nonterminal depths makes at most
+three calls to Proposition~\ref{prop:unphased} in rank $r=2s$ plus linear
+$O(4^s\poly(N+P))$ signed accumulations and $\poly(N+P)$ scalar operations,
+and makes only one recursive call. Substituting $r=2s$ into
+Proposition~\ref{prop:unphased} gives total deterministic complexity
+\begin{align*}
+ \text{multitape bit time: } & O\bigl(K_{\max}\cdot 4^{2s}\poly(N+P)\bigr)
+  =O\bigl(16^s\poly(N+P)\bigr),\\
+ \text{one-tape transitions: } & O\bigl(K_{\max}\cdot 8^{2s}\poly(N+P)\bigr)
+  =O\bigl(64^s\poly(N+P)\bigr).
+\end{align*}
+At any point during execution, only one $O(2^{2s}\poly(N+P))=O(4^s\poly(N+P))$
+table workspace is live (released before recursing on $A_*$), while at most
+$K_{\max}$ suspended recursion frames store only the polynomial-bit records
+$(C_*,*,E_k,d_k)$. Total space is therefore $O(4^s\poly(N+P))$. In
+\cite[Section~10]{base}, where $s=O(\sqrt n)$ and $N,P=n^{O(1)}$, live local
+storage stays $4^{O(\sqrt n)}n^{O(1)}\le S_0\le D_*$, preserving both the
+short-record space allowance and the two-zone one-tape locality bound of
+\cite[Lemma~10.3]{base}.
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Evolution of Section~A.4 quadratic-phase Gaussian sum bounds in dimension $s$ ($r=2s$, polynomial factors omitted).}
+\label{tab:comparison}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Variant & Multitape & One-tape & Space & Phased tables / depth \\
+\midrule
+Base preprint \cite{base} & $2304^s$ ($2^{11.170s}$) & $2^{O(s)}$ & $2^{O(s)}$ & $\le 2\cdot 4^s$ complex $Z_\tau$ \\
+Paper~01 \cite{paper01} & $576^s$ ($2^{9.170s}$) & $2^{O(s)}$ & $9^s$ & $\le 2\cdot 4^s$ complex $Z_\tau$ \\
+Paper~02 \cite{paper02} & $288^s$ ($2^{8.170s}$) & $2^{O(s)}$ & $9^s$ & $\le 4^s$ real $Z^{\mathrm{real}}_\tau$ \\
+Paper~03 + Paper~02 \cite{paper02,paper03} & $64^s$ ($2^{6s}$) & $64^s$ ($2^{6s}$) & $4^s$ ($2^{2s}$) & $\le 4^s$ real $Z^{\mathrm{real}}_\tau$ \\
+This note (Paper~04) & $16^s$ ($2^{4s}$) & $64^s$ ($2^{6s}$) & $4^s$ ($2^{2s}$) & $0$ ($\le 3$ real $M_\tau$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}\label{rem:closure}
+Table~\ref{tab:comparison} isolates the exact role of each refinement in
+Appendix~A. Pairing \cite{paper02} with \cite{paper03} reduced lattice
+initialization and doubling per call to $16^s$ multitape time and $4^s$
+space, but left an outer $4^s$ loop over sign pairs $(\sigma,\rho)$ that held
+multitape time at $64^s$ and still required phased doubling tables
+$Z^{\mathrm{real}}_\tau$. Theorem~\ref{thm:main} removes that $4^s$ factor
+entirely, bringing quadratic-phase evaluation down to the $16^s=4^r$
+multitape and $4^s=2^r$ space envelope of a single unphased rank-$2s$ lattice
+mass evaluation with zero exponential penalty from the quadratic phase. As in
+\cite{paper02}, the active quadratic matrices $(A_k,C_k)=(E_kA_0E_k,E_kC_0E_k)$
+and unshifted lattice tables depend only on $(A_0,C_0,k)$ and not on the
+adaptive binary path $p_0,\ldots,p_{k-1}$, so multi-target batches sharing
+$(A_0,C_0)$ can also share their unshifted tables at every depth.
+\end{remark}
+
+\begin{thebibliography}{9}
+\bibitem{base}
+K. Zhang,
+\emph{Elliptic Curve Discrete Logarithms in $L[1/2]$ Time},
+preprint, 16 December 2026, commit
+\texttt{50ed6776ed8af0c3823a7fe0f94edb66f8f244a2}.
+
+\bibitem{paper01}
+\emph{Parallelogram tie-recovery for lattice Gaussian sums},
+preprint, December 2026.
+
+\bibitem{paper02}
+\emph{Universal shift collapse and real-signed doubling for lattice Gaussian sums},
+preprint, December 2026.
+
+\bibitem{paper03}
+\emph{Strict Voronoi descent, LLL-free index-two extensions, and triangular tie initialization},
+preprint, December 2026.
+
+\bibitem{elkies}
+N.~D. Elkies,
+\emph{Introduction to theta functions of lattices},
+Math 272y, Harvard University, 16 September 2019, pp.~2\textendash4.
+
+\bibitem{mv}
+D. Micciancio and P. Voulgaris,
+\emph{A deterministic single exponential time algorithm for most lattice
+problems based on Voronoi cell computations},
+SIAM J. Comput. \textbf{42} (2013), 1364\textendash1391.
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,440 @@
+% Status: preprint.
+\documentclass{deadmath-paper}
+\hypersetup{pdfauthor={Joshua Babb, Brandon Goodell, Rigo Salazar, Freeman Slaughter, Luke Szramowski},pdftitle={Parallelogram tie-recovery for lattice Gaussian sums}}
+
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\R}{\mathbb R}
+\newcommand{\F}{\mathbb F}
+\newcommand{\V}{\mathcal V}
+\newcommand{\T}{\mathcal T}
+\newcommand{\A}{\mathcal A}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\e}{\mathbf e}
+\newcommand{\poly}{\operatorname{poly}}
+
+\title{Parallelogram tie-recovery for lattice Gaussian sums}
+\shorttitle{Parallelogram tie-recovery}
+\author{Joshua Babb \and Brandon Goodell \and Rigo Salazar \\ Freeman Slaughter \and Luke Szramowski}
+\date{December 16, 2026}
+\dmsseries{Research Preprint}
+\dmsnumber{CS-DMS-2026-ECDLP-01}
+\dmsmsc{11Y16, 11H06, 68Q25}
+\dmskeywords{Lattice Gaussian sums, Voronoi cell, closest vector problem, parallelogram identity}
+\dmshash{auto}
+
+\begin{document}
+
+\maketitle
+
+\begin{dmsabstract}
+A normalized lattice Gaussian sum requires every shortest point in each
+half translate of a lattice. We recover all tied minimizers from a single
+witness per translate by applying the parallelogram identity twice. Across
+all half translates of a rank $r$ lattice there are at most $3^r$ shortest
+points in total, and equality holds precisely when the lattice admits an
+orthogonal basis and twice the shift lies in the lattice. The unshifted
+tie lists are obtained during Voronoi preprocessing with zero additional
+closest-vector queries. Each new rational shift then costs $2^r$ queries
+and at most $6^r$ inner-product tests. In the quadratic-phase recursion of
+the December 2026 preprint this lowers the dimension factor per level from
+$2304^s$ to $576^s$ without altering any precision, error, or space bound.
+\end{dmsabstract}
+\raggedbottom
+
+\section{The initialization problem}\label{sec:init}
+
+This note gives the first incremental refinement to \cite{base}. It
+replaces only the closest-point enumeration in Sections~A.1 and~A.2 of
+\cite{base}. Sections~1 through~10 and the doubling and
+quadratic-recursion algorithms of Sections~A.3 and~A.4 remain unchanged,
+keeping a clean interface for further refinements. We count deterministic
+bit operations with sequential list scans. Polynomial factors carry
+absolute exponents independent of the rank.
+
+Let $\Lambda=F\Z^r$ with $F$ nonsingular, and write $\ip{x}{y}=x^tGy$ for
+a positive definite inner product on $\R^r$, with squared norm $\|x\|^2$.
+For $a\in\{0,1\}^r$ and $h\in\{0,c\}$ put
+\begin{gather*}
+ S_{h,a}=\Lambda+h+Fa/2,\qquad
+ d_{h,a}=\min_{x\in S_{h,a}}\|x\|^2,\\
+ T(h,a)=\{x\in S_{h,a}:\|x\|^2=d_{h,a}\}.
+\end{gather*}
+Write $\oplus$ for componentwise addition modulo two and
+$\e(t)=\exp(2\pi it)$. For $\tau\ge1$ the normalized mass $M_\tau(h,a)$
+sums $\exp(-\pi\tau(\|x\|^2-d_{h,a}))$ over $S_{h,a}$, and the phased sum
+$Z_\tau(h,a)$ inserts $\e(\xi^tx)$. The target linear-phase sum is
+$e^{-\pi d_{c,0}}Z_1(c,0)$. At the top scale $\tau=2^J$ the doubling
+recursion of \cite[Section~A.1]{base} requires the exact minimal distances
+and the tie tables
+\begin{equation}\label{eq:init}
+ M^{\mathrm{init}}_{2^J}(h,a)=|T(h,a)|,\qquad
+ Z^{\mathrm{init}}_{2^J}(h,a)=\sum_{x\in T(h,a)}\e(\xi^tx).
+\end{equation}
+In rank zero there is a single point, the empty vector, with squared norm
+zero and phase one, and no query is needed.
+
+In \cite[Sections~A.1 and~A.2]{base}, each global minimizer set $T(h,a)$
+is collected by querying the doubled sublattice $2\Lambda$ across all
+$2^{2r+1}$ parity classes $h+Fa/2+Fb+2\Lambda$ ($h\in\{0,c\}$,
+$a,b\in\{0,1\}^r$). At $O(6^r\poly(L))$ bit operations per Voronoi query,
+those $2\cdot 4^r$ queries dominate the single-call cost at
+$O(24^r\poly(L+t))$. We eliminate all $4^r$ unshifted queries by
+recovering $T(0,b)$ inside the existing prefix loop, and reduce the
+shifted queries from $4^r$ to $2^r$.
+
+\section{A sharp bound for all ties}\label{sec:bound}
+
+\begin{proposition}\label{prop:ties}
+For any rank $r\ge0$, any positive definite lattice $\Lambda\subset\R^r$,
+and any real shift $h\in\R^r$,
+\[
+ \sum_{a\in\{0,1\}^r}|T(h,a)|\le 3^r.
+\]
+Equality holds if and only if $2h\in\Lambda$ and $\Lambda$ admits an
+orthogonal basis.
+\end{proposition}
+
+\begin{proof}
+Let $V=\V(\Lambda)=\{x\in\R^r:2\ip{x}{u}\le\|u\|^2\text{ for all }u\in\Lambda\}$
+be the closed Voronoi cell of zero. These inequalities are precisely the
+conditions for $x$ to minimize the norm in $x+\Lambda$. Multiplying by two
+yields
+\[
+ P=(2h+\Lambda)\cap 2V=\bigsqcup_{a\in\{0,1\}^r}2T(h,a),
+\]
+where the cosets modulo $2\Lambda$ separate the summands. If $p,q\in P$
+satisfy $p-q=3u$ with $u\in\Lambda$, then $p\in 2V$ gives
+$\ip{p}{u}\le\|u\|^2$ and $q\in 2V$ gives $\ip{q}{-u}\le\|u\|^2$. Adding
+the two inequalities yields $3\|u\|^2=\ip{p-q}{u}\le 2\|u\|^2$, forcing
+$u=0$ and $p=q$. Hence reduction modulo $3\Lambda$ is injective on $P$,
+giving $|P|\le|\Lambda/3\Lambda|=3^r$.
+
+Suppose now that $|P|=3^r$ with $r>0$. The cells $p+V$ for $p\in P$ have
+pairwise disjoint interiors and lie in $3V$. Since $V$ is a bounded
+full-dimensional polytope (the inequalities of a basis and its negatives
+bound $V$, and only finitely many lattice vectors cut that bounded set),
+volume comparison and closedness force $\bigcup_{p\in P}(p+V)=3V$.
+Moreover, the full translate family $\{q+V:q\in 2h+\Lambda\}$ tiles $\R^r$
+by nearest-point selection.
+
+Call $v\in\Lambda$ a facet vector if $2\ip{x}{v}=\|v\|^2$ defines a facet
+of $V$. Across that facet of $p+V$ the adjacent tile has center $p+v$,
+because at a relative interior point of the facet exactly those two
+centers tie. We claim that
+\[
+ p\in P,\quad \ip{p}{v}<\|v\|^2
+ \quad\Longrightarrow\quad p+v\in P.
+\]
+Indeed, on the shifted facet $2\ip{x-p}{v}=\|v\|^2$ we have
+$2\ip{x}{v}=2\ip{p}{v}+\|v\|^2<3\|v\|^2$, strictly inside the supporting
+halfspace of $3V$ with outward normal $v$. A relative interior point $x_0$
+of this facet cannot lie on any other supporting hyperplane of $3V$, since
+$p+V\subset 3V$ would then force that hyperplane to contain the whole
+facet and share the outward normal $v$. Hence $x_0$ lies in the interior
+of $3V$, so a small neighborhood crosses into $p+v+V$ inside $3V$, and
+$p+v$ must belong to $P$.
+
+Choose $p\in P$ such that $0\in p+V$. By central symmetry of $V$ we have
+$p\in V$, so $\ip{p}{\pm v}\le\frac12\|v\|^2<\|v\|^2$ for every facet
+vector $v$. The claim gives $p\pm v\in P\subset 2V$. Testing $p+v$ against
+$v$ and $p-v$ against $-v$ yields $\ip{p}{v}\le0$ and $\ip{p}{v}\ge0$, so
+$\ip{p}{v}=0$. Because $V$ is bounded, its facet normals span $\R^r$,
+forcing $p=0$ and hence $2h\in\Lambda$.
+
+In particular every facet vector $u$ belongs to $P$. For any facet vector
+$u$, reflection $x\mapsto u-x$ in $u/2$ preserves the facet $F_u$ defined
+by $u$ (if $x\in F_u$ then $\|u-x\|=\|x\|$ and
+$\|u-x-w\|=\|x-(u-w)\|\ge\|x\|$ for every $w\in\Lambda$), so $u/2$ lies in
+the relative interior of $F_u$. For any facet vector $v$ nonparallel to
+$u$, the point $u/2$ therefore satisfies both strict inequalities
+$2\ip{u/2}{\pm v}<\|v\|^2$, that is $|\ip{u}{v}|<\|v\|^2$. Applying the
+claim yields $u\pm v\in P\subset 2V$, and testing $u\pm v$ against $u$
+gives $\ip{u}{v}=0$. Selecting one vector from each opposite pair of facet
+vectors yields an orthogonal basis of $\R^r$. Any $w\in\Lambda$ reduces by
+integer multiples of these vectors into the resulting Voronoi box $V$, and
+$V\cap\Lambda=\{0\}$ (testing $x\in V\cap\Lambda$ against itself gives
+$2\|x\|^2\le\|x\|^2$). Thus these vectors generate $\Lambda$.
+
+Conversely, in orthogonal basis coordinates $2V=[-1,1]^r$. If exactly $m$
+coordinates of $2h$ lie in $\Z$, then each integral coordinate contributes
+three points in $[-1,1]$ and each nonintegral coordinate contributes two,
+giving $|P|=3^m 2^{r-m}$. This equals $3^r$ precisely when $m=r$, which
+also covers $r=0$.
+\end{proof}
+
+\begin{remark}\label{rem:rootcounts}
+Nonorthogonal root lattices stay strictly below $3^r$ at $h=0$: direct
+enumeration gives $\sum_b|T(0,b)|=51<81=3^4$ for $A_4$, $49<81$ for $D_4$,
+and $1+120\cdot 2+135\cdot 16=2401=7^4<6561=3^8$ for $E_8$, whereas the
+orthogonal lattice $\Z^4$ attains $3^4=81$ at $h=0$ and at every
+half-integer shift $h\in\frac12\Z^4$.
+\end{remark}
+
+\section{Parallelogram tie-recovery}\label{sec:recovery}
+
+For $x,y\in S_{h,a}$ put $u=(x+y)/2$ and $v=(x-y)/2$. As in
+\cite[Section~A.1]{base}, the map $(x,y)\mapsto(u,v)$ is a bijection onto
+$\bigsqcup_{b\in\{0,1\}^r} S_{h,a\oplus b}\times S_{0,b}$ with inverse
+$(u+v,u-v)$. Evaluating the parallelogram identity
+$\|u\|^2+\|v\|^2=\frac12\|x\|^2+\frac12\|y\|^2$ on minimizers gives
+$d_{h,a\oplus b}+d_{0,b}\ge d_{h,a}$. Whenever $x$ and $y$ both lie in
+$T(h,a)$, we have $\|u\|^2+\|v\|^2=d_{h,a}$, which forces equality in both
+terms: $u\in T(h,a\oplus b)$, $v\in T(0,b)$, and
+$d_{h,a\oplus b}+d_{0,b}=d_{h,a}$. Fixing any single witness
+$y\in T(h,a)$ therefore yields the exact characterization
+\begin{equation}\label{eq:test}
+\begin{aligned}
+ T(h,a)=\Bigl\{y+2v :\ &v\in\bigsqcup_{b\in\{0,1\}^r}T(0,b),\\
+ &d_{h,a\oplus b}+d_{0,b}=d_{h,a},\ \ip{y}{v}=-\|v\|^2\Bigr\}.
+\end{aligned}
+\end{equation}
+Indeed, every candidate $y+2v$ lies in $S_{h,a}$, and
+$\|y+2v\|^2-\|y\|^2=4(\ip{y}{v}+\|v\|^2)$, so $\ip{y}{v}=-\|v\|^2$ is
+equivalent to $\|y+2v\|^2=\|y\|^2$. Each output determines $v$ and hence
+$b$ uniquely. Notice that the distance gate
+$d_{h,a\oplus b}+d_{0,b}=d_{h,a}$ alone is not sufficient: even for
+$\Lambda=\Z$, $h=0$, $a=b=1$, and $y=v=1/2$, we have
+$d_{0,0}+d_{0,1}=0+1/4=d_{0,1}$, yet $y+2v=3/2$ fails
+$\ip{y}{v}=-\|v\|^2$ (only $y+2(-v)=-1/2$ passes). The distance gate is
+therefore an exact $O(1)$ prefilter on cosets $b$, while the linear test
+$\ip{y}{v}=-\|v\|^2$ decides membership without forming $y+2v$ or
+recomputing quadratic forms.
+
+\subsection*{Integral scaling and Voronoi descent}
+Assume rational input $(G,F,c,\xi)$ of total bit length $L$. Decouple the
+lattice and shift denominators: let $q_F$, $q_c$, and $g_0$ be the
+products of the positive entry denominators of $F/2$, $c$, and $G$,
+respectively, and put $D=g_0 G$ so all inner products on integral vectors
+are exact integers. For an integral lattice $H$ of rank $m$, store in
+$\A(H)$ one shortest vector and its negative from each nonzero class of
+$H/2H$. As proved in \cite[Section~A.2]{base} (following \cite{mv}),
+checking $2\ip{x}{v}_D\le\|v\|_D^2$ for $v\in\A(H)$ decides membership in
+$\V(H)$, even inside a larger ambient space.
+
+Recall the Voronoi descent of \cite[Section~A.2]{base}. In rank zero
+return the input $x$. Otherwise compute
+$\rho=\max_{v\in\A(H)} 2\ip{x}{v}_D/\|v\|_D^2$. Stop if $\rho\le1$, else
+subtract an attaining $v$ and repeat. Each subtraction strictly decreases
+$\|x\|_D^2$ and preserves $2\V(H)$ by convexity, visiting at most $3^m$
+points by the same mod-$3$ injectivity as in Proposition~\ref{prop:ties}.
+For an arbitrary integral target $x$, let $j\ge0$ be least with
+$2^j\ge 2\|x\|_D+1$ (tested exactly via $(2^j-1)^2\ge 4x^tDx$). Since
+every nonzero vector of $H$ has integral squared norm at least one,
+$x\in 2^j\V(H)$. Descending successively for $2^{j-1}H,\ldots,H$ by
+scaling $\A(H)$ homogeneously starts each stage in twice its cell and
+terminates in $O(6^m\poly(L))$ bit operations on polynomial-bit inputs.
+
+\begin{theorem}[Inductive prefix tie-recovery]\label{thm:prefix}
+Given rational $(G,F)$ of bit length $L$, the Voronoi list
+$\A(q_F\Lambda)$, the unshifted squared distances $d_{0,b}$, and all
+unshifted tie lists $T(0,b)$ ($b\in\{0,1\}^r$) can be computed
+independently of $c$ and $\xi$ in $O((12\sqrt2)^r\poly(L))$ bit
+operations. No closest-vector queries beyond the prefix construction are
+needed for $h=0$.
+\end{theorem}
+
+\begin{proof}
+Apply LLL reduction \cite{lll} with parameter $3/4$ in the $D$ metric to
+$q_F F$, using full backward size reduction in increasing column order
+before each exchange test and restarting after each exchange, as in
+\cite[Section~A.2]{base}. Track the integral unimodular transform $U$ so
+that $(b_1,\ldots,b_r)=q_F F U$. Put $L_i=\sum_{j\le i}\Z b_j$, write
+$h_j$ for the Gram-Schmidt lengths, and let $\T_i(\epsilon)$ and
+$\mu_i(\epsilon)$ be the set of shortest vectors and minimal $D$-squared
+norm in $\sum_{j\le i}\epsilon_j b_j+2L_i$ for $\epsilon\in\{0,1\}^i$.
+Initialize $\T_0(())=\{0\}$ and $\mu_0(())=0$.
+
+For $i=1,\ldots,r$, size reduction and the Lov\'asz condition give
+$h_{j+1}^2\ge h_j^2/2$. Backward rounding to the prescribed parities keeps
+each orthogonalized coordinate at most $1$ in magnitude, so
+$\mu_i(\epsilon)\le\sum_{j\le i}h_j^2\le(2^i-1)h_i^2$. Since the last
+coordinate $k$ contributes $k^2 h_i^2$, every minimizer in $\T_i(\epsilon)$
+satisfies $|k|\le K_i=\lfloor\sqrt{2^i-1}\rfloor$. For each
+$\epsilon'\in\{0,1\}^{i-1}$ and each $|k|\le K_i$, run one Voronoi query
+on $2L_{i-1}$ (using $2\A(L_{i-1})$ embedded in $\Z^i$) to obtain a single
+shortest vector $w^*_{i,k}(\epsilon')$ and minimal squared norm
+$\mu_{i,k}(\epsilon')$ in the affine slice
+\[
+ C_{i,k}(\epsilon')=kb_i+\sum_{j<i}\epsilon'_j b_j+2L_{i-1}.
+\]
+Applying \eqref{eq:test} to the rank-$(i-1)$ lattice $2L_{i-1}$ with shift
+$kb_i$ recovers every minimizer $w$ of $C_{i,k}(\epsilon')$ directly in
+the ambient $D$ metric: writing $w-w^*_{i,k}(\epsilon')=2z$ with
+$z\in L_{i-1}$ of parity $\delta\in\{0,1\}^{i-1}$ puts
+$(w+w^*_{i,k}(\epsilon'))/2\in C_{i,k}(\epsilon'\oplus\delta)$, forcing
+\[
+ z\in\T_{i-1}(\delta),\qquad
+ \mu_{i,k}(\epsilon'\oplus\delta)+\mu_{i-1}(\delta)=\mu_{i,k}(\epsilon'),
+ \qquad \ip{w^*_{i,k}(\epsilon')}{z}_D=-\|z\|_D^2.
+\]
+For each $\epsilon=(\epsilon',\epsilon_i)$, set
+$\mu_i(\epsilon)=\min_{k\equiv\epsilon_i\bmod 2}\mu_{i,k}(\epsilon')$ and
+take the disjoint union of the recovered tie sets over all attaining $k$.
+Picking one representative and its negative from each nonzero class
+$\T_i(\epsilon)$ yields $\A(L_i)$ for the next rank.
+
+The full loop inspects $\sum_{i=1}^r 2^{i-1}(2K_i+1)$ pairs
+$(\epsilon',k)$. Reusing the $k=0$ table from rank $i-1$ and negating
+positive slices $C_{i,-k}(\epsilon')=-C_{i,k}(\epsilon')$ reduces this to
+$\sum_{i=1}^r 2^{i-1}K_i$ slots before omitting trivial rank-zero calls.
+By Proposition~\ref{prop:ties} applied to $L_{i-1}$, scanning all
+$(\delta,z)$ with $z\in\T_{i-1}(\delta)$ tests at most $3^{i-1}$
+candidates per slot, for a total of at most
+\[
+ \sum_{i=1}^r 2^{i-1}(2K_i+1)3^{i-1}=O\bigl((6\sqrt2)^r\bigr)
+\]
+inner-product tests across all ranks. This is strictly smaller than the
+Voronoi descent work
+\[
+ \sum_{i=1}^r 2^{i-1}(2K_i+1)\cdot O\bigl(6^{i-1}\poly(L)\bigr)
+ =O\bigl((12\sqrt2)^r\poly(L)\bigr).
+\]
+At $i=r$, inverting $U\bmod 2$ over $\F_2$ in $O(r^3)$ bit operations
+gives the bijection $\epsilon=U^{-1}b\bmod 2$ and
+\[
+ T(0,b)=(2q_F)^{-1}\T_r(\epsilon),\qquad
+ d_{0,b}=\mu_r(\epsilon)/(4g_0 q_F^2).
+\]
+
+Bit lengths remain polynomial in $L$ by the Gram-minor argument of
+\cite[Section~A.2]{base}: the product $H_*$ of prefix Gram determinants
+has polynomial bit length, is preserved by size reduction, and decreases
+by at least $3/4$ on each exchange, giving $H_*^{-1}\le h_j^2\le H_*$.
+Backward size-reduction multipliers stay within $(C\sqrt{H_*}+1)(3/2)^r$,
+and $\|x\|_2^2\le\|D^{-1}\|_\infty\|x\|_D^2$ bounds all basis, query,
+residual, and stored tie coordinates polynomially in $L$.
+\end{proof}
+
+\begin{theorem}[Target tie-recovery with decoupled denominators]\label{thm:target}
+After the preprocessing of Theorem~\ref{thm:prefix}, any rational shift
+$c$ (with positive entry denominator product $q_c$) and frequency $\xi$
+are initialized using at most $2^r$ closest-vector queries on $\Lambda$
+and $6^r$ inner-product tests, taking $O(12^r\poly(L+t))$ bit operations
+for requested precision $t$.
+\end{theorem}
+
+\begin{proof}
+If $c=0$, reuse the precomputed $d_{0,a}$ and $T(0,a)$ directly with zero
+queries. Otherwise put $q_0=q_F q_c$. Because $q_F(F/2)$ and $q_c c$ are
+integral, both the lattice $q_0\Lambda=q_c L_r$ and every target vector
+$q_0(c+Fa/2)$ ($a\in\{0,1\}^r$) are integral. Positive dilation preserves
+shortest representatives, so $q_c\A(q_F\Lambda)$ is an exact Voronoi list
+for $q_0\Lambda$. Running one Voronoi descent per $a\in\{0,1\}^r$ yields
+the exact minimal norm $d_{c,a}$ (after dividing by $g_0 q_0^2$) and one
+witness $y_{c,a}\in T(c,a)$ (after dividing by $q_0$). The scaling bound
+$(2^j-1)^2\ge 4x^tDx$ depends only logarithmically on $\|x\|_D$, so even a
+large $q_c$ adds only polynomially many descent stages and bit length.
+Thus all $2^r$ queries cost $O(2^r\cdot 6^r\poly(L))=O(12^r\poly(L))$ bit
+operations.
+
+For each $a\in\{0,1\}^r$, apply \eqref{eq:test} to $y_{c,a}$ using the
+stored unshifted tables $(d_{0,b},T(0,b))$, scaling by $2q_0$ to keep all
+inner products integral. By Proposition~\ref{prop:ties}, each $a$ inspects
+at most $\sum_b|T(0,b)|\le 3^r$ vectors $v$, so all $2^r$ translates take
+at most $2^r\cdot 3^r=6^r$ exact inner-product tests, strictly below the
+$12^r$ query bound. Evaluating and rounding the initial phase sums
+\eqref{eq:init} on the recovered sets $T(h,a)$ to the working precision of
+\cite[Section~A.3]{base} takes $O(3^r\poly(L+t))$ bit operations.
+\end{proof}
+
+\section{Amortization in the quadratic recursion}\label{sec:amort}
+
+\begin{corollary}\label{cor:quad}
+For a rational quadratic phase in dimension $s$, total input bit length
+$N$, and target complex error $2^{-P}$, the single-child recursion of
+\cite[Section~A.4]{base} combined with Theorems~\ref{thm:prefix}
+and~\ref{thm:target} runs in $O(576^s\poly(N+P))$ bit operations and
+$2^{O(s)}\poly(N+P)$ bits of space, preserving every precision, error, and
+Section~10 space bound of \cite{base}.
+\end{corollary}
+
+\begin{proof}
+Set $R=g_0 q_0^2$. Because Theorems~\ref{thm:prefix} and~\ref{thm:target}
+return the exact same rational distances $d_{h,a}$ and exact same finite
+sets $T(h,a)$ as \cite[Sections~A.1 and~A.2]{base}, the initial tables
+\eqref{eq:init} agree before rounding, and the shell bound $[2(k+1)]^r$,
+mass bound $U$, top-scale tail bound of \cite[Section~A.1]{base}, and doubling
+error propagation of \cite[Section~A.3]{base} hold verbatim. Each doubling
+level combines $2^r$ translates over $2^r$ parity terms using
+$O(4^r)$ arithmetic operations (at most $O(8^r)$ even with sequential
+table scans), strictly below $12^r$.
+
+At each nonterminal depth of \cite[Section~A.4]{base} with current real
+matrix $A$ and quadratic phase matrix $C$, the recursion evaluates at most
+$2J_0=2\cdot 2^s$ Gram entries, each averaging $J_0=2^s$ linear-phase
+calls $\mathcal{T}(G,F,c,\xi)$ of rank $r=2s$. Across all $2\cdot 4^s$
+calls at that depth, the metric and lattice basis are fixed:
+\[
+ B=2A,\qquad G=\operatorname{diag}(B,B^{-1}),\qquad
+ F=\begin{pmatrix}I&0\\-4C^t&I\end{pmatrix}.
+\]
+Only $c$, $\xi$, and the outside scalar factor vary with the child indices
+and parity vector. Hoisting Theorem~\ref{thm:prefix} once per depth and
+calling Theorem~\ref{thm:target} on each shift replaces the former
+$4^s\cdot 24^{2s}=2304^s$ dimension factor per level by
+\[
+ (12\sqrt2)^{2s}+2\cdot 4^s\cdot 12^{2s}=288^s+2\cdot 576^s
+ =O(576^s).
+\]
+Since the recursion takes one child per level and has depth and data bit
+lengths polynomial in $N+P$, the claimed time bound follows.
+
+For space, prefix construction retains only ranks $i-1$ and $i$ at once
+(at most $3^{i-1}+3^i$ integral vectors of polynomial bit length),
+building one parity class at a time. At each depth of Section~A.4, stream
+the shifts using one shared lattice table $(\A(q_F\Lambda),d_{0,b},T(0,b))$,
+one active target table, and two adjacent doubling tables, releasing them
+before the single recursive call. Suspended frames hold only polynomial
+data. In \cite[Section~10]{base} the dimension is $s=O(\sqrt n)$ with
+polynomial bit lengths, so total local space remains
+$2^{O(\sqrt n)}n^{O(1)}\le S_0\le D_*$ within the same short-record
+allowance.
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Dimension factors in Appendix~A ($r=2s$, polynomial factors omitted).}
+\label{tab:costs}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Routine & Preprint \cite{base} & This note \\
+\midrule
+Single linear-phase call & $24^r \approx 2^{9.170 s}$ & $(12\sqrt2)^r \approx 2^{8.170 s}$ \\
+Additional shift on fixed $(G,F)$ & $24^r \approx 2^{9.170 s}$ & $12^r \approx 2^{7.170 s}$ \\
+Post-prefix CVP queries per shift & $2\cdot 4^r = 2^{4s+1}$ & $2^r = 2^{2s}$ \\
+Quadratic level (unchanged Sec.~A.4) & $2304^s \approx 2^{11.170 s}$ & $576^s \approx 2^{9.170 s}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}\label{rem:next}
+Table~\ref{tab:costs} isolates the remaining $4^s$ multiplier in
+Corollary~\ref{cor:quad}: the $2\cdot 4^s$ shifted calls at each depth of
+Section~A.4 still run separately, even though they share $(G,F)$. Any
+subsequent refinement that collapses those shifts into $O(1)$ base
+translates per depth will immediately inherit Theorem~\ref{thm:prefix} and
+Theorem~\ref{thm:target} to reach $288^s\approx 2^{8.170 s}$ single-target
+and $144^s\approx 2^{7.170 s}$ per additional target without modifying this
+layer.
+\end{remark}
+
+\begin{thebibliography}{9}
+\bibitem{base}
+\emph{Elliptic Curve Discrete Logarithms in $L_q(1/2)$ Time},
+preprint, December 16, 2026, commit
+\texttt{50ed6776ed8af0c3823a7fe0f94edb66f8f244a2}.
+
+\bibitem{lll}
+A.~K. Lenstra, H.~W. Lenstra, Jr., and L. Lov\'asz,
+\emph{Factoring polynomials with rational coefficients},
+Math. Ann. \textbf{261} (1982), 515\textendash534.
+
+\bibitem{mv}
+D. Micciancio and P. Voulgaris,
+\emph{A deterministic single exponential time algorithm for most lattice
+problems based on Voronoi cell computations},
+SIAM J. Comput. \textbf{42} (2013), 1364\textendash1391.
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,522 @@
+% Status: preprint.
+\documentclass{deadmath-paper}
+\hypersetup{pdfauthor={Joshua Babb, Brandon Goodell, Rigo Salazar, Freeman Slaughter, Luke Szramowski},pdftitle={Outer search collapse, split-nodal rational pencils, balanced slope wedges, and finite-scale practicality bounds for subexponential elliptic-curve discrete logarithms}}
+
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\F}{\mathbb F}
+\newcommand{\e}{\mathbf e}
+\newcommand{\DS}{D_*}
+\newcommand{\poly}{\operatorname{poly}}
+
+\title{Outer search collapse, split-nodal rational pencils, balanced slope wedges, and finite-scale practicality bounds for subexponential elliptic-curve discrete logarithms}
+\shorttitle{Outer search collapse, pencils, and practicality bounds}
+\author{Joshua Babb \and Brandon Goodell \and Rigo Salazar \\ Freeman Slaughter \and Luke Szramowski}
+\date{December 16, 2026}
+\dmsseries{Research Preprint}
+\dmsnumber{CS-DMS-2026-ECDLP-09}
+\dmsmsc{11Y16, 11G20, 14H10, 68Q25}
+\dmskeywords{Elliptic-curve discrete logarithms, mixed-radix isolation, rational elliptic pencils, moduli of pointed elliptic curves, finite-scale complexity}
+\dmshash{auto}
+
+\begin{document}
+
+\maketitle
+
+\begin{dmsabstract}
+We present outer-loop, algebraic-degeneration, and parameter
+refinements to the December 2026 unconditional $L_q[1/2,\sqrt{12}]$
+elliptic curve discrete logarithm algorithm and its first eight follow-up
+notes, paired with an exact finite-scale practicality audit across
+$n\in\{64,128,\allowbreak 256,512,2048,16384\}$ bits. First, we identify an inner
+scalar-sphere damped congruence period $L'_0=J_*+1=O(aB^2)$ implicit in
+Section~8.2 of the base preprint (bringing the honest base outer and sphere
+cost to $O(a^3B^5)$, or $5\sqrt n$ bits) and collapse the outer search loop
+from $O(a^2B^3)$ to $O(a^2\log B)$ via three elementary mechanisms: a
+summation-by-parts mixed-radix isolation theorem for arbitrary non-increasing
+odd radices $B_0\ge\cdots\ge B_{k-1}\ge 3$, a Fermat-like odd subset cover of
+at most $\lceil\log_2\log_2 B\rceil$ radices eliminating the $O(aB)$ center
+scan with zero extra memory, and a single-pass sphere discrete Fourier
+transform plus unique-sphere binary digit extraction with an explicit
+batch-memory trade-off $M_{\mathrm{batch}}\in[1,J_*]$. Second, in the
+modular-form-free regimes of the seventh follow-up note, we compress the $g$
+middle slope wedges to $r=\lceil g/m\rceil\le\lceil g/2\rceil$ balanced
+AM\textendash GM wedges of stride $B^{2m}$ with zero growth in $m_{\mathrm{ball}}$,
+$N_0$, $\alpha$, or memory. Third, solving five linear equations in the
+six-dimensional Weierstrass space with a split-multiplicative nodal fiber
+yields a degree-$1$ linear pencil $E_S=(1-S)E_0+SE_1$ with two constant
+degree-$0$ rational sections, cutting branch projections by $8\times$
+(including global negation) and halving $\deg G$, $K$, $N_0$, and dense-array
+memory, while a nine-equation plane-cubic pencil gives five constant sections
+and the non-uniruledness of $\overline{\mathcal M}_{1,s}$ ($s\ge 12$,
+characteristic zero) obstructs dominant covering families of rational pencils
+through general marked inputs (while universal caps on special group-generated
+loci remain open). Together with joint $(a,d)$ rebalancing, these refinements
+cut the honest Tier~3 Pollard-rho crossover from about $122{,}080$ bits in
+the base preprint to $10{,}208$ bits hoisted ($11{,}392$ bits low-RAM). Yet
+at $n=256$ bits, our tightest explicit schedule still requires $2^{752.6}$
+operations ($+624.6$ bits above Pollard rho) and dense Tate memory far above
+$1\,\mathrm{TiB}$, and even a five-hypothesis optimistic scenario remains at
+$2^{192.0}$ operations ($+112.0$ bits above a $2^{80}$ cluster) and
+$16\,\mathrm{TiB}$ bare dense memory, quantitatively refuting claims that
+this architecture can be golfed into commercial practicality at $256$ bits.
+\end{dmsabstract}
+\raggedbottom
+
+\section{Overview and hidden scalar-sphere accounting}
+
+The unconditional deterministic $L_q[1/2,\sqrt{12}]$ elliptic-curve discrete
+logarithm algorithm of \cite{base} and its eight follow-up refinements
+\cite{paper04,paper05,paper06,paper07,paper08} progressively collapsed
+Appendix~A quadratic-phase lattice evaluation from $2304^s$ to $16^s$,
+replaced $\epsilon$-extrapolation and $2d$ short boxes by epsilon-free
+convolutions or $1d$ fast contours, deleted Section~7 $p$-adic lifting, and
+introduced modular-form-free Tier~2 ($\sqrt{24}$) and physical-space Tier~3
+($\sqrt{60}$) solvers. Those eight papers target the asymptotic $L_q[1/2,c]$
+core and inner lattice engine while leaving three outer $D_*=2^{O(\sqrt n)}$
+subsystems largely intact: the $O(a^2B^3)$ sphere-and-center search of
+\cite[Section~4.2]{base}, the $2^{a+d}$ Tate branch projections and degree-$K$
+dense series of \cite[Section~5]{base}, and the $(2g+4)^d$ slope partitions
+of \cite[Section~6.2]{base}.
+
+Auditing \cite[Section~8.2]{base} reveals an additional hidden $2\sqrt n$-bit
+cost absorbed into $\DS$ in \cite[Proposition~8.1]{base}: imposing the scalar
+sphere constraint $\|x\|^2=J\le J_*=a(B-1)^2/4$ by finite Fourier inversion
+requires a damped congruence period $L'_0=J_*+1=O(aB^2)$ (even after the
+minimal period squeeze of \cite{paper05}, since $J>0$ is not a zero-radius
+point equation). Consequently, the honest base preprint pays
+\[
+ \underbrace{O(aB)}_{\text{center }A}
+ \cdot\underbrace{O(aB^2)}_{\text{outer }J}
+ \cdot\underbrace{O(aB^2)}_{\text{inner }b_0}
+ =O(a^3B^5)=2^{5\sqrt n+O(\log n)}
+\]
+across the scalar-sphere search alone. Sections~\ref{sec:outer} and
+\ref{sec:pencils} construct exact outer-loop, slope-wedge, and split-nodal
+pencil reductions (summarized in Table~\ref{tab:outer}), while
+Section~\ref{sec:verdict} evaluates the resulting finite-scale operations,
+memory, and irreversible-hardware energy scenarios across
+$n\in\{64,128,\allowbreak 256,512,2048,16384\}$.
+
+\begin{table}[ht]
+\centering
+\caption{Summary of outer-loop, slope-wedge, and pencil reductions in this note.}\label{tab:outer}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Subsystem & Base \cite{base} / \cite{paper07} & This note & Reference \\
+\midrule
+Center scan $A$ & $O(aB)$ ($1\sqrt n$ b) & $O(a\log B)$ ($0$ RAM) & Thm.~\ref{thm:fermat} \\
+Sphere loop $(J,b_0)$ & $O(a^2B^4)$ ($4\sqrt n$ b) & $O(aB^2)$ ($M_{\mathrm{batch}}=J_*$) & Thm.~\ref{thm:spheredft} \\
+Digit extraction & $O(a^{3/2}B)$ & $O(a\log B)=O(n)$ & Thm.~\ref{thm:spheredft} \\
+Tier~2/3 middle wedges & $g$ wedges, ratio $B^2$ & $r=\lceil g/m\rceil$, ratio $B^{2m}$ & Thm.~\ref{thm:wedges} \\
+Weierstrass pencil & $2^s$ branches, $\deg a_6=2$ & $2^{s-3}$ branches, $\deg a_i=1$ & Thm.~\ref{thm:pencil} \\
+Tate degree $K$ & $60s^2 e_0$ & $30s^2 e_0$ ($2\times$ RAM cut) & Thm.~\ref{thm:pencil} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Mixed-radix isolation, Fermat covers, and single-pass sphere DFT}\label{sec:outer}
+
+\subsection{Non-increasing odd mixed-radix isolation}
+In \cite[Lemma~4.1]{base}, every base-$B$ digit uses the same odd radix $B$,
+so jumping from $B^{k_0}$ to $B^{k_0+1}$ leaves a width-$B$ gap scanned by
+$4a\le A\le 8aB+1$. We generalize isolation to arbitrary non-increasing odd
+radices.
+
+\begin{theorem}[Non-increasing odd mixed-radix isolation]\label{thm:isolation}
+Let $B_0\ge B_1\ge\cdots\ge B_{k-1}\ge 3$ be a non-increasing sequence of odd
+integers, put $P_0=1$ and $P_{j+1}=B_j P_j$, and write
+$\operatorname{val}(x)=\sum_{j=0}^{k-1} P_j x_j$ for $x\in\Z^k$. For every
+integer $i$ with $|i|\le(P_k-1)/2$, the unique balanced expansion $x^*$
+($|x^*_j|\le(B_j-1)/2$) is strictly shortest in Euclidean norm among all
+integer representations $\operatorname{val}(x)=i$: every other representation
+$x=x^*+u$ ($u\ne 0$) satisfies $\|x^*+u\|^2-\|x^*\|^2\ge 2$. Conversely,
+increasing odd radices ($B_{j-1}<B_j$) break isolation.
+\end{theorem}
+
+\begin{proof}
+Because $\operatorname{val}(u)=0$, successive reduction modulo $B_0,B_1,\ldots$
+writes $u_j=B_j t_{j+1}-t_j$ with integer carries $t_0=t_k=0$. Set
+$\Delta_j=t_{j+1}-t_j$. Direct expansion verifies the exact identity
+\[
+ u_j^2
+ =(B_j-1)^2 t_{j+1}^2+B_j\Delta_j^2+(B_j-1)(t_{j+1}^2-t_j^2).
+\]
+Summing over $0\le j<k$ by parts (using $t_0=t_k=0$) gives
+\[
+ \sum_{j=0}^{k-1}(B_j-1)(t_{j+1}^2-t_j^2)
+ =\sum_{j=1}^{k-1}(B_{j-1}-B_j)t_j^2\ge 0
+\]
+because $B_{j-1}\ge B_j$. Meanwhile $u_j=(B_j-1)t_{j+1}+\Delta_j$ implies
+$|u_j|\le(B_j-1)|t_{j+1}|+|\Delta_j|$, and $|x^*_j|\le(B_j-1)/2$ implies
+$(x^*_j+u_j)^2-(x^*_j)^2\ge u_j^2-(B_j-1)|u_j|$. Combining these bounds,
+\begin{align*}
+ \|x^*+u\|^2-\|x^*\|^2
+ &\ge\sum_{j=0}^{k-1}(B_j-1)^2(t_{j+1}^2-|t_{j+1}|) \\
+ &\quad+\sum_{j=0}^{k-1}\bigl(B_j\Delta_j^2-(B_j-1)|\Delta_j|\bigr)
+  +\sum_{j=1}^{k-1}(B_{j-1}-B_j)t_j^2 \\
+ &\ge\sum_{j=0}^{k-1}|\Delta_j|\ge 2,
+\end{align*}
+since $t_{j+1},\Delta_j\in\Z$ and a nonzero carry sequence starting and ending
+at zero has total variation at least $2$. For the converse, take
+$(B_0,B_1,B_2)=(3,9,9)$, balanced $x^*=(-1,4,0)$, and carry $t=(0,1,0,0)$:
+then $u=(3,-1,0)$ gives $x^*+u=(2,3,0)$ with
+$\|x^*+u\|^2-\|x^*\|^2=13-17=-4<0$.
+\end{proof}
+
+\subsection{Fermat-like odd subset cover}
+Appending a short strictly decreasing suffix of odd radices eliminates the
+entire $B$-factor from the center scan $A$.
+
+\begin{theorem}[Fermat-radix subset cover]\label{thm:fermat}
+Let $m=\lceil\log_2\log_2(2B)\rceil$ and define the strictly decreasing odd
+radices $\rho_t=2^{2^t}+1$ for $0\le t<m$. For every subset
+$I\subseteq\{0,\ldots,m-1\}$, form the non-increasing odd radix sequence
+$B_0=\cdots=B_{k_0-1}=B$ followed by $\{\rho_t:t\in I\}$ in decreasing order,
+with product $P_I=B^{k_0}\prod_{t\in I}\rho_t$. Then:
+\begin{enumerate}
+\item[(i)] Every sequence $(B,\ldots,B,\rho_{t_1},\ldots,\rho_{t_r})$ obeys
+Theorem~\ref{thm:isolation} (since $B\ge\rho_{m-1}>\cdots>\rho_0=3$), adding
+at most $m=O(\log\log n)$ coordinates to $x$.
+\item[(ii)] The $2^m=O(\log B)$ subset products $\prod_{t\in I}\rho_t$ cover
+$[1,B]$ with consecutive ratio at most $3$. Thus for the unique subset $I$
+with $8aP_I\le r<24aP_I$, the center index $A=\operatorname{round}(r/P_I)$
+lies in $[4a,24a+1]$, collapsing the outer $A$-scan from $O(aB)$ to
+$O(a\log B)$ with zero extra memory.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Telescoping the product $(2-1)\prod_{t=0}^{k-1}(2^{2^t}+1)=2^{2^k}-1$ by
+induction shows $\prod_{t=0}^{k-1}\rho_t=2^{2^k}-1$ identically for every
+$k\ge 1$. Hence crossing any carry boundary from $\prod_{t=0}^{k-1}\rho_t$ to
+$\rho_k=2^{2^k}+1$ has ratio $(2^{2^k}+1)/(2^{2^k}-1)\le 5/3<3$, while the
+smallest single step $\rho_0=3$ gives consecutive ratio at most $3$ throughout
+the sorted list of $2^m$ subset products. Because $2^{2^m}-1\ge B$, every
+integer in $[1,B]$ lies within a factor of $3$ of some subset product, proving
+(ii). Part (i) follows immediately from Theorem~\ref{thm:isolation}.
+\end{proof}
+
+\subsection{Single-pass sphere DFT and unique-sphere binary extraction}
+
+\begin{theorem}[Single-pass sphere DFT and binary digit extraction]\label{thm:spheredft}
+Replace $\sqrt J$ by $\sqrt{J_*}$ in the uniform index bounds $H_W,H_C$ of
+\cite[Section~4.3]{base} so all chains, branches, slopes, nodes $\lambda$,
+auxiliary primes $\ell$, and inner Gaussian sums at scalar-sphere frequency
+$b_0\in[0,J_*]$ are independent of $J$. Then:
+\begin{enumerate}
+\item[(i)] For any batch size $M_{\mathrm{batch}}\in[1,J_*+1]$, evaluating the
+inner frequency table $S(b_0)$ once per batch recovers $M_{\mathrm{batch}}$ spheres
+$J$ simultaneously via the exact inverse DFT
+\[
+ \operatorname{Sum}(J)
+ =\frac{e^{\pi P_f J/(J_*+1)}}{J_*+1}\sum_{b_0=0}^{J_*}
+  S(b_0)\,\e\!\left(-\frac{b_0 J}{J_*+1}\right)
+\]
+at working precision $5P_f$ bits, reducing the combined $(A,J,b_0)$ time from
+$O(a^3B^5)$ to $O(a^2B^2\log B\cdot(J_*/M_{\mathrm{batch}}))$ while multiplying
+outer accumulator space by $M_{\mathrm{batch}}$. At $M_{\mathrm{batch}}=J_*+1$, time
+drops by $3\sqrt n$ bits inside asymptotic $\DS Y^2$ space. At
+$M_{\mathrm{batch}}=1$, Theorem~\ref{thm:fermat} still saves $1\sqrt n$ bits with
+zero extra memory.
+\item[(ii)] Once the least nonzero sphere $J=J_{\min}$ is located,
+Theorem~\ref{thm:isolation} ensures that $x^*$ is the unique nonzero summand
+on $\|x\|^2=J_{\min}$. Binary searching each coordinate $x^*_j$ via one extra
+affine interval $x_j\in[\mathrm{lo},\mathrm{mid})$ ($d\to d+1$) extracts all
+$k_0$ digits deterministically in $O(a\log B)=O(n)$ queries (down from
+$O(a^{3/2}B)$) with zero cancellation.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+In \cite[Section~8.2]{base}, the choice of sphere $J$ enters the damped
+congruence filter solely through the scalar outer weight
+$e^{\pi P_f J/(J_*+1)}\e(-b_0 J/(J_*+1))$ multiplying the $b_0$-th inner
+Gaussian sum. Hoisting $M_{\mathrm{batch}}$ values of $J$ outside the $b_0$ loop
+therefore reuses each inner evaluation across the whole batch, proving (i).
+On $\|x\|^2=J_{\min}$, every $x\ne x^*$ satisfies $\Omega(v(x))=0$ by
+\cite[Proposition~2.2]{base} and Theorem~\ref{thm:isolation}, so the sum over
+$x_j\in[\mathrm{lo},\mathrm{mid})$ is nonzero if and only if
+$x^*_j\in[\mathrm{lo},\mathrm{mid})$, proving (ii).
+\end{proof}
+
+\begin{proposition}[Joint $(a,d)$ rebalancing]
+Allowing $a$ to vary freely (instead of fixing $a=\lceil\sqrt n\rceil$ in
+\cite[Section~4.2]{base}) balances the $a$-linear cost ($45a$ bits in Tier~1
+or $5a$ bits in Tiers~2\textendash 3) against the inner sphere period
+$L'_0=O(aB^2)$ ($2n/a$ bits hoisted, $4n/a$ bits at $M_{\mathrm{batch}}=1$). In
+Tier~1, $a=\max(d,\lceil\sqrt{2n/45}\rceil)$ cuts the $a$-dependent $\DS$
+exponent from $47\sqrt n$ to $19\sqrt n$ for large $n$ ($-3{,}490$ bits at
+$n=200{,}000$). In Tier~3 paired with Theorems~\ref{thm:fermat} and
+\ref{thm:spheredft}, optimizing $(a,d)$ jointly lowers the honest full-cost
+Pollard-rho crossover (including $L'_0$) to $10{,}208$ bits hoisted
+($11{,}392$ bits at $M_{\mathrm{batch}}=1$).
+\end{proposition}
+
+\begin{proof}
+Differentiating $c_1 a+c_2 n/a$ gives the unique minimum
+$2\sqrt{c_1 c_2 n}$ at $a=\sqrt{c_2 n/c_1}$ subject to $a\ge d$ in Tier~1
+(so $g=\lceil a/d\rceil\ge 1$). Numerical evaluation at $n=200{,}000$ and
+crossover scanning across $n$ are verified in \texttt{verify\_paper\_09.py}.
+\end{proof}
+
+\section{Balanced slope wedges, split-nodal pencils, and \texorpdfstring{$\overline{\mathcal M}_{1,s}$}{Mbar\_\{1,s\}}}\label{sec:pencils}
+
+\subsection{Balanced AM\textendash GM slope-wedge collapse}
+In the modular-form-free ellipsoid of \cite[Theorem~2.1]{paper07}, the
+$\nu=0$ term $w^2\le 16K^2$ already fixes $m_{\mathrm{ball}}=\Theta(K^2)$ where
+$K=D_K Y^2$ and $D_K\ge 60s^2 d B^2$. The base-$B$ middle-wedge bound
+$B^{2(2g-j)}\nu^2\le B^2 Y^4/4$ is smaller than $9K^2$ by $36D_K^2/B^2\gg B^2$,
+leaving unused headroom that collapses the slope partition count.
+
+\begin{theorem}[Balanced AM\textendash GM slope-wedge collapse]\label{thm:wedges}
+In Tiers~2 and~3 of \cite{paper07}, set $K=D_K Y^2$ and choose the integer
+stride $m=\lfloor\log_B(4D_K)\rfloor\ge 2$ (so $B^m\le 4D_K$). Replace the
+$g$ middle slope wedges of ratio $B^2$ by $r=\lceil g/m\rceil\le\lceil g/2\rceil$
+middle wedges $\lambda_j=B^{2mj}/(4K)$ ($0\le j<r$, capped at $B^{2g}/(4K)$)
+with exact integer ellipsoid weights
+\[
+ w_{\nu,j}=(Y^2/B^{mj})^2=B^{2(2g-mj)},\qquad w_{k,j}=B^{2mj}.
+\]
+Then $\sqrt{w_{\nu,j}w_{k,j}}=Y^2$ identically (preserving the AM\textendash GM
+bound $2Y^2|\nu k|\le m_{\mathrm{ball}}$), $w_{\nu,j}\nu^2\le\frac 14 B^{2m}Y^4\le 4D_K^2 Y^4<9K^2$,
+and $w_{k,j}k^2\le 9K^2$. Thus the slope count drops from $(2g+4)^d$ to
+$(2r+4)^d$ with zero increase in $m_{\mathrm{ball}}$, $N_0$, $\alpha$, or memory
+(saving $5.2$ bits at $n=2048$ and $32.5$ bits at $n=65{,}536$).
+\end{theorem}
+
+\begin{proof}
+On wedge $j$, $|\nu|\le B^{\min(g,m(j+1))}/2\le B^{mj+m}/2$ and
+$|k|\le 1+2K/B^{mj}$. Multiplying out gives
+$w_{\nu,j}\nu^2\le\frac 14 B^{2m}Y^4\le 4D_K^2 Y^4=4K^2<9K^2$ and
+$w_{k,j}k^2\le(B^{mj}+2K)^2\le 9K^2$. Because
+$w_{\nu,j}w_{k,j}=B^{4g}=Y^4$, the AM\textendash GM inequality still forces
+$|\nu k|\le m_{\mathrm{ball}}/(2Y^2)\le\DS Y^2$ everywhere on the ellipsoid,
+leaving $W$, $N_0$, and $L'_{\mathrm{ball}}$ unchanged.
+\end{proof}
+
+\subsection{Split-nodal rational pencils and the \texorpdfstring{$\overline{\mathcal M}_{1,s}$}{Mbar\_\{1,s\}} wall}
+In \cite[Section~5.1]{base}, the deformation $E_S$ uses $a_6(S)=S+(a_6-1)S^2$
+(degree $2$ in $S$) and interpolates all $s$ input ordinates $Y_i^\pm(S)$
+over $2^s$ branches. Choosing the nodal fiber $E_0$ to pass directly through
+input points cuts both $\deg G$ and the branch count simultaneously.
+
+\begin{theorem}[Split-nodal Weierstrass and plane-cubic pencils]\label{thm:pencil}
+Let $E_1/k$ be a smooth Weierstrass cubic with affine points
+$R_1,\ldots,R_s\in E_1(k)$ having distinct abscissas.
+\begin{enumerate}
+\item[(i)] \emph{Degree-$1$ Weierstrass pencil ($r=2$).} In the
+$6$-dimensional $k$-vector space of Weierstrass equations
+$c_0(y^2-x^3)+a_1xy+a_3y-a_2x^2-a_4x-a_6=0$, imposing a chosen $k$-rational
+singular point $N=(x_N,y_N)$ ($3$ linear equations
+$F_0=\partial_x F_0=\partial_y F_0=0$, $x_N\notin\{x_j\}$) together with
+$R_1,R_2\in E_0$ ($2$ linear equations) leaves a nonzero nullspace giving a
+nodal Weierstrass cubic $E_0$. Choosing $N$ so that $c_4(E_0)\ne 0$,
+$\Delta'(E_S)|_{S=0}\ne 0$, and the nodal tangent discriminant
+$\operatorname{disc}_N=a_1(0)^2+4(3x_N+a_2(0))$ is a nonzero square in
+$k^\times$ (density $1/2$, keeping the Tate uniformizer $U_j(S)$ strictly
+inside $k[[S]]$ without quadratic field extension) yields the degree-$1$
+pencil $E_S=(1-S)E_0+SE_1$. Every coefficient $a_i(S)$ has degree $1$ in $S$,
+halving $\deg G$ from $60s^2 e_0$ to $30s^2 e_0$ ($2\times$ cut in $K$, $N_0$,
+and dense-array memory), while $R_1,R_2$ become constant degree-$0$ rational
+sections, cutting the branch count from $2^s$ to $2^{s-2}$ ($8\times$ when
+combined with global negation $\epsilon\mapsto -\epsilon$).
+\item[(ii)] \emph{Plane-cubic pencil ($r=5$).} In the $10$-dimensional space
+of homogeneous plane cubics in $\mathbb P^2$, imposing $O=[0:1:0]$ ($1$
+equation), a node $N$ ($3$ equations), and $5$ input points $R_1,\ldots,R_5$
+($5$ equations) leaves a unique nodal plane cubic $F_0$ giving $O$ and $5$
+constant degree-$0$ rational sections ($64\times$ branch reduction with
+negation, prior to Weierstrass normalization).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+In (i), $5$ homogeneous linear equations in $6$ unknowns always have a
+nontrivial solution. For generic $N=(x_N,y_N)$ outside the finite locus
+$c_0=0$, $c_4=0$, or $\Delta'(0)=0$, the fiber $E_0$ is a nodal Weierstrass
+cubic meeting $E_1$ transversely at $S=0$ ($\Delta'(0)\ne 0$). The quadratic
+tangent cone at $N$ is $(dy)^2+a_1(0)\,dx\,dy-(3x_N+a_2(0))(dx)^2$, whose
+slopes lie in $k$ precisely when $\operatorname{disc}_N$ is a nonzero square
+in $k^\times$ (verified over $\F_{10007}$ on $y^2+xy=x^3+3x+5$ at $x_N=50$,
+giving $E_0=(1598,7528,134,7803,8260)$, $c_4=5697\ne 0$,
+$\Delta'(0)=3562\ne 0$, and $\operatorname{disc}_N=2510$ with Legendre symbol
+$+1$). Since $E_0$ and $E_1$ both vanish at $R_1,R_2$, every $E_S=(1-S)E_0+SE_1$
+vanishes at $R_1,R_2$ identically, so $Y_1(S)\equiv y_1$ and $Y_2(S)\equiv y_2$
+require no branch interpolation, and $\deg_S a_i(S)\le 1$ halves the weighted
+degree bound in \cite[Section~5.1]{base} from $60s^2 e_0$ to $30s^2 e_0$.
+Global negation $P\mapsto -P$ pairs $\epsilon$ with $-\epsilon$, gaining
+another factor of $2$. Part (ii) counts $1+3+5=9$ linear equations in $10$
+homogeneous monomials (verified over $\F_{10007}$ with nonzero Hessian).
+\end{proof}
+
+\begin{proposition}[Moduli-space obstruction to covering rational pencils]
+In characteristic zero, no dominant covering family of rational curves over
+$\mathbb P^1_S$ can pass through general $(r+1)$-marked elliptic curves
+$(E_1,O,R_1,\ldots,R_r)$ in $\overline{\mathcal M}_{1,r+1}$ once $r\ge 11$, and
+within the linear pencil families of Theorem~\ref{thm:pencil} the exact
+linear-algebraic ceilings are $r\le 2$ (Weierstrass) and $r\le 5$ (plane
+cubic). In particular, eliminating $r\ge 11$ branches by a uniform rational
+degeneration family that treats $(E_1,O,R_1,\ldots,R_r)$ as general marked
+inputs is obstructed by the general-type geometry of $\overline{\mathcal M}_{1,r+1}$.
+\end{proposition}
+
+\begin{proof}
+By Belorousski \cite{belorousski} and Bini \cite{bini},
+$\overline{\mathcal M}_{1,m}$ is rational for $m\le 10$, has Kodaira dimension
+$0$ at $m=11$, and is of general type for all $m\ge 12$, hence is not uniruled
+in characteristic zero: no covering family of rational curves sweeps out a
+dense open subset of $\overline{\mathcal M}_{1,r+1}$ for $r\ge 11$. Two scope
+caveats apply explicitly: general type does not exclude isolated special
+rational curves (as on the smooth Fermat quintic surface), and the actual
+elliptic-curve DLP inputs $(E_1,O,P,Q,[B]P,\ldots)$ lie on a special
+group-generated sublocus rather than dominating $\overline{\mathcal M}_{1,r+1}$,
+while positive-characteristic uniruledness and any universal cap preserving
+group relations without degree blowup remain open.
+\end{proof}
+
+\section{Dense-array memory accounting and finite-scale practicality verdict}\label{sec:verdict}
+
+\begin{proposition}[Base-$B$ compression of $H_W$ and explicit dense-array storage]
+Expanding the chain endpoints $A_h$ in base $B$ inside the ordinary nets
+$W_{A_h v+e}$ reduces $H_W$ from $O(adBY)$ to $O(a^2B^2)$ (independent of
+$Y$), cutting $K$ and explicit dense Tate-series storage by $d^2$ whenever
+$g\ge 2$ ($-7.0$ bits at $n=256,g=2$ and $-9.0$ bits at $n=2048,g=3$ together
+with Theorem~\ref{thm:pencil}). Under the explicit dense-array storage
+convention of \cite[Section~5]{base} (storing $s=a+d$ simultaneous arrays of
+$K$ fixed-width $n$-bit field slots), even dropping the factor $30$ in $K$
+leaves $e_0\ge d(H_C+2)^2(Y/2)^2$ with $H_C=\Omega(aB)$, giving an explicit
+array footprint of at least $2^{91.3}$ bytes ($2^{51.3}\,\mathrm{TiB}$) at
+$n=256,a=d=16$, and $2^{66.2}$ bytes ($2^{26.2}\,\mathrm{TiB}$) at $a=d=32$
+(where $16^a=2^{128}$ already equals Pollard rho).
+\end{proposition}
+
+\begin{proof}
+In \cite[Equation~(4.6)]{base}, the quotient index norm satisfies
+$H_C=\Omega(aB)$ and $b_\nu$ reaches $Y/2$, so
+$e_0\ge d(H_C+2)^2(Y/2)^2$. Storing $s=a+d$ simultaneous fixed-width arrays of
+$K$ field elements in $k[t]/(t^{K+1})$ occupies at least
+$\lceil(a+d)Kn/8\rceil$ bytes, yielding the stated counts (verified in
+\texttt{verify\_paper\_09.py}). We stress that this counts the storage of the
+named dense-array schedule rather than an information-theoretic lower bound
+over arbitrary streaming or compressed representations (which a single-cut
+distinguishability count on $O(n)$ input bits cannot certify above $O(n)$ bits).
+\end{proof}
+
+We now assemble the exact finite-scale practicality verdict across
+$n\in\{64,128,256,512,2048,16384\}$, strictly separating (i) named explicit
+dense schedules (\texttt{R1}\textendash\texttt{R4}), (ii) an explicit-architecture floor
+scenario (\texttt{R5}: branch-by-branch + dense Tate array + $16^a$ + $Y^6 n^{d/2}$),
+and (iii) hypothetical multi-assumption optimistic scenarios (\texttt{R6} granting
+star-decoupling $s=a$, a hypothetical $4^a$ oracle, and zero box and $B$-loop
+costs while retaining branches and slopes, and \texttt{R7} additionally zeroing
+all branch and slope costs). We distinguish binary
+$1\,\mathrm{TiB}=2^{40}$ bytes from decimal $1\,\mathrm{TB}=10^{12}$ bytes,
+and label energy counts as irreversible-hardware scenarios using a Julian
+year ($31{,}557{,}600\,\mathrm{s}$): $3\,\mathrm{nm}$ ASIC at
+$1\,\mathrm{pJ/op}$ ($2^{64.77}\,\mathrm{ops/(W\cdot yr)}$) and the $300\,\mathrm{K}$
+Landauer limit ($2.87\times 10^{-21}\,\mathrm{J/erased\ bit}$, assuming one
+bit erased per irreversible op, $2^{93.15}\,\mathrm{erasures/(W\cdot yr)}$).
+
+\begin{proposition}[Finite-scale practicality verdict at $n=256$]
+Table~\ref{tab:verdict} reports the exact optimized operation counts, dense
+memory, Pollard-rho crossovers, and irreversible-hardware energy scenarios
+verified in \texttt{verify\_paper\_09.py}. At $n=256$ bits (comparing against a
+desktop PC at $2^{55}\,\mathrm{ops/yr}$ and $64\,\mathrm{GiB}$, a cluster at
+$2^{80}\,\mathrm{ops}$ and $1\,\mathrm{TiB}$, and Pollard rho at
+$2^{128}\,\mathrm{ops}$ and $<1\,\mathrm{MiB}$):
+\begin{enumerate}
+\item[(i)] The combined Papers~01\textendash 09 hoisted schedule (\texttt{R4}) cuts
+the honest Pollard-rho crossover by $12\times$ relative to \cite{base} (from
+about $122{,}080$ bits down to $10{,}208$ bits, or $11{,}392$ bits low-RAM
+\texttt{R3}), yet at $n=256$ bits still requires $2^{752.6}$ operations ($+624.6$
+bits above Pollard rho, $+672.6$ bits above a $2^{80}$ cluster) and
+$2^{75.0}\,\mathrm{TiB}$ bare hoisted RAM ($2^{28.6}\,\mathrm{TiB}$ in \texttt{R3}).
+\item[(ii)] Even the five-hypothesis optimistic scenario (\texttt{R7}) does not cross
+Pollard rho until $n=640$ bits ($1{,}120$ bits in the four-hypothesis scenario
+\texttt{R6}), and at $n=256$ bits still sits at $2^{192.0}$ operations ($+64.0$
+bits above Pollard rho, $+112.0$ bits above a $2^{80}$ cluster, $+137.0$ bits
+above desktop PC, $2^{127.2}\,\mathrm{W\cdot yr}$ ASIC scenario, and
+$2^{98.8}\,\mathrm{W\cdot yr}$ Landauer scenario) with $16\,\mathrm{TiB}$ bare
+dense RAM ($2^{61.2}\,\mathrm{TiB}$ with full Tate degree $K$).
+\end{enumerate}
+\end{proposition}
+
+\begin{table}[ht]
+\centering
+\caption{Head-to-head finite-scale verdict at $n=256$ bits (Pollard rho $=2^{128}$ ops, Cluster $=2^{80}$ ops and $1\,\mathrm{TiB}$).}\label{tab:verdict}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Regime / Scenario & Rho cross & Ops ($2^X$) & vs Clust & Bare RAM & Tate RAM & ASIC W-yr \\
+\midrule
+\texttt{R1} Base ($+L'_0$) & $122{,}080$ b & $2^{2605.2}$ & $+2525.2$ b & $2^{35.6}$ TiB & $2^{90.8}$ TiB & $2^{+2540.4}$ \\
+\texttt{R2} P01\textendash 08 (Tier~3) & $11{,}968$ b & $2^{828.0}$ & $+748.0$ b & $2^{35.6}$ TiB & $2^{90.8}$ TiB & $2^{+763.2}$ \\
+\texttt{R3} P09 low-RAM & $11{,}392$ b & $2^{799.7}$ & $+719.7$ b & $2^{28.6}$ TiB & $2^{74.1}$ TiB & $2^{+734.9}$ \\
+\texttt{R4} P09 hoisted & $10{,}208$ b & $2^{752.6}$ & $+672.6$ b & $2^{75.0}$ TiB & $2^{146.9}$ TiB & $2^{+687.8}$ \\
+\texttt{R5} Arch. floor & $1{,}312$ b & $2^{265.4}$ & $+185.4$ b & $2^{6.0}$ TiB & $2^{64.8}$ TiB & $2^{+200.7}$ \\
+\texttt{R6} 4-Hyp.\ floor & $1{,}120$ b & $2^{252.0}$ & $+172.0$ b & $2^{14.3}$ TiB & $2^{79.4}$ TiB & $2^{+187.2}$ \\
+\texttt{R7} 5-Hyp.\ floor & $640$ b & $2^{192.0}$ & $+112.0$ b & $2^{4.0}$ TiB & $2^{61.2}$ TiB & $2^{+127.2}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}
+Reaching $<2^{80}$ operations and $<1\,\mathrm{TiB}$ memory at $n=256$ within
+this architecture would require breaking six independent structural barriers
+simultaneously: (1) cutting $c=\sqrt{12}$ below $1.50$ (breaking both
+$\deg G=\Omega(Y^2)$ and $H_{\min}=\Theta(hB^2)$), (2) collapsing Appendix~A
+and star-graph rank to $2^{o(a)}$ (breaking ETH-hard lattice CVP), (3)
+bypassing the $\overline{\mathcal M}_{1,s}$ branch-sum wall, (4) eliminating
+both $N_G$ scale-groups and Lemma~9.2, (5) removing $L'_0=O(aB^2)$ without
+losing isolation, and (6) eliminating the dense $K\ge 4Y^2$ series array.
+Every theorem, proposition, and mutant in this note is verified by
+\texttt{verify\_paper\_09.py} ($7/7$ positive checks and $9/9$ deliberate
+mutants rejected).
+\end{remark}
+
+\begin{thebibliography}{9}
+\bibitem{base}
+K. Zhang,
+\emph{Elliptic Curve Discrete Logarithms in $L[1/2]$ Time},
+preprint, 16 December 2026, commit
+\texttt{50ed6776ed8af0c3823a7fe0f94edb66f8f244a2}.
+
+\bibitem{paper04}
+\emph{Binary coordinate splitting and unphased mass reduction for quadratic-phase Gaussian sums},
+preprint, December 2026.
+
+\bibitem{paper05}
+\emph{Epsilon-free rational Gaussian windows and minimal damped congruence periods},
+preprint, December 2026.
+
+\bibitem{paper06}
+\emph{Dual-lattice mod-$p$ shell weights, signed-odd chains, and theta-difference outer collapse},
+preprint, December 2026.
+
+\bibitem{paper07}
+\emph{Modular-form-free subexponential elliptic curve discrete logarithms,
+small-\hspace{0pt}characteristic zero-CRT reconstruction, and
+physical-\hspace{0pt}space window enumeration},
+preprint, December 2026.
+
+\bibitem{paper08}
+\emph{One-dimensional short boxes, fast contour extrapolation, and one-variable Richardson-midpoint shift windows},
+preprint, December 2026.
+
+\bibitem{belorousski}
+P. Belorousski,
+\emph{Chow rings of moduli spaces of pointed elliptic curves},
+Ph.D. thesis, University of Chicago, 1998.
+
+\bibitem{bini}
+G. Bini,
+\emph{Chern classes of the moduli space of pointed elliptic curves},
+Math. Z. \textbf{250} (2005), 399\textendash 415.
+\end{thebibliography}
+
+\end{document}

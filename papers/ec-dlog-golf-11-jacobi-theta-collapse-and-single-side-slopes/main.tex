@@ -1,0 +1,315 @@
+% Status: preprint.
+\documentclass{deadmath-paper}
+\hypersetup{pdfauthor={Joshua Babb, Brandon Goodell, Rigo Salazar, Freeman Slaughter, Luke Szramowski},pdftitle={Jacobi parity-squared theta collapse and single-side slope counting for subexponential elliptic-curve discrete logarithms}}
+
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\R}{\mathbb R}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Th}{\Theta}
+\newcommand{\DS}{D_*}
+
+\title{Jacobi parity-squared theta collapse and exact single-side slope counting for subexponential elliptic curve discrete logarithms}
+\shorttitle{Jacobi theta-square collapse and single-side slopes}
+\author{Joshua Babb \and Brandon Goodell \and Rigo Salazar \\ Freeman Slaughter \and Luke Szramowski}
+\date{December 16, 2026}
+\dmsseries{Research Preprint}
+\dmsnumber{CS-DMS-2026-ECDLP-11}
+\dmsmsc{11Y16, 11G20, 11F27, 68Q25}
+\dmskeywords{Elliptic curve discrete logarithms, Jacobi theta identities, elliptic nets, Tate curve, finite-scale complexity}
+\dmshash{auto}
+
+\begin{document}
+
+\maketitle
+
+\begin{dmsabstract}
+We eliminate up to $d-2$ lattice variables from the inner quadratic-phase
+Gaussian sum of the December 2026 subexponential elliptic curve discrete
+logarithm algorithm and sharpen its slope-partition count across every
+architectural tier. First, in the signed-odd Ward telescoping gate of the
+sixth follow-up note, each summand contains up to $t-2\le d-1$ squared
+ordinary net factors $W_{A_j v+e}^2$, previously expanded as two independent
+theta indices $(l_{j,1},l_{j,2})$. Applying the exact integral Jacobi
+parity-splitting identity
+$\Th(Z,t)^2=\vartheta_3(t)\sum_{u\in\Z}t^{u(u-1)}Z^{2u}-\vartheta_2^*(t)\sum_{u\in\Z}t^{u^2}Z^{2u+1}$
+reduces every squared factor from two lattice variables to one variable $u_j$
+with smaller norm and zero increase in $K$, $N_0$, $m_{\mathrm{ball}}$, or memory,
+while the $Z$-independent series $\vartheta_3(t)$ and $\vartheta_2^*(t)$ depend
+only on the Hamming weight of the parity vector and fold directly into the
+outer adjoint scalar projection of the tenth follow-up note. In odd
+characteristic this cuts Appendix~A rank from $s=a+5d$ to $s=a+4d$ at a
+$2^{d-2}$ parity-split cost (net saving $3d$ bits in Tier~3 and up to $2g(d-2)$
+shell variables in Tier~1), while in characteristic two $\vartheta_2^*(t)\equiv 0$
+and $\vartheta_3(t)\equiv 1$ yield a single-term collapse with zero parity
+splitting (full $4d$-bit saving). Second, auditing the slope-partition
+telescoping sum shows that the $\nu=0$ term $H_0-H_{\lambda_0}$ reduces on
+order at most $K$ to a single half-line test $k\ge 0$ rather than a two-sided
+difference, sharpening the per-quotient term count from $(2r+4)^d$ to
+$(2r+3)^d$ ($5^d$ instead of $6^d$ at $g=1$). Stacked on the tenth follow-up
+note, these refinements break $2^{700}$ at $n=256$ bits ($2^{697.9}$ odd
+characteristic, $2^{689.8}$ characteristic two), break $2^{6000}$ at
+$n=16{,}384$ bits in characteristic two ($2^{5947.0}$, $2^{6021.8}$ odd), and
+lower the honest Pollard-rho crossover from $9{,}440$ bits down to $8{,}672$
+bits (odd characteristic) and $8{,}448$ bits (characteristic two).
+\end{dmsabstract}
+\raggedbottom
+
+\section{Overview}
+
+After the first ten follow-up refinements
+\cite{paper04,paper06,paper07,paper09,paper10} to the unconditional
+deterministic $L_q[1/2,\sqrt{12}]$ elliptic curve discrete logarithm
+algorithm of \cite{base}, the unified zero-hoisting-RAM Tier~3 schedule of
+\cite{paper10} runs in $2^{732.6}$ operations at $n=256$ bits and crosses
+Pollard rho at $9{,}440$ bits. At every finite scale $n\in[64,16384]$, the
+jointly optimal parameter choice satisfies $g=\lceil a/d\rceil=1$, leaving
+Appendix~A lattice rank $s=a+5d$ as the second-largest bit contributor
+($240.0$ bits at $n=256$, $1{,}520$ bits at $n=16{,}384$) alongside the
+$(2r+4)^d=6^d$ slope-partition loop ($25.8$ bits at $n=256$, $196.5$ bits at
+$n=16{,}384$).
+
+In the signed-odd Ward telescoping identity of \cite[Proposition~3.1]{paper06},
+each of the $t\le d+1$ gate summands has the form
+\begin{equation}\label{eq:wardgate}
+ C_{b_i,v}\,W_{(A_i+A_{i+1})v+2e}\prod_{j\in\{1,\ldots,t-1\}\setminus\{i,i+1\}} W_{A_j v+e}^2,
+\end{equation}
+containing $h_1\le d$ quotient factors $C_{b_\nu,w_\nu}$ (with $3d$
+variables $(l_\nu,\nu_\nu,k_\nu)$), a single unsquared ordinary net
+$W_{(A_i+A_{i+1})v+2e}$, and up to $m_{\mathrm{sq}}\le t-2\le d-1$ \emph{squared}
+ordinary net factors $W_{A_j v+e}^2$. Treating each factor $W_{A_j v+e}^2$ as
+two independent copies of $\Th(Z,t)=\sum_{l\in\Z}(-1)^l t^{T_l}Z^l$
+($T_l=l(l-1)/2$) places $2m_{\mathrm{sq}}$ variables into Appendix~A (costing
+$16^{2m_{\mathrm{sq}}}=2^{8m_{\mathrm{sq}}}$ in Tier~2/3 and $16^{4gm_{\mathrm{sq}}}$ in
+Tier~1). Section~\ref{sec:jacobi} collapses every $W_{A_j v+e}^2$ to a single
+lattice variable via an exact integral Jacobi parity-splitting identity, and
+Section~\ref{sec:slopes} tightens the $\nu=0$ slope count from $(2r+4)^d$ to
+$(2r+3)^d$.
+
+\section{Jacobi parity-squared theta collapse}\label{sec:jacobi}
+
+Define the two $Z$-independent integral theta series
+\begin{equation}\label{eq:thconst}
+ \vartheta_3(t)=\sum_{v\in\Z} t^{v^2}\in 1+2t\Z[[t]],\qquad
+ \vartheta_2^*(t)=\sum_{v\in\Z} t^{v(v+1)}\in 2\Z[[t]].
+\end{equation}
+
+\begin{theorem}[Integral Jacobi parity-squared theta collapse]\label{thm:jacobi}
+In the formal power series ring $\Z[Z,Z^{-1}][[t]]$, the square of the Tate
+theta series $\Th(Z,t)=\sum_{l\in\Z}(-1)^l t^{l(l-1)/2}Z^l$ obeys the exact
+identity
+\begin{equation}\label{eq:jacobi}
+ \Th(Z,t)^2
+ =\vartheta_3(t)\sum_{u\in\Z} t^{u(u-1)} Z^{2u}
+  -\vartheta_2^*(t)\sum_{u\in\Z} t^{u^2} Z^{2u+1}.
+\end{equation}
+Moreover:
+\begin{enumerate}
+\item[(i)] Over any field $k$ of characteristic two, $\vartheta_3(t)\equiv 1$
+and $\vartheta_2^*(t)\equiv 0$, so
+$\Th(Z,t)^2=\sum_{u\in\Z}t^{u(u-1)}Z^{2u}$ collapses to a single-variable
+series with zero parity branching.
+\item[(ii)] Truncated modulo $t^{K+1}$, every contributing index $u\in\Z$ in
+either sum of \eqref{eq:jacobi} satisfies $|u|\le\sqrt K+1$, halving the
+quadratic $J_{\mathrm{ball}}$ contribution relative to two independent copies
+$(l_1,l_2)$ ($2Ku^2\le 2K^2+O(K^{3/2})$ versus $K(l_1^2+l_2^2)\le 4K^2+O(K^{3/2})$)
+and preserving all bounds on $K$, $E_*$, $N_0$, $L'_{\mathrm{ball}}$, and memory.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Write
+\[
+ \Th(Z,t)^2=\sum_{l_1,l_2\in\Z}(-1)^{l_1+l_2}t^{T_{l_1}+T_{l_2}}Z^{l_1+l_2},
+\]
+and change variables to $m=l_1+l_2$ and $r=l_1-l_2$, which range bijectively
+over all pairs $(m,r)\in\Z^2$ with $m\equiv r\pmod 2$. A direct check gives
+\[
+ T_{l_1}+T_{l_2}
+ =\frac{l_1^2+l_2^2-(l_1+l_2)}{2}
+ =\frac{\frac 12(m^2+r^2)-m}{2}
+ =\frac{m(m-2)}{4}+\frac{r^2}{4}.
+\]
+Splitting by the common parity of $m$ and $r$:
+\begin{itemize}
+\item For $m=2u$, $r=2v$ ($u,v\in\Z$), $(-1)^m=+1$ and
+$m(m-2)/4+r^2/4=u(u-1)+v^2$, yielding
+$\bigl(\sum_v t^{v^2}\bigr)\bigl(\sum_u t^{u(u-1)}Z^{2u}\bigr)$.
+\item For $m=2u+1$, $r=2v+1$ ($u,v\in\Z$), $(-1)^m=-1$ and
+$m(m-2)/4+r^2/4=(4u^2-1+4v^2+4v+1)/4=u^2+v(v+1)$, yielding
+$-\bigl(\sum_v t^{v(v+1)}\bigr)\bigl(\sum_u t^{u^2}Z^{2u+1}\bigr)$.
+\end{itemize}
+Adding the two parity classes and substituting \eqref{eq:thconst} gives
+\eqref{eq:jacobi} in $\Z[Z,Z^{-1}][[t]]$.
+For (i), pairing $v\leftrightarrow -v$ in $\vartheta_3(t)$ leaves only $v=0$
+modulo $2$, and pairing $v\leftrightarrow -1-v$ in $\vartheta_2^*(t)$ cancels
+every term modulo $2$. Part (ii) follows because $u(u-1)\le K$ and $u^2\le K$
+force $|u|\le\sqrt K+1$, while $(Z_v^*)^{2u}=\prod_j([U_j(t)^2]_K)^{v_j u}$
+and $(Z_v^*)^{2u+1}=Z_v^*\prod_j([U_j(t)^2]_K)^{v_j u}$ keep every shifted
+exponent within the same $O(B\sqrt K)$ bound.
+\end{proof}
+
+\begin{proposition}[Hamming-weight absorption into adjoint projection]\label{prop:hamming}
+Apply Theorem~\ref{thm:jacobi} to all $m_{\mathrm{sq}}\le d-1$ squared net factors
+$W_{A_j v+e}^2$ in \eqref{eq:wardgate}. For each parity vector
+$\pi\in\{0,1\}^{m_{\mathrm{sq}}}$ of Hamming weight $w=|\pi|\in\{0,\ldots,m_{\mathrm{sq}}\}$,
+the $Z$-independent multiplier
+\[
+ M_w(t):=\vartheta_3(t)^{m_{\mathrm{sq}}-w}\bigl(-\vartheta_2^*(t)\bigr)^w\bmod t^{K+1}
+\]
+depends only on $w$, can be precomputed across all $m_{\mathrm{sq}}+1\le d$ weights
+in $O(dK^2)$ field operations and $O(K)$ space, and folds directly into the
+outer adjoint $S=1$ projection moments $\mu_{\epsilon,m}$ of
+\cite[Theorem~2.1]{paper10} without entering the scalar $t$-interpolation loop
+or Appendix~A. Consequently:
+\begin{enumerate}
+\item[(i)] In Tiers~2 and~3, Appendix~A rank drops from $s=a+5d$ to $s=a+4d$.
+With \cite{paper04}'s $16^s$ engine, this saves $4m_{\mathrm{sq}}$ bits inside
+Appendix~A against a $m_{\mathrm{sq}}$-bit parity split in odd characteristic
+(net saving $3m_{\mathrm{sq}}\approx 3d$ bits) and zero split in characteristic
+two (full saving $4m_{\mathrm{sq}}\approx 4d$ bits).
+\item[(ii)] In Tier~1 (\cite{base,paper06}), each collapsed variable $u_j$
+uses $2g$ shell digits instead of $4g$, eliminating $2gm_{\mathrm{sq}}$ variables
+from Appendix~A for a net saving of $8gm_{\mathrm{sq}}-m_{\mathrm{sq}}$ bits in odd
+characteristic ($90$ bits at $n=256,a=16,d=8,g=2$ and $930$ bits at
+$n=16{,}384,a=128,d=32,g=4$) and $8gm_{\mathrm{sq}}$ bits in characteristic two.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Expanding $\prod_{j=1}^{m_{\mathrm{sq}}}\Th(Z_j,t)^2$ via \eqref{eq:jacobi}
+produces $2^{m_{\mathrm{sq}}}$ summands indexed by $\pi\in\{0,1\}^{m_{\mathrm{sq}}}$,
+each equal to $M_{|\pi|}(t)$ times a product of $m_{\mathrm{sq}}$ one-variable
+sums. Because $M_w(t)$ is independent of all lattice variables and of the
+Tate branch $\epsilon$, replacing $W_\epsilon(S)$ by
+$W_\epsilon(S)M_w(t(S))\bmod S^{K+1}$ in \cite[Equation~(2)]{paper10}
+incorporates $M_w(t)$ into the adjoint moments $\mu_{\epsilon,m}$ with zero
+change to $N_0$, $W$, or workspace storage. Counting the saved Appendix~A
+variables ($m_{\mathrm{sq}}$ in Tiers~2\textendash 3 and $2gm_{\mathrm{sq}}$ in Tier~1)
+at base $16=2^4$ versus the $2^{m_{\mathrm{sq}}}$ odd-characteristic parity split
+(and $1$ in characteristic two by Theorem~\ref{thm:jacobi}(i)) gives (i) and
+(ii). Both \eqref{eq:jacobi} (mod $t^{41}$ over $\Z$ and $\F_2$) and the
+Hamming-weight product reconstruction over $\F_{10007}$ are verified in
+\texttt{verify\_paper\_11.py}.
+\end{proof}
+
+\section{Exact single-side \texorpdfstring{$\nu=0$}{nu=0} slope counting and updated crossovers}\label{sec:slopes}
+
+In \cite[Section~6.2]{base} and \cite[Theorem~3.1]{paper09}, the direction
+indicator $\chi(\nu,k)=\mathbf 1_{\nu\ge 0}-\mathbf 1_{k<0}$ of each quotient
+factor $C_{b_\nu,w_\nu}$ is telescoped across $r=\lceil g/m\rceil$ balanced
+middle slope wedges as
+\begin{equation}\label{eq:slopetel}
+ \chi=(H_0-H_{\lambda_0})
+  +\sum_{j=0}^{r-1}(H_{\mu_j}-H_{\mu_{j+1}})
+  +(H_{\mu_r}-H_\infty),
+\end{equation}
+where $H_0=\mathbf 1_{\nu\ge 0}$, $H_\lambda=\mathbf 1_{2\nu\ge\lambda(2k+1)}$,
+$H_\infty=\mathbf 1_{k<0}$, and $\lambda_0=1/(4K)$. Prior cost analyses
+\cite{base,paper09,paper10} charged two signed half-lines to each of the
+$r+2$ differences, giving $(2r+4)^d$ total slope-sign terms ($6^d$ at $g=1$).
+
+\begin{theorem}[Exact $(2r+3)^d$ slope-partition count]\label{thm:slopes}
+On every integer tuple $(l,\nu,k)\in\Z^3$ with $t$-exponent
+$E_l=T_l+T_{\nu+1}+\nu k\le K$, the first difference $H_0-H_{\lambda_0}$ in
+\eqref{eq:slopetel} equals the single half-line indicator
+$\mathbf 1_{\nu=0}\mathbf 1_{k\ge 0}$ identically, preserving the reflection
+pairing $(l,k)\leftrightarrow(1-l,k+b(2l-1))$ of \cite[Section~5.4]{base}.
+Consequently, expanding the remaining $r+1$ differences into two signed
+half-lines each yields exactly
+\[
+ (1+2r+2)^d=(2r+3)^d
+\]
+signed slope-partition terms ($5^d$ instead of $6^d$ whenever $g=1$), saving
+$d\log_2((2r+4)/(2r+3))$ bits with zero algorithmic overhead ($0.263d$ bits at
+$g=1$).
+\end{theorem}
+
+\begin{proof}
+Because $T_l=l(l-1)/2\ge 0$ for all $l\in\Z$, $E_l\le K$ implies
+$T_{\nu+1}+\nu k\le K$. Suppose $H_0(\nu,k)-H_{\lambda_0}(\nu,k)\ne 0$. If
+$\nu\ge 1$, then $H_0=1$ and $H_{\lambda_0}=0$, so
+$2\nu<(2k+1)/(4K)$, giving $2k+1>8K\nu\ge 8K$, hence $k\ge 4K$ and
+$T_{\nu+1}+\nu k\ge 1+4K>K$, a contradiction. If $\nu\le -1$, then $H_0=0$ and
+$H_{\lambda_0}=1$, so $2\nu\ge(2k+1)/(4K)$, giving $2k+1\le 8K\nu\le -8K$,
+hence $-k\ge 4K+1$ and $T_{\nu+1}+\nu k=\nu(\nu+1)/2+(-\nu)(-k)\ge 4K+1>K$,
+again a contradiction. Thus only $\nu=0$ can contribute, where $H_0=1$ and
+$H_{\lambda_0}=\mathbf 1_{0\ge 2k+1}=\mathbf 1_{k<0}$, so
+$H_0-H_{\lambda_0}=\mathbf 1_{k\ge 0}$, a single half-line constraint in
+$(L,w)=(2l-1,bl+k)$ preserved by $L\mapsto -L$. Counting $1$ term for $\nu=0$
+plus $2$ terms for each of the $r$ middle wedges and the final wedge gives
+$(2r+3)^d$.
+\end{proof}
+
+\begin{proposition}[Updated unified finite-scale table and crossovers]
+Combining Theorem~\ref{thm:jacobi}, Proposition~\ref{prop:hamming}, and
+Theorem~\ref{thm:slopes} with the unified Smolyak Tier~3 schedule of
+\cite{paper10} yields the exact finite-scale operation counts in
+Table~\ref{tab:p11}. The honest Pollard-rho crossover drops from
+$122{,}080$ bits in \cite{base} and $9{,}440$ bits in \cite{paper10} down to
+$8{,}672$ bits in odd characteristic ($14.1\times$ reduction) and $8{,}448$
+bits in characteristic two ($14.5\times$ reduction), breaking $2^{700}$ at
+$n=256$ bits in every characteristic ($2^{697.9}$ odd, $2^{689.8}$ binary)
+and breaking $2^{6000}$ at $n=16{,}384$ bits in characteristic two
+($2^{5947.0}$).
+\end{proposition}
+
+\begin{table}[ht]
+\centering
+\caption{Paper~10 vs Paper~11 unified zero-hoisting-RAM operations (odd characteristic and characteristic two).}\label{tab:p11}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+$n$ (bits) & Paper~10 & Paper~11 (odd) & Save (odd) & Paper~11 (char~$2$) & Save (char~$2$) & Pollard rho \\
+\midrule
+$64$ & $2^{357.4}$ & $2^{339.1}$ & $-18.3$ b & $2^{336.1}$ & $-21.3$ b & $2^{32.0}$ \\
+$128$ & $2^{511.9}$ & $2^{487.1}$ & $-24.8$ b & $2^{481.6}$ & $-30.3$ b & $2^{64.0}$ \\
+$256$ & $2^{732.6}$ & $2^{697.9}$ & $-34.6$ b & $2^{689.8}$ & $-42.8$ b & $2^{128.0}$ \\
+$512$ & $2^{1048.0}$ & $2^{1000.3}$ & $-47.7$ b & $2^{987.6}$ & $-60.4$ b & $2^{256.0}$ \\
+$2{,}048$ & $2^{2143.5}$ & $2^{2051.8}$ & $-91.7$ b & $2^{2025.8}$ & $-117.7$ b & $2^{1024.0}$ \\
+$16{,}384$ & $2^{6268.0}$ & $2^{6021.8}$ & $-246.2$ b & $2^{5947.0}$ & $-321.1$ b & $2^{8192.0}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}
+All four positive theorem checks and all six deliberate mutants
+(\texttt{M1}\textendash\texttt{M6}, including omitting the odd-parity branch,
+flipping its sign, mis-scaling $2T_u$, misapplying the characteristic-two
+collapse in characteristic three, raising $\lambda_0$ to $2/K$, and omitting
+the odd-characteristic $2^{d-2}$ parity split) are verified in
+\texttt{verify\_paper\_11.py {-}{-}red} (exit~$0$).
+\end{remark}
+
+\begin{thebibliography}{9}
+\bibitem{base}
+K. Zhang,
+\emph{Elliptic Curve Discrete Logarithms in $L[1/2]$ Time},
+preprint, 16 December 2026, commit
+\texttt{50ed6776ed8af0c3823a7fe0f94edb66f8f244a2}.
+
+\bibitem{paper04}
+\emph{Binary coordinate splitting and unphased mass reduction for quadratic-phase Gaussian sums},
+preprint, December 2026.
+
+\bibitem{paper06}
+\emph{Dual-lattice mod-$p$ shell weights, signed-odd chains, and theta-difference outer collapse},
+preprint, December 2026.
+
+\bibitem{paper07}
+\emph{Modular-form-free subexponential elliptic curve discrete logarithms,
+small-\hspace{0pt}characteristic zero-CRT reconstruction, and
+physical-\hspace{0pt}space window enumeration},
+preprint, December 2026.
+
+\bibitem{paper09}
+\emph{Outer search collapse, split-nodal rational pencils, balanced slope wedges, and finite-scale practicality bounds for subexponential elliptic curve discrete logarithms},
+preprint, December 2026.
+
+\bibitem{paper10}
+\emph{Adjoint scalar projection, Smolyak sparse-grid windows, and constant-depth coarse-shell interpolation for subexponential elliptic curve discrete logarithms},
+preprint, December 2026.
+\end{thebibliography}
+
+\end{document}

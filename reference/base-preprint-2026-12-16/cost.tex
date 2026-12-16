@@ -1,0 +1,180 @@
+\section{A single head and two work regions}\label{sec:cost}
+
+An interpolation node is used in two different ways. First the machine reads long polynomials to form their values at the node. Then it sums functions of those values over many frequencies. We isolate the data needed by the second calculation. This allows us to charge for travel to the coefficient arrays only during the first calculation and on returning the result.
+
+\subsection{The schedule and the long arrays}
+
+Call a record short if it occupies at most $\SM$ bits, including its address and length. A record operation reads or writes a bounded number of such records and performs at most polynomial work in their lengths. A degree-$K$ series occupies $K+1$ coefficient records. We count operations before charging for access to a record. The bounds use a fixed number of factors of type $\SM$.
+
+For a query, fix one entire sum of the form \eqref{eq:normal}, one branch of \eqref{eq:branch} and one choice of differences in \eqref{eq:slope}. Call this a group. The digit vector $x$ remains a summation variable. Inside this group use the following order.
+\begin{enumerate}
+ \item Form the truncated unit powers $U,U'$ of \eqref{eq:positives} and retain their coefficient arrays. Choose the interpolation nodes in \eqref{eq:nodes}.
+ \item For one node $\lambda$, evaluate the arrays there, prepare the data in Lemma~\ref{lem:nodeinput}, and run the local calculation of Lemma~\ref{lem:nodework}. Store its single answer $\widehat H(\lambda)$. Repeat for the other nodes.
+ \item Interpolate over $R$ only after the node values are available. Recover the low coefficients in $k$, then accumulate group and branch contributions in the order of Section~\ref{sec:lifting}.
+\end{enumerate}
+The same node in two groups counts as two calls. The branch multiplier \eqref{eq:branch} remains with the outer calculation.
+
+\begin{lemma}\label{lem:arrays}
+The number of node calls, including all search queries, is at most $\SM Y^2$. Outside the local calculations at most $\SM Y^8$ record operations suffice. All retained arrays and outer data occupy at most $\SM Y^2$ bits.
+\end{lemma}
+\begin{proof}
+The small-order scan, all centers and squared lengths, digit recovery, chain summands, branch choices and slope partitions together contribute a factor at most $\SM$. Indeed $B\le\SM$, the point list has length $O(\sqrt n)$, and $d\log(2g+4)=O(\sqrt n)$. During digit recovery we try all possible values of the next digit and continue along a single nonzero subsum. Thus only one path of further searches is needed per nonzero sum. Point counting, primary reduction and the fixed column calculations take polynomial bit time. To prepare each group, construct at most $2g$ nonempty weight tables by Lemma~\ref{lemma:shells}. Computing their common denominators, multiplying them, finding the $p$-adic valuation by repeated division and constructing $M_0$ take at most $\SM$ bit operations in total. Each group has $N\le\SM Y^2$ nodes by \eqref{eq:nodes}.
+
+\head{Truncated series}
+For one group $K\le\SM Y^2$. Ordinary convolution and coefficient recursion give addition, multiplication and inversion of unit series through degree $K$ in $O(K^2)$ coefficient operations and $O(K)$ records. Repeated squaring handles signed integer powers with polynomially many exponent bits. Horner composition with zero constant term takes $O(K^3)$ operations and $O(K)$ records. These bounds apply also to the lifted units over $R$.
+
+The five implicit series in Section~\ref{sec:tate} can be found one coefficient at a time. At order $j$ set the new coefficients to zero, recompute the residual through degree $j$ and use the constant Jacobian to correct them. The initial derivatives for the point parameters similarly solve the remaining scalar equations. The series \eqref{eq:tatex} and \eqref{eq:tatey} need at most $\sum_{u=1}^K\lfloor K/u\rfloor=O(K\log(2K))$ pairs. At each pair a bounded number of truncated powers suffices, as $U$ and $1-U$ are units. For a fixed theta base there are only $O(1+\sqrt K)$ triangular indices. The invariant series and $\Lambda$ have the same or smaller cost. Thus even recomputing the residual from scratch at all $K$ orders costs at most $\SM K^4$ operations. Accumulate one term at a time and reuse the power buffers, for $\SM K$ bits. The reversion of $t(S)$, the branch projection and the fixed powers in \eqref{eq:positives} fit these bounds as well. The variable angles in \eqref{eq:cone} are described by quadratic expressions and constraints. We never form an array indexed by all their values.
+
+\head{Evaluation and interpolation}
+Enumerate distinct nonzero residues and lift them. Evaluating all the fixed representative polynomials at all the nodes by Horner's rule costs at most $\SM NK$ operations. Copying the short data for each node and storing its result costs at most $\SM N$ operations, as shown next. Ordinary Lagrange interpolation, forming each basis polynomial afresh by multiplication by linear factors, needs $O(N^3)$ ring operations and $O(N)$ records. Dividing the low coefficients as in Section~\ref{sec:lifting} costs at most $\SM K$ operations. In particular the long part of the algorithm has at most
+\[
+              \SM\big(K^4+NK+N^3+K+N\big)\le\SM Y^8
+\]
+operations, with $K,N$ replaced by their largest bounds over groups. The live arrays occupy at most $\SM(K+N)$ bits. This includes the accumulated low coefficients and room for the final composition.
+\end{proof}
+
+\subsection{Exactly what crosses the origin}
+
+\begin{lemma}[Data for one node]\label{lem:nodeinput}
+For a fixed group and node $\lambda$, a copy of at most $\SM$ bits suffices to determine $\widehat H(\lambda)$ without access to any series coefficient, any other node, or the partially interpolated answer. The return value is a single element of $R$.
+\end{lemma}
+
+\begin{proof}
+Use the following data. All indices and loop bounds in this description are supplied by value.
+\begin{enumerate}
+ \item The ring parameters $p,m,M_0,\widetilde f$, the node $\lambda$, and the two values $U(\lambda),U'(\lambda)$ for every shifted pair in \eqref{eq:positives}. Both representatives are evaluated separately. In particular $U'(\lambda)$ is not computed by inverting $U(\lambda)$.
+ \item The shift $J_0$, the bound $C$, the coefficient lists in the basis \eqref{eq:ibasis}, the exponent $E$, and the affine signs and interval tests for the chosen differences. The signs include the choice of side when a difference is expanded.
+ \item The quadratic forms $J_i$, integer bounds $m_i$ and their separate tables of cleared weights reduced modulo $M_0$. A point mass or a constant table may instead be specified by its parameters.
+\end{enumerate}
+There are polynomially many unit powers. Each value in $R$ uses $O(m\log(2M_0))\le\SM$ bits. In particular the potentially large $p$-adic precision is allowed here. The number of integer variables is $s=O(\sqrt n)$. Each quadratic has at most $\binom{s+2}{2}$ coefficients and their bit lengths are polynomial in $n$. The angle and affine test bounds involve powers of $B$ through $2g$ and polynomial expressions in $K$ and short bounds. Their binary lengths are polynomial in $n$ as well. There are at most $2g+2$ tables. The low tables have lengths at most $B^2n^{O(1)}$ each, and each of the other lengths is at most $\SM$. Storing them separately costs the sum of their lengths times the bit cost of an entry.
+
+To verify sufficiency, write $E(z)=\sum_j e_j P_j(z)$ in \eqref{eq:ibasis}. Form $\lambda^{e_j}$ and $\lambda^{-e_j}$ from the copy of $\lambda$ and apply the same shift. This is possible since $\lambda$ is a unit. After expanding the differences, set a summand to zero before evaluating any powers if some $J_i(z)>m_i$. On the remaining finite set $|z_i|\le C$, and each side uses terms of the form
+\begin{equation}\label{eq:localterm}
+  (-1)^{\sigma(z)}
+  \prod_i a_{i,J_i(z)}
+  \prod_\nu\ind_{I_\nu}(p_\nu(z))
+  \prod_j b_j^{P_j(z)+J_0}(b'_j)^{J_0}.
+\end{equation}
+Here $b_j,b'_j$ are either the supplied representative values or the powers of $\lambda$ just formed. The weight $a_{i,j}$ denotes the integer representative in $[0,M_0)$, acting on $R$ by scalar multiplication. Section~\ref{sec:arithmetic} reduces this integer modulo each auxiliary prime. The two sides of each difference share the values and shifts. On the finite set all shifted exponents are strictly positive, so even zero bases and nonunits are allowed. The later extension off this set in \eqref{eq:filter} uses quadratic phases after passing to nonzero auxiliary values.
+
+Equation~\eqref{eq:localterm} is a description of the sum. It supplies all data for Section~\ref{sec:arithmetic} without listing the summands. That section performs the auxiliary interpolation and CRT on the copy. Adding the signed sides in $R$ gives exactly $\widehat H(\lambda)$, before the division of Section~\ref{sec:lifting}. No further information from the group is needed.
+\end{proof}
+
+\head{Why the two values travel together}
+Take $R=\Z/9\Z$, $K=2$, $U(t)=1+2t$ and $U'(t)=1-2t+4t^2$. Their product is $1$ modulo $t^3$. Nevertheless at $\lambda=2$ their values are $5$ and $4$, whereas $5^{-1}=2$ in $R$. At $\lambda=1$ both values are the nonunit $3$. This local example only concerns the evaluation of the representatives. It requires no full set of interpolation nodes.
+
+\subsection{Time and live data inside the node calculation}
+
+\begin{lemma}\label{lem:nodework}
+Starting with the data of Lemma~\ref{lem:nodeinput}, the entire evaluation of one node uses at most $\SM Y^4 n^{d/2}$ short-record operations. The simultaneously live data, including all suspended loops, occupy at most $\SM$ bits.
+\end{lemma}
+
+\begin{proof}
+We give the bounds from the outermost numerical loop inwards. There are at most $2^d\le\SM$ choices of signs, processed in succession.
+
+\head{Exact outer arithmetic}
+The positive shift gives $W\le3J_0 r$ where $r$ counts all pairs, including those for $E$. Thus $D_Z$ and $\log_2(2U_Z)$ of Section~\ref{sec:arithmetic} are at most $\SM$. The auxiliary primes and their number are bounded by $\SM$. At any one prime, primitive roots, power tables and the interpolation data in the variable $X$ fit in $\SM$ bits. Stop CRT as soon as the product exceeds $2U_Z$. With $\ell_{\max}$ the largest prime tried, the CRT registers for all coefficients together have length at most
+\[
+     O\big((D_Z+1)(\log_2(2U_Z)+\log_2\ell_{\max}+1)\big)\le\SM .
+\]
+This includes the integer lifts needed at that node. The work for this arithmetic outside the sums is at most $\SM$.
+
+\head{Fourier coefficients and sums}
+At the auxiliary point the weights have been reduced again, so we use $A_*=\ell$ in \eqref{eq:filter}. Compute the individual table factors for the current frequency by separate scans. The product of the periods controls the number of iterations, not the length of a stored array. A mixed-radix counter uses $O(1+\log_2 N_f)$ bits. Proposition~\ref{proposition:frequencies} bounds the total number of interval sums for one node by $\SM Y^4$, including all the auxiliary choices.
+
+After the two reductions the quantities $\log_2 N_f$, $\log_2 B_*$, $\log_2 W_f$ and the precision requests are polynomial in $n$. In particular the large lifted modulus is never used as a precision request. For example, if each table factor is rounded on a grid with $q_1$ fractional bits and each interval sum has $q_2$ fractional bits, one may accumulate their products exactly using
+\[
+ hq_1+q_2+
+ \left\lceil\log_2\!\big(N_f(1+B_*)(1+W_f)\big)\right\rceil+4
+\]
+bits per real component, with the errors specified in Section~\ref{sec:arithmetic}. The bound uses the sum of absolute magnitudes, so cancellation incurs no additional word length. The transform of $f$ adds only polynomially many bits.
+
+\head{Intervals and Gaussian calls}
+There are at most $d$ intervals and $\log_2(2L)=O(X_n)$. Theorem~\ref{theorem:windows} gives the operation count per tuple
+\begin{equation}\label{eq:onewindow}
+    2^{O(\sqrt n+d\log\log(n+4))}(1+X_n)^d n^{O(1)}
+        \le \SM n^{d/2},
+\end{equation}
+since $d\log\log(n+4)=O(\sqrt n)$. The scale groups in \eqref{eq:scales} are again generated from mixed-radix counters. Their number can be large, but its logarithm is $O(X_n)$. The common rational denominators of Section~\ref{sec:windows} have polynomial bit length, as do the numerators of partial sums. In particular the absolute mass in \eqref{eq:shortbox} before its outer factors is at most $2^b(2JP')^d$. Each short-box path is processed separately.
+
+The dimension of the unrestricted Gaussian is $O(\sqrt n+d\log\log(n+4))=O(\sqrt n)$. Its precision and input length are polynomial in $n$. In Appendix~\ref{app:gaussian}, select the largest approximate real diagonal entry and apply the zero test. When recursion is needed, form the selected column sum and release its lattice tables before making the single recursive call. The column sum, the chosen index and the remaining data in a suspended frame use polynomially many bits. The depth is polynomial. Only one set of closest-vector lists and two adjacent doubling tables need to be active. Their combined length is at most $\SM$.
+
+Thus the live storage consists of the copied input, the outer arithmetic data, one set of counters and accumulators for the enclosing loops, and the workspace of one Gaussian call. These lengths add. The operation counts multiply over loops, giving the asserted bound from \eqref{eq:onewindow}.
+\end{proof}
+
+\subsection{A one-tape implementation}
+
+\begin{lemma}[Local access on a single tape]\label{lem:locality}
+Suppose the outer computation has $G$ short-record operations on at most $S$ live bits. It makes $N_0$ calls. Each call receives arguments by value and returns one short record. It uses at most $S_0$ live bits including the arguments and result, and has at most $L_0$ record operations. The space bounds include record headers, counters and saved control. Charge to $G$ the preparation and copying of each argument record and the transfer of each result. Let $R_0$ bound the length of a short record and assume $R_0\ge\lceil\log_2(2+S+S_0)\rceil$. The computation can be implemented on one two-sided tape in at most
+\begin{equation}\label{eq:twozones}
+ (1+R_0)^{O(1)}
+ \left[(G+N_0+1)(1+S+S_0)+N_0(L_0+1)(1+S_0)\right]
+\end{equation}
+transitions, with the head at the origin upon entry to and exit from each call. The programs for the record operations are fixed and take polynomial time on short operands.
+\end{lemma}
+
+\begin{proof}
+Use one alphabet with a fixed number of tracks. The origin has a permanent marker until final cleanup. The two occupied intervals grow in opposite directions.
+\begin{center}
+\small\sffamily
+\setlength{\fboxsep}{5pt}
+\color{ink}
+\colorbox{accent!9}{\strut$\longleftarrow$\enspace Local data and work}
+\colorbox{ink}{\strut\color{white}Origin}
+\colorbox{ink!8}{\strut Stored arrays and saved control\enspace$\longrightarrow$}
+\end{center}
+Store records consecutively with self-delimiting indices and lengths, and maintain an end marker on each side. Include the record headers in the space counts. A bounded number of additional tracks carry a travelling counter and short buffers. To inspect the next data cell, shift the travelling information by one cell on these tracks. A sweep over the buffer, preserving a symbol in the control as needed, does this in polynomial time in its length. The buffer extends away from the origin. A positional counter needs $O(\log(2+S+S_0))=O(R_0)$ bits. In our application its length is polynomial in $n$. For a scan restricted to the left, the buffer and the end test also stay on the left.
+
+Access to a bounded number of records takes a bounded number of scans. Insertion and deletion can move the intervening suffix by at most one short-record length, by copying backwards on extension and forwards on contraction. Reuse freed space and clear the old tail. These operations cost at most a polynomial in $1+R_0$ per cell traversed. Local arithmetic on short inputs can use a separate, reusable polynomial-size buffer growing away from the origin. Its cost is absorbed in the same polynomial factor. The extra buffer does not have to be traversed on every step of an arithmetic operation.
+
+The outer program may traverse both intervals, and pays the first term of \eqref{eq:twozones}. Before a call, copy the arguments onto the left and put the head over the marker. All control information needed to resume the outer program stays on the right or in the finite control. During the call each instruction operates on a left-hand record or the marker. The fixed call program can use the marker as a reflecting endpoint. By induction on transitions, changing any cells strictly to the right leaves the complete local trajectory unchanged. No cell strictly to the right is written during the call.
+
+On completion, locate the single result record, carry it in the short buffer to the marker, erase the temporary left interval on the other tracks and return the head to the marker. This needs at most a constant number of additional left scans up to the short-buffer factor. The second term of \eqref{eq:twozones} follows. Moving the result to its destination is an outer operation. In particular the number of local steps does not multiply the length of the right interval.
+\end{proof}
+
+\subsection{The resulting clock}
+
+\begin{proof}[Proof of Theorem~\ref{theorem:search}]
+The support in Proposition~\ref{proposition:gate} and isolation in Section~\ref{sec:search} give the order and the least solution or certify absence. Sections~\ref{sec:tate}--\ref{sec:lifting} reduce each query to finitely many node values. Section~\ref{sec:arithmetic} recovers them exactly, since the estimates in Section~\ref{sec:windows} and Appendix~\ref{app:gaussian} guarantee the rounding.
+
+Use increasing order in the coordinate representations whenever a choice is required. If the prescribed shifts or distinct residues are unavailable, compute the answer by consecutive multiples until the first return. For the shifts there are $O(a)$ exclusions and the base has passed the small-order test. For the nodes the required number is $2^{o(n)}<q-1$ eventually. Thus the fallback affects only bounded input sizes. The machine can try the lists or test their sizes directly.
+
+Apply Lemma~\ref{lem:locality} with the two calculations of Lemmas~\ref{lem:arrays} and~\ref{lem:nodework}. The interface in Lemma~\ref{lem:nodeinput} contains no references to right-hand data. The bounds are
+\begin{equation}\label{eq:stagecosts}
+ \begin{aligned}
+ G&\le\SM Y^8, & S&\le\SM Y^2, & R_0&\le\SM,\\
+ N_0&\le\SM Y^2, & L_0&\le\SM Y^4 n^{d/2}, & S_0&\le\SM .
+ \end{aligned}
+\end{equation}
+For clarity, even a complete scan of both intervals for each short record copied across the origin costs a total of at most $\SM Y^4$ over all nodes. The preceding Horner evaluations cost at most $\SM Y^6$ transitions after the scan charge. Both allowances are already in the first term of \eqref{eq:twozones}. A short-record operation internal to a node costs only $\SM$ transitions. Together these give
+\begin{equation}\label{eq:clockfinal}
+       T\le\SM\big(Y^{10}+Y^6 n^{d/2}\big).
+\end{equation}
+
+The input is parsed on the original tape. Its length and the output length are $O(n)$. The final erasure, placement of the answer and return to the origin need only the outer scan allowance. Splitting write and move instructions costs a fixed factor. The integer bounds, counters and precision choices are generated by the program. Its control is independent of the input. The occupied length, including working buffers, is at most $\SM Y^2$ bits.
+
+From \eqref{eq:parameters}, $\log_2Y=n/d+O(\sqrt n)$. To optimize the upper bound, consider integer dimensions with $d\sim\alpha\sqrt{n/\log_2 n}$ for a real parameter $\alpha>0$. Only the integer rule \eqref{eq:parameters} will be used by the machine. Then
+\[
+ \frac{\log_2Y}{X_n}\longrightarrow\frac1\alpha,\qquad
+ \frac{d\log_2 n}{2X_n}\longrightarrow\frac\alpha2 .
+\]
+Since $\log_2\SM=o(X_n)$, taking the logarithm in \eqref{eq:clockfinal} gives
+\[
+ \limsup_{q\to\infty}\frac{\log_2 T}{X_n}
+     \le\max\left\{\frac{10}{\alpha},\frac6\alpha+\frac\alpha2\right\}.
+\]
+For $\alpha=\sqrt{12}$ the second term is $\sqrt{12}$ and the first is strictly smaller. Finally $(\ln2)X_n\sim\scale$. To match the exact clock of Section~\ref{sec:formal}, write $T_q$ for the maximum number of transitions over valid inputs of field size $q$, using zero for an empty set. For $q\ge3$ use
+\[
+          t(q)=\max\{T_q,\lceil\exp(\sqrt{12}\,\scale)\rceil\}.
+\]
+Fill in the smaller arguments separately. The normalized logarithm of this upper bound tends to $\sqrt{12}$. The machine receives no clock as input.
+\end{proof}
+
+\head{Choice of parameter}
+The excess of $6/\alpha+\alpha/2$ over $\sqrt{12}$ is $(\alpha-\sqrt{12})^2/(2\alpha)$. Thus $\sqrt{12}$ minimizes this upper bound. This calculation gives no lower bound for other implementations.
+
+\head{Scope of verification}
+The archived theorem in Section~\ref{sec:formal} proves an existential time constant. The sphere algorithm, lifting procedure, local evaluation schedule and estimates in \eqref{eq:stagecosts} are justified here by mathematical arguments. Two supplementary Lean calculations check the invariance of a given confined tape run under changes outside its interval and the clock calculation under stated cost bounds. They take confinement and cost bounds as hypotheses. The explicit constant for this algorithm has no end-to-end formal verification.
+
+\head{Provenance}
+Kaiyi Zhang set the research objective. OpenAI Codex contributed substantially to the design, derivations, formalization, finite tests and writing. The manuscript is primarily AI-generated. As of this version, no part of the work has been both checked and understood by a human.

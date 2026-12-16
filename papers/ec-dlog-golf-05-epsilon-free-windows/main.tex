@@ -1,0 +1,977 @@
+% Status: preprint.
+\documentclass{deadmath-paper}
+\hypersetup{pdfauthor={Joshua Babb, Brandon Goodell, Rigo Salazar, Freeman Slaughter, Luke Szramowski},pdftitle={Epsilon-free rational Gaussian windows and minimal damped congruence periods}}
+
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\F}{\mathbb F}
+\newcommand{\e}{\mathbf e}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\poly}{\operatorname{poly}}
+
+\title{Epsilon-free rational Gaussian windows and minimal damped congruence periods}
+\shorttitle{Epsilon-free rational Gaussian windows}
+\author{Joshua Babb \and Brandon Goodell \and Rigo Salazar \\ Freeman Slaughter \and Luke Szramowski}
+\date{December 16, 2026}
+\dmsseries{Research Preprint}
+\dmsnumber{CS-DMS-2026-ECDLP-05}
+\dmsmsc{11Y16, 11G20, 42A38, 68Q25}
+\dmskeywords{Lattice Gaussian sums, affine window evaluation, Poisson summation, damped congruences, discrete logarithms}
+\dmshash{auto}
+
+\begin{document}
+
+\maketitle
+
+\begin{dmsabstract}
+In the December 2026 subexponential elliptic-curve discrete logarithm
+preprint, Sections~8 and~9 reduce each scalar node evaluation to unrestricted
+lattice Gaussian sums with rational quadratic phase. We simplify both sections
+while preserving the exact external interfaces of Proposition~8.1 and
+Theorem~9.1. First, using the simultaneous rational Pythagorean triple pair
+$(a,b,\sigma_1^2)=(1/4,7/4,15/16)$ satisfying $a^2+\sigma_1^2=1$ and
+$b^2+\sigma_1^2=4$, we express every dyadic Gaussian difference
+$F(x)-F(x/2)$ and $F(x)-F(x-1)$ directly as an exact convolution against a
+rational-exponent Gaussian kernel $\sigma_1^{-1}\exp(-\pi(x-u)^2/\sigma_1^2)$.
+Discretizing in $u$ via Poisson summation deletes Section~9.2's entire
+$(1024\Lambda_0+1)$-node complex $\epsilon$-contour extrapolation and lowers
+the per-group working precision from $P=16{,}384\,\Lambda_0$ to
+$P<\Lambda_0$, cutting intermediate bit precision by more than $16{,}384\times$.
+Second, we keep the half-integer Fourier indices $j\in\Z^d$ unconstrained in
+the algorithm and split $\|j\|_\infty\le J$ from $\|j\|_\infty>J$ in the proof
+alone using a $J$-free amplitude bound $B_2=2^b(4D)^d$ and the pole-free node
+bound $|A(1/P_q,2j+1)|\le 1/2$, preserving the $2d$ short-box dimension of
+Lemma~9.2 while proving that period-$2D$ aliasing forbids unboxing the
+quadrature index $m_i$. Third, cancelling satisfied constraint differences in
+Section~8.2 before extracting mass reduces every damped congruence period from
+$L'_i=8h(m_i+1)$ to $L'_i=m_i+1$, deleting the $(8h)^h$ frequency multiplier,
+making exact point equations ($m_i=0$) frequency-free, and pairing with an
+elementary binomial bound $J=8T\lceil\log_2(2T)\rceil$ ($T\ge 4$) in
+Section~8.1.
+\end{dmsabstract}
+\raggedbottom
+
+\section{Overview and preserved external interfaces}\label{sec:intro}
+
+This note refines Sections~8 and~9 of \cite{base} while leaving
+Sections~1\textendash7, the single-tape schedule of Section~10, and the
+unrestricted lattice Gaussian sum routine of Appendix~A unchanged. Throughout
+we write $\e(t)=\exp(2\pi it)$, denote by $n$ the input bit-length scale of
+\cite[Section~3]{base}, and write $X_n=\sqrt{n\log_2 n}$ and $D_*=2^{o(X_n)}$
+for a subexponential factor of the form $2^{O(\sqrt n)}n^{O(1)}$ as in
+\cite[Sections~3 and~10]{base}.
+
+Sections~8 and~9 of \cite{base} communicate with the rest of the algorithm
+solely through two external statements:
+\begin{enumerate}
+\item[(1)] \emph{Scalar-node reduction} (\cite[Proposition~8.1]{base}). At
+each scalar interpolation node of \cite[Section~7]{base}, exact integer
+reconstruction via auxiliary primes $\ell$ and damped finite Fourier
+congruences reduces node evaluation to at most $D_*Y^4$ calls of the form
+\begin{equation}\label{eq:window}
+ \sum_{z\in\Z^s}e^{-\pi G(z)}\e(Q(z))
+ \prod_{i=1}^{d'}\one_{[a_i,a_i+L_i)}(p_i(z)),
+\end{equation}
+where $s=O(\sqrt n)$, $d'\le d$, $\log_2(2\max_i L_i)=O(X_n)$ on nonempty
+interval lists, $p_i$ are integral affine, $G$ and $Q$ are rational polynomials
+of degree at most two on $\R^s$ with the quadratic part of $G$ positive
+definite, and the requested bit accuracy $M$, the negative lower bound on
+$\min_{\R^s}G$, and the logarithm of a lattice mass bound are polynomial in $n$.
+\item[(2)] \emph{Joint affine-interval evaluation} (\cite[Theorem~9.1]{base}).
+Given $d\ge 0$ integer half-open intervals $[a_i,a_i+L_i)$ of lengths
+$1\le L_i\le L$, rational $G,Q$ of degree at most two on $\R^s$ with positive
+definite quadratic part of $G$, integral affine $p_i$, and polynomial-size
+nonnegative integers $M,b$ satisfying
+\begin{equation}\label{eq:gmass}
+ \min_{\R^s}G\ge -b,\qquad \sum_{z\in\Z^s}e^{-\pi G(z)}\le 2^b,
+\end{equation}
+the sum \eqref{eq:window} (with $d'=d$) is approximated within complex absolute
+error $2^{-M}$ in deterministic bit time
+\begin{equation}\label{eq:wintime}
+ 2^{O(s+d\log\log(n+4))}\bigl(1+\log_2(2L)+\log_2(n+2)\bigr)^d n^{O(1)}
+\end{equation}
+and $2^{O(s+d\log\log(n+4))}n^{O(1)}$ working bits, making sequential calls
+only to \cite[Theorem~A.1]{base}.
+\end{enumerate}
+
+In \cite{base}, establishing these two reductions incurs three internal costs:
+\begin{itemize}
+\item To damp periodic wrap-around in the half-integer Fourier expansion of the
+dyadic endpoint differences $F(x_i)-F(y_i)$, \cite[Section~9.2]{base} inserts a
+complex parameter $\exp(-\pi\epsilon\sum_i x_i(z)^2)$, evaluates at
+$l_0+1=1024\Lambda_0+1$ nodes $\epsilon_j=2+j/(64l_0)$, and extrapolates to
+$\epsilon=0$ across a Cauchy disk of ratio $129/131$. Because the Lagrange
+weights grow as $2^{10l_0}$, every node must be evaluated to working precision
+$P_{\mathrm{base}}=16l_0=16{,}384\,\Lambda_0$.
+\item In \cite[Section~9.4]{base}, the reciprocal-removal amplitude bound
+$B_2=2^b(8J)^d$ depends on the half-integer frequency cutoff $J$, forcing
+$-J\le j_i<J$ to be retained as a finite box constraint inside the short-box
+contraction of \cite[Lemma~9.2]{base}.
+\item In \cite[Section~8.2]{base}, bounding each table exponent by $\pi P_f$
+before cancelling satisfied constraints inflates every congruence period to
+$L'_i=8h(m_i+1)$, multiplying the frequency count $N_f$ by $(8h)^h$ and
+forcing $8h$ Fourier phases even on exact point equations $J_i(z)=0$. In
+\cite[Section~8.1]{base}, auxiliary prime trial division runs up to the
+quadratic bound $J=16T^2$.
+\end{itemize}
+
+Sections~\ref{sec:conv}\textendash\ref{sec:arithmetic} remove all three
+overheads by elementary identities while keeping the statements of
+\cite[Proposition~8.1 and Theorem~9.1]{base} intact.
+
+\section{Epsilon-free rational Gaussian convolution}\label{sec:conv}
+
+Put
+\begin{equation}\label{eq:phif}
+ \Phi(x)=\int_{-\infty}^x e^{-\pi v^2}\,dv,\qquad
+ F(x)=\Phi(x)-\frac12=\int_0^x e^{-\pi v^2}\,dv.
+\end{equation}
+Then $F$ is odd and smooth on $\R$, with $|F(x)|<1/2$ and $F'(x)=e^{-\pi x^2}$.
+In \cite[Section~9.2]{base}, dyadic telescoping of each smoothed interval
+indicator produces $N_G=\prod_{i=1}^d(1+2J_i)$ scale groups. Up to an explicit
+sign, each coordinate factor in a group takes one of the two forms
+\begin{equation}\label{eq:twotypes}
+ f_{\mathrm{half}}(x)=F(x)-F(x/2),\qquad
+ f_{\mathrm{shift}}(x)=F(x)-F(x-1),
+\end{equation}
+evaluated at an affine rational argument $x_i(z)=(p_i(z)-e_i)/\sigma_i$.
+
+\begin{theorem}[Epsilon-free rational Gaussian convolution]\label{thm:conv}
+Set the rational parameters
+\begin{equation}\label{eq:rationaltriple}
+ (a,b,\sigma_1^2)=\Bigl(\frac14,\frac74,\frac{15}{16}\Bigr),\qquad
+ \sigma_1=\frac{\sqrt{15}}{4},\qquad \frac{1}{\sigma_1^2}=\frac{16}{15}\in\Q,
+\end{equation}
+and define on $\R$ the smooth decaying integrands
+\begin{equation}\label{eq:gdefs}
+ g_{\mathrm{half}}(u)=F(4u)-F(4u/7),\qquad
+ g_{\mathrm{shift}}(u)=F(4u)-F(4u-4).
+\end{equation}
+\begin{enumerate}
+\item[(i)] Because $a^2+\sigma_1^2=1/16+15/16=1$ and
+$b^2+\sigma_1^2=49/16+15/16=4$ give $\sqrt{a^2+\sigma_1^2}=1$ and
+$\sqrt{b^2+\sigma_1^2}=2$, exact Gaussian convolution holds for all $x\in\R$:
+\begin{align}
+ F(x)-F(x/2)&=\int_{-\infty}^\infty g_{\mathrm{half}}(u)
+  \frac{1}{\sigma_1}e^{-\pi(x-u)^2/\sigma_1^2}\,du,\label{eq:convhalf}\\
+ F(x)-F(x-1)&=\int_{-\infty}^\infty g_{\mathrm{shift}}(u)
+  \frac{1}{\sigma_1}e^{-\pi(x-u)^2/\sigma_1^2}\,du.\label{eq:convshift}
+\end{align}
+\item[(ii)] For any integer $T_0\ge 1$, put $S_0=\lceil\sqrt{T_0}\rceil$ and
+\begin{equation}\label{eq:hmzero}
+ h=\frac{1}{5\lceil\sqrt{T_0}\rceil}=\frac{1}{5S_0},\qquad
+ M_0=\Bigl\lceil\frac{2.5\lceil\sqrt{T_0}\rceil}{h}\Bigr\rceil
+    =\Bigl\lceil\frac{25}{2}S_0^2\Bigr\rceil.
+\end{equation}
+For $\star\in\{{\mathrm{half}},{\mathrm{shift}}\}$, define the finite quadrature sum
+\begin{equation}\label{eq:fapprox}
+ \widetilde f_\star(x)=\frac{h}{\sigma_1}\sum_{m=-M_0}^{M_0}
+  g_\star(mh)\,e^{-\pi\frac{16}{15}(x-mh)^2}.
+\end{equation}
+Then uniformly across all $x\in\R$,
+\begin{equation}\label{eq:quaderr}
+ \bigl|\widetilde f_\star(x)-f_\star(x)\bigr|<2^{-4T_0},\qquad
+ |\widetilde f_\star(x)|<2.
+\end{equation}
+\item[(iii)] In \cite[Section~9.2]{base} (writing $b_0$ for the mass exponent in
+\eqref{eq:gmass} to distinguish it from $b=7/4$ above), setting $T_0=\Lambda_0$
+with $\Lambda_0=M+b_0+5d+\lceil\log_2 N_G\rceil+32$ and replacing each factor
+$f_i(x_i(z))$ directly at $\epsilon=0$ by $\widetilde f_i(x_i(z))$ changes a
+scale-group sum by less than $d2^{b_0+d-1-4\Lambda_0}<2^{-3\Lambda_0}$. This
+deletes the entire $(1024\Lambda_0+1)$-node complex $\epsilon$-extrapolation of
+\cite[Section~9.2]{base} and lowers the required per-group working precision
+from $P_{\mathrm{base}}=16l_0=16{,}384\,\Lambda_0$ to
+\begin{equation}\label{eq:pnew}
+ P=M+\lceil\log_2 N_G\rceil+4<\Lambda_0,
+\end{equation}
+reducing both per-group and inner working bit precisions by more than
+$16{,}384\times$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), fix any $\gamma>0$ and $\delta\in\R$, and consider
+\[
+ I_{\gamma,\delta}(x)=\int_{-\infty}^\infty\Phi\bigl(\gamma(x-w)-\delta\bigr)
+  \frac{1}{\sigma_1}e^{-\pi w^2/\sigma_1^2}\,dw.
+\]
+Because $0<\Phi<1$ and $\Phi'(t)=e^{-\pi t^2}\le 1$, dominated convergence
+permits differentiation under the integral sign. Put
+$\tau=\sqrt{\gamma^2\sigma_1^2+1}$. Completing the square in $w$ yields
+\[
+ \bigl(\gamma(x-w)-\delta\bigr)^2+\frac{w^2}{\sigma_1^2}
+ =\frac{\tau^2}{\sigma_1^2}
+  \Bigl(w-\frac{\gamma\sigma_1^2(\gamma x-\delta)}{\tau^2}\Bigr)^2
+  +\frac{(\gamma x-\delta)^2}{\tau^2}.
+\]
+Using $\int_{-\infty}^\infty e^{-\pi\tau^2 v^2/\sigma_1^2}\,dv=\sigma_1/\tau$,
+we obtain
+\[
+\begin{aligned}
+ I'_{\gamma,\delta}(x)
+ &=\frac{\gamma}{\sigma_1}\int_{-\infty}^\infty
+  \exp\Bigl(-\pi\bigl(\gamma(x-w)-\delta\bigr)^2-\frac{\pi w^2}{\sigma_1^2}\Bigr)\,dw\\
+ &=\frac{\gamma}{\tau}\exp\Bigl(-\pi\frac{(\gamma x-\delta)^2}{\tau^2}\Bigr),
+\end{aligned}
+\]
+which equals $\frac{d}{dx}\Phi((\gamma x-\delta)/\tau)$. As $x\to -\infty$,
+$\Phi(\gamma(x-w)-\delta)\to 0$ boundedly, so $\lim_{x\to -\infty}I_{\gamma,\delta}(x)=0$
+and hence $I_{\gamma,\delta}(x)=\Phi((\gamma x-\delta)/\tau)$ for all $x\in\R$.
+Subtracting $\frac12\int_{-\infty}^\infty\sigma_1^{-1}e^{-\pi w^2/\sigma_1^2}\,dw=\frac12$
+and changing variables $u=x-w$ gives
+\begin{equation}\label{eq:fconv}
+ \int_{-\infty}^\infty F(\gamma u-\delta)\frac{1}{\sigma_1}
+  e^{-\pi(x-u)^2/\sigma_1^2}\,du
+ =F\Bigl(\frac{\gamma x-\delta}{\sqrt{\gamma^2\sigma_1^2+1}}\Bigr).
+\end{equation}
+For $(\gamma,\delta)=(4,0)$ we have $\gamma=1/a$ and
+$\sqrt{\gamma^2\sigma_1^2+1}=a^{-1}\sqrt{\sigma_1^2+a^2}=4$, so the right-hand
+side of \eqref{eq:fconv} is $F(x)$. For $(\gamma,\delta)=(4/7,0)$ we have
+$\gamma=1/b$ and $\sqrt{\gamma^2\sigma_1^2+1}=b^{-1}\sqrt{\sigma_1^2+b^2}=8/7$,
+giving $F((4x/7)/(8/7))=F(x/2)$. For $(\gamma,\delta)=(4,4)$ the right-hand
+side is $F((4x-4)/4)=F(x-1)$. Subtracting the second and third cases from the
+first proves \eqref{eq:convhalf} and \eqref{eq:convshift}, and
+$1/\sigma_1^2=16/15$ reduces the Gaussian exponent to $-\pi\frac{16}{15}(x-u)^2$.
+
+For (ii), fix $x\in\R$ and $\star\in\{{\mathrm{half}},{\mathrm{shift}}\}$, and define
+\[
+ \psi_x(u)=g_\star(u)\frac{1}{\sigma_1}e^{-\pi(x-u)^2/\sigma_1^2},\qquad
+ \widehat{\psi_x}(\xi)=\int_{-\infty}^\infty\psi_x(u)\e(-\xi u)\,du.
+\]
+We bound $\widehat{\psi_x}(\xi)$ uniformly in $x$. Write
+$g_{\mathrm{shift}}(u)=\int_0^4 e^{-\pi(4u-s)^2}\,ds$. By
+Fubini's theorem and the substitution $v=4u-s$,
+\[
+ \widehat{g_{\mathrm{shift}}}(\eta)
+ =\int_0^4\Bigl(\int_{-\infty}^\infty e^{-\pi v^2}
+  \e\bigl(-\eta(v+s)/4\bigr)\,\frac{dv}{4}\Bigr)\,ds
+ =\frac14 e^{-\pi\eta^2/16}\int_0^4 e^{-\pi i\eta s/2}\,ds,
+\]
+so $|\widehat{g_{\mathrm{shift}}}(\eta)|\le e^{-\pi\eta^2/16}$ for all $\eta\in\R$.
+Similarly, $g_{\mathrm{half}}(u)=\int_{4/7}^4 \frac{\partial}{\partial\gamma}F(\gamma u)\,d\gamma
+=\int_{4/7}^4 u\,e^{-\pi\gamma^2 u^2}\,d\gamma$. Because the double integral
+$\int_{4/7}^4\int_{-\infty}^\infty |u|e^{-\pi\gamma^2 u^2}\,du\,d\gamma
+=\int_{4/7}^4(\pi\gamma^2)^{-1}\,d\gamma<\infty$ converges, Fubini's theorem and
+differentiation of $\int_{-\infty}^\infty e^{-\pi\gamma^2 u^2}\e(-\eta u)\,du
+=\gamma^{-1}e^{-\pi\eta^2/\gamma^2}$ with respect to $\eta$ yield, via
+$s=1/\gamma^2\in[1/16,49/16]$,
+\[
+ \widehat{g_{\mathrm{half}}}(\eta)
+ =\int_{4/7}^4\frac{\eta}{i\gamma^3}e^{-\pi\eta^2/\gamma^2}\,d\gamma
+ =\frac{\eta}{2i}\int_{1/16}^{49/16}e^{-\pi\eta^2 s}\,ds.
+\]
+Hence $|\widehat{g_{\mathrm{half}}}(0)|=0$, while for $\eta\ne 0$ the integral gives
+\[
+ \bigl|\widehat{g_{\mathrm{half}}}(\eta)\bigr|
+ =\frac{e^{-\pi\eta^2/16}-e^{-49\pi\eta^2/16}}{2\pi|\eta|}
+ \le\min\Bigl(\frac32|\eta|,\frac{1}{2\pi|\eta|}\Bigr)e^{-\pi\eta^2/16}.
+\]
+Since $\min(\frac32|\eta|,(2\pi|\eta|)^{-1})\le\sqrt{3/(4\pi)}<1$, we have
+$|\widehat{g_\star}(\eta)|\le e^{-\pi a^2\eta^2}$ ($a^2=1/16$) for both
+$\star\in\{{\mathrm{half}},{\mathrm{shift}}\}$ and all $\eta\in\R$.
+
+Because $u\mapsto\sigma_1^{-1}e^{-\pi(u-x)^2/\sigma_1^2}$ has Fourier transform
+$\zeta\mapsto\e(-x\zeta)e^{-\pi\sigma_1^2\zeta^2}$, converting the product in
+$u$ to convolution in frequency gives
+\[
+\begin{aligned}
+ \bigl|\widehat{\psi_x}(\xi)\bigr|
+ &=\Bigl|\int_{-\infty}^\infty\widehat{g_\star}(\eta)\e\bigl(-x(\xi-\eta)\bigr)
+  e^{-\pi\sigma_1^2(\xi-\eta)^2}\,d\eta\Bigr|\\
+ &\le\int_{-\infty}^\infty e^{-\pi a^2\eta^2-\pi\sigma_1^2(\xi-\eta)^2}\,d\eta.
+\end{aligned}
+\]
+Using $a^2+\sigma_1^2=1$ to complete the square,
+$a^2\eta^2+\sigma_1^2(\xi-\eta)^2=(\eta-\sigma_1^2\xi)^2+a^2\sigma_1^2\xi^2
+=(\eta-\frac{15}{16}\xi)^2+\frac{15}{256}\xi^2$, and integrating over $\eta$
+yields the $x$-independent bound
+\begin{equation}\label{eq:psihat}
+ \bigl|\widehat{\psi_x}(\xi)\bigr|\le\exp\Bigl(-\frac{15\pi}{256}\xi^2\Bigr)
+ \qquad\text{for all }x,\xi\in\R.
+\end{equation}
+Since $\psi_x$ and $\widehat{\psi_x}$ both have Gaussian decay, Poisson
+summation \cite[pp.~2\textendash4]{elkies} applies:
+$h\sum_{m\in\Z}\psi_x(mh)=f_\star(x)+\sum_{k\ne 0}\widehat{\psi_x}(k/h)$.
+Because $1/h^2=25S_0^2\ge 25T_0$ and $375\pi/(256\ln 2)>6.639$, the
+infinite-grid discretization error satisfies, for every $T_0\ge 1$ and $x\in\R$,
+\begin{equation}\label{eq:discretizeerr}
+\begin{aligned}
+ \Bigl|h\sum_{m\in\Z}\psi_x(mh)-f_\star(x)\Bigr|
+ &\le 2\sum_{k=1}^\infty e^{-(375\pi/256)T_0 k^2}\\
+ &\le\frac{2e^{-(375\pi/256)T_0}}{1-e^{-375\pi/256}}<3\cdot 2^{-6.63T_0}.
+\end{aligned}
+\end{equation}
+
+Next we bound the omitted tail $|m|>M_0$ uniformly in $x\in\R$. For every
+$t\ge 0$, substituting $v=t+w$ ($w\ge 0$) gives $v^2\ge t^2+w^2$ and hence
+\begin{equation}\label{eq:erftail}
+ \int_t^\infty e^{-\pi v^2}\,dv
+ \le e^{-\pi t^2}\int_0^\infty e^{-\pi w^2}\,dw=\frac12 e^{-\pi t^2}.
+\end{equation}
+For $|m|\ge M_0+1$, equation \eqref{eq:hmzero} gives
+$|u|=|m|h\ge(M_0+1)h>\frac52 S_0+\frac{1}{5S_0}$. Hence
+$\frac47|u|>\frac{10}{7}S_0\ge\frac{10}{7}\sqrt{T_0}$, and \eqref{eq:erftail}
+gives $|g_{\mathrm{half}}(mh)|\le\frac12 e^{-(100\pi/49)T_0}$. Moreover, for
+$S_0=1$ we have $M_0=13$ and $|u|\ge 14/5$, so
+$4(|u|-1)\ge 36/5>10/7=\frac{10}{7}S_0$, while for $S_0\ge 2$ we have
+$\frac37|u|>\frac{15}{7}>1$ and hence
+$4(|u|-1)>\frac{16}{7}|u|>\frac{10}{7}S_0$. Applying \eqref{eq:erftail} to
+$g_{\mathrm{shift}}(u)=\int_{4u-4}^{4u}e^{-\pi v^2}\,dv$ thus gives
+$|g_\star(mh)|\le\frac12 e^{-(100\pi/49)T_0}$ for both types and all
+$|m|>M_0$. Because $u\mapsto\sigma_1^{-1}e^{-\pi(x-u)^2/\sigma_1^2}$ is
+unimodal of maximum $1/\sigma_1$ and integral $1$, its Riemann sum over all
+$m\in\Z$ satisfies
+\begin{equation}\label{eq:kersum}
+ \frac{h}{\sigma_1}\sum_{m\in\Z}e^{-\pi(x-mh)^2/\sigma_1^2}
+ \le 1+\frac{h}{\sigma_1}
+ \le 1+\frac{4}{5\sqrt{15}}<1.21.
+\end{equation}
+Since $100\pi/(49\ln 2)>9.25$, the tail error across all $x\in\R$ is at most
+\[
+ \frac{h}{\sigma_1}\sum_{|m|>M_0}|g_\star(mh)|e^{-\pi(x-mh)^2/\sigma_1^2}
+ \le\frac12\Bigl(1+\frac{h}{\sigma_1}\Bigr)e^{-(100\pi/49)T_0}
+ <2^{-9.25T_0}.
+\]
+Adding \eqref{eq:discretizeerr} yields
+$|\widetilde f_\star(x)-f_\star(x)|<3\cdot 2^{-6.63T_0}+2^{-9.25T_0}<2^{-4T_0}$
+for every integer $T_0\ge 1$ (at $T_0=1$ the sum is $<0.032<0.0625=2^{-4}$).
+Since $|f_{\mathrm{half}}(x)|\le 1/2$ and $0<f_{\mathrm{shift}}(x)<1$, we also have
+$|\widetilde f_\star(x)|<1+2^{-4}<2$, proving \eqref{eq:quaderr}.
+
+For (iii), in any scale group of \cite[Section~9.2]{base} each exact factor
+satisfies $|f_i(x_i)|\le 1$ and $|\widetilde f_i(x_i)|<2$. Telescoping the
+$d$-fold product gives
+\[
+ \Bigl|\prod_{i=1}^d\widetilde f_i(x_i)-\prod_{i=1}^d f_i(x_i)\Bigr|
+ <d2^{d-1}2^{-4\Lambda_0}.
+\]
+Multiplying by $e^{-\pi G(z)}$ and summing over $z\in\Z^s$ using
+\eqref{eq:gmass} bounds the quadrature error of the group by
+$d2^{b_0+d-1-4\Lambda_0}<2^{-3\Lambda_0}$.
+Approximating each of the $N_G$ discretized group sums directly at $\epsilon=0$
+to absolute error $2^{-P-4}$ with $P = M + \lceil\log_2 N_G\rceil + 4$
+contributes total evaluation error at most $N_G 2^{-P-4}\le 2^{-M-8}$ across
+all groups, without any $\epsilon$-nodes or Lagrange weight amplification.
+Since $b_0\ge 0$ and $d\ge 1$, we have $\Lambda_0-P=b_0+5d+28\ge 33$, so the ratio
+$P_{\mathrm{base}}/P=16{,}384\,\Lambda_0/P$ exceeds $16{,}384$.
+Section~\ref{sec:unconstrained} verifies that the inner precision requested
+from \cite[Lemma~9.2]{base} also drops by strictly more than $16{,}384\times$.
+\end{proof}
+
+\begin{remark}\label{rem:rationalexponent}
+Rationality of $\sigma_1^2=15/16$ is essential for compatibility with
+\cite[Theorem~A.1]{base}: the coupled quadratic exponent
+$\sigma_1^{-2}\sum_{i=1}^d(x_i(z)-m_ih)^2=\frac{16}{15}\sum_{i=1}^d(x_i(z)-m_ih)^2$
+has exact rational coefficients in $(z,m)$, while the irrational normalization
+$\sigma_1^{-d}=(4/\sqrt{15})^d$ factors completely outside the lattice sum as a
+single global scalar shared across all $N_G$ scale groups.
+\end{remark}
+
+\section{Unconstrained lattice frequencies and preservation of the \texorpdfstring{$2d$}{2d} short box}\label{sec:unconstrained}
+
+Throughout this section we return to the notation of \cite[Theorem~9.1]{base},
+writing $b\ge 0$ for the mass exponent in \eqref{eq:gmass}. Assume $d\ge 1$
+(for $d=0$, invoke \cite[Theorem~A.1]{base} directly). Set
+$T_{\mathrm{end}}=M+b+d+32$, let $A_0$ be the least power of two with
+$A_0^2\ge 4T_{\mathrm{end}}$, and put $J_i=\lceil\log_2(2A_0L_i)\rceil$ as in
+\cite[Section~9.2]{base}, so the finest-scale smoothing error across $\Z^s$ is
+at most $d2^{b-4T_{\mathrm{end}}}$ and the number of scale groups is
+$N_G=\prod_{i=1}^d(1+2J_i)$. Fix one scale group, with target bit budget
+$\Lambda_0=M+b+5d+\lceil\log_2 N_G\rceil+32$, step $h=1/(5S_0)$ where
+$S_0=\lceil\sqrt{\Lambda_0}\rceil$, truncation $M_0=\lceil\frac{25}{2}S_0^2\rceil$,
+and per-group precision $P=M+\lceil\log_2 N_G\rceil+4$ from \eqref{eq:pnew}.
+
+In the fixed group, each coordinate $i\in\{1,\ldots,d\}$ contributes
+$g_i(m_ih)=F(u_{i,1}(m_i))-F(u_{i,2}(m_i))$, where the two rational affine
+functions of $m_i$ are $u_{i,1}(m_i)=4m_ih$ and either
+$u_{i,2}(m_i)=4m_ih/7$ (half-scale step) or $u_{i,2}(m_i)=4m_ih-4$ (unit
+shift). By Theorem~\ref{thm:conv}, we seek to approximate within $2^{-P-4}$ the
+discretized group sum
+\begin{equation}\label{eq:hdisc}
+\begin{aligned}
+ H_{\mathrm{disc}}=\Bigl(\frac{h}{\sigma_1}\Bigr)^d
+ \sum_{m\in[-M_0,M_0]^d}\ \sum_{z\in\Z^s}
+ &e^{-\pi G(z)-\pi\frac{16}{15}\sum_{i=1}^d(x_i(z)-m_ih)^2}\\
+ &\cdot\e(Q(z))\prod_{i=1}^d g_i(m_ih),
+\end{aligned}
+\end{equation}
+where $[-M_0,M_0]$ denotes $[-M_0,M_0]\cap\Z$.
+
+To avoid inflating the short-box dimension of \cite[Lemma~9.2]{base} from $2d$
+to $3d$ when introducing $m=(m_1,\ldots,m_d)$, we leave the half-integer
+Fourier indices $j=(j_1,\ldots,j_d)\in\Z^d$ completely unconstrained in the
+algorithm and split $\|j\|_\infty\le J$ from $\|j\|_\infty>J$ in the
+convergence proof alone. Put $r_j=2j+1$ for $j\in\Z$ and define
+\begin{equation}\label{eq:atdef}
+ A(t,r)=\frac{t}{\e(rt/2)-1}\quad(t\ne 0,\ rt\notin 2\Z),\qquad
+ A(0,r)=\frac{1}{\pi ir}.
+\end{equation}
+Define the non-circular parameters
+\begin{equation}\label{eq:noncirc}
+\begin{aligned}
+ R&=P+b+20d+32, & D&=8R, & B_2&=2^b(4D)^d,\\
+ l_1&=8(P+\lceil\log_2 B_2\rceil+32), & R_J&=8l_1, & J&=DR_J,\\
+ A_1&=64J+4l_1, & P_q&=A_1+q, & t_q&=1/P_q\quad(0\le q\le l_1),
+\end{aligned}
+\end{equation}
+together with the exact Lagrange weights at $t=0$ for the nodes
+$t_0,\ldots,t_{l_1}$ and their absolute sum bound:
+\begin{equation}\label{eq:weights}
+ \omega_q=\frac{(-1)^{l_1-q}P_q^{l_1}}{q!(l_1-q)!},\qquad
+ \sum_{q=0}^{l_1}|\omega_q|\le W_2=\bigl[2(A_1+l_1)\bigr]^{l_1}.
+\end{equation}
+Notice that $B_2$ depends only on $(b,d,D)$ and is completely independent of
+both $J$ and $M_0$, breaking the circularity between $B_2$ and $J$ in
+\cite[Section~9.4]{base}.
+
+For $t\in\{0,t_0,t_1,\ldots,t_{l_1}\}$, define the unconstrained lattice-frequency
+factors and group function
+\begin{align}
+ \mathcal G_i(m_i,t)&=\sum_{j_i\in\Z}e^{-\pi r_{j_i}^2/(4D^2)}A(t,r_{j_i})
+  \Bigl(\e\Bigl(\frac{r_{j_i}u_{i,1}(m_i)}{2D}\Bigr)
+       -\e\Bigl(\frac{r_{j_i}u_{i,2}(m_i)}{2D}\Bigr)\Bigr),\label{eq:gunconstr}\\
+ \mathcal H(t)&=\Bigl(\frac{h}{\sigma_1}\Bigr)^d
+  \sum_{m\in[-M_0,M_0]^d}\ \sum_{z\in\Z^s}
+  e^{-\pi G(z)-\pi\frac{16}{15}\sum_{i=1}^d(x_i(z)-m_ih)^2}\notag\\
+ &\qquad\qquad\qquad\qquad\qquad\cdot\e(Q(z))
+  \prod_{i=1}^d\mathcal G_i(m_i,t).\label{eq:hunconstr}
+\end{align}
+
+\begin{theorem}[Proof-only tail splitting and $2d$ short-box preservation]\label{thm:unconstrained}
+With the parameters \eqref{eq:noncirc}\textendash\eqref{eq:hunconstr}:
+\begin{enumerate}
+\item[(i)] At every interpolation node $t_q=1/P_q$ ($0\le q\le l_1$) and for
+every $j\in\Z$, the odd integer $r_j=2j+1$ satisfies $\e(r_j/(2P_q))\ne 1$ and
+\begin{equation}\label{eq:polefree}
+ A(1/P_q,2j+1)=-\frac{1}{2P_q}\sum_{k=0}^{P_q-1}
+  \e\Bigl(\frac{(2j+1)k}{2P_q}\Bigr),\qquad
+ \bigl|A(1/P_q,2j+1)\bigr|\le\frac12.
+\end{equation}
+In particular, $\mathcal G_i(m_i,t)$ and $\mathcal H(t)$ converge absolutely
+and are pole-free at $t=0$ and at every $t_q=1/P_q$.
+\item[(ii)] Uniformly for $|m_i|\le M_0$, the unconstrained $t=0$ series
+satisfies $|\mathcal G_i(m_i,0)-g_i(m_ih)|<2^{-2R}$, giving
+$|\mathcal H(0)-H_{\mathrm{disc}}|<2^{-P-6}$. Furthermore, extrapolating the
+unconstrained node values $\mathcal H(1/P_q)$ to $t=0$ satisfies
+\begin{equation}\label{eq:extraperr}
+ \Bigl|\sum_{q=0}^{l_1}\omega_q\mathcal H(1/P_q)-\mathcal H(0)\Bigr|<2^{-P-6}.
+\end{equation}
+\item[(iii)] Substituting \eqref{eq:polefree} into $\mathcal H(1/P_q)$ expands
+$\sigma_1^d\mathcal H(1/P_q)$ as a rational linear combination of $2^d$ sums
+over $s+d$ unconstrained integer variables $(z,j)\in\Z^s\times\Z^d$ and only
+$2d$ short-box variables $(m,k)\in[-M_0,M_0]^d\times[0,P_q)^d$. Evaluating each
+via \cite[Lemma~9.2]{base} (using Section~\ref{sec:arithmetic} for its damped
+congruences) preserves the $2d$ short-box dimension and proves
+\cite[Theorem~9.1]{base} within total absolute error $2^{-M}$ in the stated
+time and space bounds.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), since $r_j=2j+1$ is odd and $P_q\ge 1$ is an integer,
+$r_j/(2P_q)\notin\Z$, so $\zeta=\e(r_j/(2P_q))\ne 1$, while
+$\zeta^{P_q}=\e(r_j/2)=(-1)^{2j+1}=-1$. Summing the finite geometric series
+gives $\sum_{k=0}^{P_q-1}\zeta^k=(-1-1)/(\zeta-1)=-2/(\zeta-1)$, which yields
+the exact identity in \eqref{eq:polefree} for all $j\in\Z$. The triangle
+inequality over the $P_q$ unit-modulus summands gives
+$|A(1/P_q,2j+1)|\le P_q/(2P_q)=1/2$ for all $j\in\Z$, and at $t=0$ we likewise
+have $|A(0,2j+1)|=1/(\pi|2j+1|)\le 1/\pi<1/2$.
+
+By Poisson summation \cite[Section~9.3]{base}, for every $u\in\R$ and $D>0$,
+\begin{equation}\label{eq:halfpoisson}
+ \frac1D\sum_{j\in\Z}e^{-\pi(j+1/2)^2/D^2}\e\bigl((j+1/2)u/D\bigr)
+ =\sum_{k\in\Z}(-1)^k e^{-\pi(u-kD)^2}.
+\end{equation}
+Evaluating \eqref{eq:halfpoisson} at $u=0$ shows that
+\begin{equation}\label{eq:dsum}
+ \sum_{j\in\Z}e^{-\pi r_j^2/(4D^2)}
+ =D\Bigl(1-2\sum_{m=1}^\infty\bigl(e^{-\pi(2m-1)^2D^2}-e^{-\pi(2m)^2D^2}\bigr)\Bigr)<D.
+\end{equation}
+Since $|A(t,r_j)|\le 1/2$ and $|\e(r_ju_{i,1}/(2D))-\e(r_ju_{i,2}/(2D))|\le 2$
+for all $j\in\Z$ and $t\in\{0,t_0,\ldots,t_{l_1}\}$, equation \eqref{eq:dsum}
+gives $|\mathcal G_i(m_i,t)|<D$, and \eqref{eq:gmass} together with
+\eqref{eq:kersum} guarantees absolute convergence of $\mathcal H(t)$.
+
+For the first claim of (ii), recall $M_0h\le\frac52 S_0+\frac{1}{10S_0}$, so
+for every $|m_i|\le M_0$ both endpoints satisfy
+$\max(|u_{i,1}(m_i)|,|u_{i,2}(m_i)|)\le 4M_0h+4<10S_0+5$. Since
+$R-\Lambda_0=15d+4\ge 19$ and $\Lambda_0\ge(S_0-1)^2+1$, we have
+$R\ge S_0^2-2S_0+21$ and hence
+$2R-(10S_0+5)\ge 2(S_0-7/2)^2+25/2>0$. Thus $u_{i,1}(m_i)$ and $u_{i,2}(m_i)$
+always lie in $[-2R,2R]$. Integrating \eqref{eq:halfpoisson} term by term from
+$u_{i,2}(m_i)$ to $u_{i,1}(m_i)$ (justified by uniform summability of
+$e^{-\pi r_j^2/(4D^2)}$) isolates the $k=0$ term $g_i(m_ih)$ and leaves
+\[
+\begin{aligned}
+ \bigl|\mathcal G_i(m_i,0)-g_i(m_ih)\bigr|
+ &=\Bigl|\sum_{k\ne 0}(-1)^k\int_{u_{i,2}(m_i)}^{u_{i,1}(m_i)}e^{-\pi(u-kD)^2}\,du\Bigr|\\
+ &\le 4R\cdot 2\sum_{k=1}^\infty e^{-\pi(6kR)^2}<2^{-2R},
+\end{aligned}
+\]
+because $D=8R$ and $|u|\le 2R$ imply $|u-kD|\ge 6|k|R$. Since $|g_i(m_ih)|\le 1$
+and $|\mathcal G_i(m_i,0)|<2$, telescoping the $d$-fold product and summing
+over $m$ and $z$ via \eqref{eq:kersum} and \eqref{eq:gmass} gives
+\[
+ |\mathcal H(0)-H_{\mathrm{disc}}|
+ \le 2^b\Bigl(1+\frac{h}{\sigma_1}\Bigr)^d d2^{d-1}2^{-2R}
+ <d2^{b+2d-2R}<2^{-P-6}.
+\]
+
+To prove \eqref{eq:extraperr} without boxing $j$ in the algorithm, split the
+sum over $j\in\Z^d$ in the proof alone as
+$\mathcal H(t)=\mathcal H_{\le J}(t)+\mathcal H_{>J}(t)$, where
+$\mathcal H_{\le J}(t)$ restricts each factor $\mathcal G_i$ to its partial sum
+$\mathcal G_{i,\le J}(m_i,t)$ over $|j_i|\le J$ (that is, $\|j\|_\infty\le J$)
+and $\mathcal H_{>J}(t)=\mathcal H(t)-\mathcal H_{\le J}(t)$ collects all
+tuples with $\|j\|_\infty>J$.
+
+First consider the finite sum $\mathcal H_{\le J}(t)$ as a function of a
+complex variable $t$ on the closed disk $\mathcal D=\{t\in\C:|t-1/A_1|\le 2/A_1\}$.
+Every $t\in\mathcal D$ has $|t|\le 3/A_1$, and every $|j_i|\le J$ has
+$|r_{j_i}|=|2j_i+1|\le 2J+1$. Since $l_1\ge 256$, we have
+$A_1=64J+4l_1>64(J+1/2)$, so $|w|=|\pi ir_{j_i}t|\le 3\pi(2J+1)/A_1<6\pi/64<1/3$.
+From $|e^w-1-w|\le\frac12|w|^2e^{|w|}$ we obtain
+$|(e^w-1)/w|\ge 1-\frac16 e^{1/3}>3/4>1/2$, so $A(t,r_{j_i})$ is analytic on
+$\mathcal D$ (with removable singularity at $t=0$) and satisfies
+$|A(t,r_{j_i})|\le 2/(\pi|r_{j_i}|)\le 1$ on $\mathcal D$. Because
+$u_{i,1}(m_i),u_{i,2}(m_i)\in\R$, equation \eqref{eq:dsum} bounds each truncated
+factor on $\mathcal D$ independently of $J$:
+\[
+ \bigl|\mathcal G_{i,\le J}(m_i,t)\bigr|
+ \le\sum_{|j_i|\le J}e^{-\pi r_{j_i}^2/(4D^2)}\cdot 1\cdot 2<2D.
+\]
+Summing over $m\in[-M_0,M_0]^d$ and $z\in\Z^s$ via \eqref{eq:kersum} and
+\eqref{eq:gmass} yields, for all $t\in\mathcal D$,
+\[
+ \bigl|\mathcal H_{\le J}(t)\bigr|
+ \le 2^b\Bigl(\Bigl(1+\frac{h}{\sigma_1}\Bigr)\cdot 2D\Bigr)^d
+ <2^b(4D)^d=B_2,
+\]
+since $1+h/\sigma_1<1.21<2$. Each node $t_q=1/(A_1+q)$ ($0\le q\le l_1$) satisfies
+$|t_q-1/A_1|\le l_1/A_1^2<1/(5A_1)$, so $|0-t_q|\le 1/A_1$ and
+$|\zeta-t_q|\ge 9/(5A_1)$ on the boundary $|\zeta-1/A_1|=2/A_1$ (where
+$|\zeta|\ge 1/A_1$). Cauchy's integral formula for the Lagrange interpolation
+error at $t=0$ therefore gives
+\begin{equation}\label{eq:cauchy}
+ \Bigl|\sum_{q=0}^{l_1}\omega_q\mathcal H_{\le J}(t_q)-\mathcal H_{\le J}(0)\Bigr|
+ \le 2B_2\Bigl(\frac59\Bigr)^{l_1+1}<2^{-P-7},
+\end{equation}
+because $(5/9)^8<2^{-6}$ and $l_1=8(P+\lceil\log_2 B_2\rceil+32)$.
+
+Next consider the tail $\mathcal H_{>J}(t)$ at the real points
+$t\in\{0,t_0,\ldots,t_{l_1}\}$. By (i), $|A(t,r_j)|\le 1/2$ holds for all
+$j\in\Z$ at these points, so the omitted frequency tail
+$\mathcal G_{i,>J}=\mathcal G_i-\mathcal G_{i,\le J}$ satisfies
+\[
+ \bigl|\mathcal G_{i,>J}(m_i,t)\bigr|
+ \le\sum_{|j|>J}e^{-\pi(j+1/2)^2/D^2}.
+\]
+For $j\ge J+1$ we have $[j-1/2,j+1/2]\subset[J,\infty)$ and
+$e^{-\pi(j+1/2)^2/D^2}\le\int_{j-1/2}^{j+1/2}e^{-\pi v^2/D^2}\,dv$. For
+$j\le -J-1$, writing $m=-j\ge J+1$ separates $m=J+1$ (where
+$|j+1/2|=J+1/2>DR_J$, contributing $<e^{-\pi R_J^2}$) from $m\ge J+2$ (where
+$[m-3/2,m-1/2]\subset[J,\infty)$). Applying \eqref{eq:erftail} after scaling
+$v=Du$ ($J=DR_J$) gives
+\[
+\begin{aligned}
+ \sum_{|j|>J}e^{-\pi(j+1/2)^2/D^2}
+ &<e^{-\pi R_J^2}+2\int_J^\infty e^{-\pi v^2/D^2}\,dv\\
+ &\le(D+1)e^{-\pi R_J^2}<2De^{-\pi R_J^2}.
+\end{aligned}
+\]
+Because $|\mathcal G_i(m_i,t)|<D$ and $|\mathcal G_{i,\le J}(m_i,t)|<D$,
+telescoping $\prod_{i=1}^d\mathcal G_i-\prod_{i=1}^d\mathcal G_{i,\le J}$ and
+summing over $m$ and $z$ via \eqref{eq:kersum} and \eqref{eq:gmass} yields, for
+every $t\in\{0,t_0,\ldots,t_{l_1}\}$,
+\[
+ \bigl|\mathcal H_{>J}(t)\bigr|
+ \le 2^b\Bigl(1+\frac{h}{\sigma_1}\Bigr)^d\cdot 2dD^d e^{-\pi R_J^2}
+ <2^b\cdot 2d(2D)^d e^{-\pi R_J^2}\le B_2 e^{-\pi R_J^2},
+\]
+since $2d(2D)^d\le(4D)^d$ for all $d\ge 1$. Moreover, $\log_2 B_2\ge b+5d$, so
+$4l_1\ge 32(P+b+5d+32)>8(P+b+20d+32)=D$. Thus $J=8Dl_1<32l_1^2$ and
+$2(A_1+l_1)=128J+10l_1<4098l_1^2<l_1^4$ (as $l_1\ge 256$), giving
+$\log_2 W_2<4l_1\log_2 l_1<l_1^2$. Since $(\pi/\ln 2)R_J^2=(64\pi/\ln 2)l_1^2
+>290l_1^2$ while $\log_2 B_2<l_1/8$, we obtain
+\begin{equation}\label{eq:tailw2}
+ |\mathcal H_{>J}(0)|+\sum_{q=0}^{l_1}|\omega_q|\cdot|\mathcal H_{>J}(t_q)|
+ \le(1+W_2)B_2 e^{-\pi R_J^2}<2^{-P-12}.
+\end{equation}
+Combining \eqref{eq:cauchy} and \eqref{eq:tailw2} proves \eqref{eq:extraperr}.
+
+For (iii), fix $P'=P_q$ ($0\le q\le l_1$) and insert \eqref{eq:polefree} into
+\eqref{eq:hunconstr}. Expanding the $d$ endpoint differences yields
+\begin{equation}\label{eq:hnodeexpand}
+ \sigma_1^d\mathcal H(1/P')
+ =\Bigl(\frac{-h}{2P'}\Bigr)^d\sum_{\varepsilon\in\{1,2\}^d}
+  (-1)^{\sum_{i=1}^d(\varepsilon_i-1)} S_{P',\varepsilon},
+\end{equation}
+where for each $\varepsilon\in\{1,2\}^d$,
+\begin{equation}\label{eq:speps}
+\begin{aligned}
+ S_{P',\varepsilon}
+ &=\sum_{\substack{-M_0\le m_i\le M_0\\ 0\le k_i<P'}}\ \sum_{(z,j)\in\Z^s\times\Z^d}
+  \exp\Bigl(-\pi\Bigl[G(z)+\sum_{i=1}^d\frac{(2j_i+1)^2}{4D^2}\Bigr]\Bigr)\\
+ &\quad\cdot\exp\Bigl(-\pi\frac{16}{15}\sum_{i=1}^d\bigl(x_i(z)-m_ih\bigr)^2\Bigr)\\
+ &\quad\cdot\e\Bigl(Q(z)+\sum_{i=1}^d\frac{(2j_i+1)u_{i,\varepsilon_i}(m_i)}{2D}
+  +\sum_{i=1}^d\frac{(2j_i+1)k_i}{2P'}\Bigr).
+\end{aligned}
+\end{equation}
+Here $\tilde z=(z,j)\in\Z^{s+d}$ is unrestricted, with base Gaussian
+$\widetilde G_0(z,j)=G(z)+\sum_{i=1}^d(2j_i+1)^2/(4D^2)$ satisfying
+$\min_{\R^{s+d}}\widetilde G_0\ge -b$ and
+\[
+ \sum_{(z,j)\in\Z^{s+d}}e^{-\pi\widetilde G_0(z,j)}<2^b D^d
+\]
+by \eqref{eq:dsum}, while $x_{\mathrm{box}}=(m,k)\in\Z^{2d}$ ranges over a
+$2d$-dimensional box with integer endpoints bounded by
+$B_0=\max(M_0+1,P')=n^{O(1)}$. Although
+$G_1(z,m)=\frac{16}{15}\sum_{i=1}^d(x_i(z)-m_ih)^2\ge 0$ couples $z$ and $m$,
+the short-box contraction in the proof of \cite[Lemma~9.2]{base} acts purely on
+the box indicator of $x_{\mathrm{box}}=(m,k)$, introducing $O(\log\log(n+4))$ levels
+of auxiliary digits $(v,w)$ and $h_{\mathrm{path}}=2\ell+2$ nonnegative quadratic
+constraints with sum $V(m,k,v,w)$. Because $G_1(z,m)\ge 0$ is a sum of rational
+affine squares, any common null vector of the quadratic part of
+$\widetilde G_0+G_1+\frac12 V$ vanishes on $(z,j)$ by positive definiteness of
+$\widetilde G_0$ and on $(m,k,v,w)$ by positive definiteness of $V$ on the
+contracted variables. Moreover, $\min(\widetilde G_0+G_1+\frac12 V)\ge -b$, and
+dropping $G_1\ge 0$ in the upper bound (or using Loewner monotonicity of the
+quadratic matrix) gives the required polynomial-logarithm mass bound $B_*$ for
+Section~\ref{sec:arithmetic}. Thus \cite[Lemma~9.2]{base} applies verbatim in
+unrestricted dimension $s+d$ and short-box dimension $2d$.
+
+Because $2^d(h/(2P'))^d=(h/P')^d<1$, we request absolute error
+\[
+ \delta_{\mathrm{box}}=2^{-P-d-12-\lceil\log_2 W_2\rceil}
+\]
+for each sum $S_{P_q,\varepsilon}$. Multiplying those approximations by
+the exact rational coefficients $(-h/(2P_q))^d\omega_q$ and summing over $q$
+and $\varepsilon$ gives a rational approximation $\widetilde H_{\mathrm{rat}}$ to
+\[
+ \sigma_1^d\sum_{q=0}^{l_1}\omega_q\mathcal H(1/P_q)
+\]
+within absolute error $2^{-P-d-12}$. Since $|\mathcal H(0)|<2^{b+2d}$ and $\sigma_1^{-d}=(4/\sqrt{15})^d<2^d$,
+multiplying $\widetilde H_{\mathrm{rat}}$ by a single dyadic approximation to
+$\sigma_1^{-d}$ (computed once for all groups via a scaled integer square root
+of $15$ to $P+b+3d+20$ fractional bits) and rounding to $P+12$ fractional bits
+approximates $\mathcal H(0)$ within
+$2^{-P-6}+2^d\cdot 2^{-P-d-12}+2^{-P-11}<2^{-P-5}$. Thus $H_{\mathrm{disc}}$ is
+approximated within $2^{-P-6}+2^{-P-5}<2^{-P-4}$. Summing sequentially over all
+$N_G$ groups as in \cite[Section~9.4]{base} and rounding to error $2^{-M-2}$
+gives total error less than
+\[
+\begin{aligned}
+ d2^{b-4T_{\mathrm{end}}}&+N_G\bigl(2^{-3\Lambda_0}+2^{-P-4}\bigr)+2^{-M-2}\\
+ &\le 2^{-M-100}+2^{-M-36}+2^{-M-8}+2^{-M-2}<2^{-M},
+\end{aligned}
+\]
+with time \eqref{eq:wintime} and working space
+$2^{O(s+d\log\log(n+4))}n^{O(1)}$.
+\end{proof}
+
+A natural question is whether the quadrature variable $m_i\in[-M_0,M_0]$ can
+also be extended to all of $\Z$, reducing the short box of
+\cite[Lemma~9.2]{base} from $2d$ variables $(m_i,k_i)$ to $d$ variables $k_i$.
+The next proposition shows that periodic aliasing of the half-integer Fourier
+expansion forbids unboxing $m_i$.
+
+\begin{proposition}[Aliasing obstruction to unboxing $m_i$]\label{prop:aliasing}
+For any $D\ge 8$ and any cutoff $J\ge 1$ (or $J=\infty$), define the
+single-endpoint half-integer series
+\begin{equation}\label{eq:singlehalf}
+ \widetilde F_{D,J}(w)=\sum_{j=-J}^{J-1}e^{-\pi(2j+1)^2/(4D^2)}
+  \frac{\e\bigl((2j+1)w/(2D)\bigr)}{\pi i(2j+1)}.
+\end{equation}
+Then $\widetilde F_{D,J}$ is real-valued, odd, antiperiodic of period $D$
+($\widetilde F_{D,J}(w+D)=-\widetilde F_{D,J}(w)$), and periodic of period $2D$
+($\widetilde F_{D,J}(w+2D)=\widetilde F_{D,J}(w)$), with
+$\widetilde F_{D,J}(2kD)=0$ for every $k\in\Z$. In particular, at $u=D/2$
+(where $4u=2D$) with $J\ge D^2$ (as in \eqref{eq:noncirc}, where
+$R_J=8l_1>2D$) or $J=\infty$,
+\begin{equation}\label{eq:aliasval}
+ \widetilde F_{D,J}(4u)-\widetilde F_{D,J}(4u/7)
+ =-\widetilde F_{D,J}(2D/7)=-\frac12+O\bigl(e^{-4\pi D^2/49}\bigr),
+\end{equation}
+whereas the true integrand satisfies
+$0<g_{\mathrm{half}}(D/2)=F(2D)-F(2D/7)\le\frac12 e^{-4\pi D^2/49}$. Consequently,
+replacing $m_i\in[-M_0,M_0]$ by unrestricted $m_i\in\Z$ incurs an $O(1)$
+approximation error near $-1/2$ whenever $x_i(z)=D/2$.
+\end{proposition}
+
+\begin{proof}
+Pairing $j$ with $-j-1$ sends $2j+1$ to $-(2j+1)$, showing that
+$\widetilde F_{D,J}(w)$ is real and odd, so $\widetilde F_{D,J}(0)=0$. Shifting
+$w\mapsto w+D$ multiplies each exponential by
+$\e((2j+1)/2)=-1$, giving $\widetilde F_{D,J}(w+D)=-\widetilde F_{D,J}(w)$ and
+hence $\widetilde F_{D,J}(w+2D)=\widetilde F_{D,J}(w)$ and
+$\widetilde F_{D,J}(2kD)=0$. At $u=D/2$, the first term $\widetilde F_{D,J}(2D)$
+vanishes identically by $2D$-periodicity. Meanwhile $2D/7\in(0,D/2)$, and
+integrating \eqref{eq:halfpoisson} from $0$ to $2D/7$ gives
+$\widetilde F_{D,\infty}(2D/7)=F(2D/7)+O(e^{-25\pi D^2/49})
+=\frac12+O(e^{-4\pi D^2/49})$, while for finite $J\ge D^2$ the omitted
+$|j|\ge J$ tail is $O(De^{-\pi(J/D)^2})=O(De^{-\pi D^2})=O(e^{-4\pi D^2/49})$,
+proving \eqref{eq:aliasval}. By contrast, \eqref{eq:erftail} gives
+$0<g_{\mathrm{half}}(D/2)\le\frac12 e^{-4\pi D^2/49}$ (for instance, at $D=18$ the
+Fourier difference equals $-0.500000$ against $2.52\times 10^{-38}$). When $x_i(z)=D/2$, the convolution kernel
+$\frac{h}{\sigma_1}e^{-\pi(x_i(z)-m_ih)^2/\sigma_1^2}$ concentrates its unit
+mass within $O(1)$ of $m_ih=D/2$, where the aliased integrand stays near
+$-1/2$ while the true window $F(D/2)-F(D/4)$ is exponentially small.
+\end{proof}
+
+\begin{remark}\label{rem:freqvspos}
+Proposition~\ref{prop:aliasing} shows the asymmetry between $j_i$ and
+$m_i$: the weight $\exp(-\pi(2j_i+1)^2/(4D^2))$ localizes $j_i$
+directly around $0$ independently of $z$, allowing $j_i\in\Z$ to remain
+unboxed, while $\exp(-\pi(x_i(z)-m_ih)^2/\sigma_1^2)$ ties $m_ih$ to
+$x_i(z)$ and relies on the short box $|m_i|\le M_0$ both to stay inside the
+fundamental period $(-D/2,D/2)$ and to supply Gaussian decay in $x_i(z)$ once
+$|x_i(z)|\gg M_0h$.
+\end{remark}
+
+\section{Minimal damped congruence periods and binomial prime squeeze}\label{sec:arithmetic}
+
+We now refine both subsections of \cite[Section~8]{base}: the damped congruence
+filter of \cite[Section~8.2]{base} (used both at scalar nodes and on every
+contraction path of \cite[Lemma~9.2]{base}) and the deterministic auxiliary
+prime bound of \cite[Section~8.1]{base}.
+
+Recall the setup of \cite[Section~8.2]{base}. Let $h\ge 1$, let
+$J_1,\ldots,J_h$ be polynomials of degree at most two on $\R^s$ that are
+nonnegative on $\R^s$ and integer-valued on $\Z^s$, let
+$m_1,\ldots,m_h\in\Z_{\ge 0}$, and let $a_{i,j}$ ($0\le j\le m_i$) be real or
+rational weights with $|a_{i,j}|\le A_*$ ($A_*\ge 1$). Put
+\begin{equation}\label{eq:vdef}
+ V(z)=\sum_{i=1}^h\frac{J_i(z)}{m_i+1}.
+\end{equation}
+Given a real polynomial $G_0$ of degree at most two and a rational quadratic
+phase $Q$ on $\R^s$ such that the quadratic part of $G_0+V/2$ is positive
+definite and
+\begin{equation}\label{eq:mass}
+ \sum_{z\in\Z^s}e^{-\pi(G_0(z)+V(z)/2)}\le B_*\qquad(B_*\ge 1),
+\end{equation}
+we seek to approximate
+\begin{equation}\label{eq:constrainedsum}
+ \sum_{z\in\Z^s}e^{-\pi G_0(z)}\e(Q(z))
+ \prod_{i=1}^h a_{i,J_i(z)}\one_{J_i(z)\le m_i}
+\end{equation}
+within absolute error $2^{-P_0}$.
+
+\begin{theorem}[Minimal damped congruence periods and binomial prime bound]\label{thm:damped}
+\leavevmode
+\begin{enumerate}
+\item[(i)] Under \eqref{eq:vdef} and \eqref{eq:mass} with $h\ge 1$ and target
+error $2^{-P_0}$, set
+\begin{equation}\label{eq:pflprime}
+\begin{aligned}
+ P_f&=P_0+\lceil\log_2 B_*\rceil+h\bigl(\lceil\log_2 A_*\rceil+1\bigr)+12,\\
+ L'_i&=m_i+1\quad(1\le i\le h),
+\end{aligned}
+\end{equation}
+and replace the $i$th factor $a_{i,J_i(z)}\one_{J_i(z)\le m_i}$ in
+\eqref{eq:constrainedsum} by
+\begin{equation}\label{eq:filter}
+ \widetilde T_i(z)=e^{-\pi P_f J_i(z)/(m_i+1)}
+ \sum_{j=0}^{m_i}a_{i,j}e^{\pi P_f j/(m_i+1)}
+ \one_{J_i(z)\equiv j\bmod L'_i}.
+\end{equation}
+Then $\prod_{i=1}^h\widetilde T_i(z)=\prod_{i=1}^h a_{i,J_i(z)}$ on every
+$z\in\Z^s$ satisfying $J_i(z)\le m_i$ for all $1\le i\le h$, while the total
+absolute contribution to the filtered sum from all $z\in\Z^s$ violating at
+least one constraint is strictly less than $2^{-P_0-5}$. Finite Fourier
+inversion modulo $L'_i=m_i+1$ produces
+\begin{equation}\label{eq:nfnew}
+ N_f=\prod_{i=1}^h L'_i=\prod_{i=1}^h(m_i+1)
+\end{equation}
+frequency tuples (deleting the $(8h)^h$ multiplier of \cite[Section~8.2]{base})
+and makes every exact point constraint $m_i=0$ completely frequency-free
+($L'_i=1$), while preserving every coefficient rounding and precision bound of
+\cite[Section~8.2]{base}.
+\item[(ii)] For every integer $T\ge 4$, the even integer
+\begin{equation}\label{eq:jbinom}
+ J=8T\lceil\log_2(2T)\rceil
+\end{equation}
+satisfies the elementary inequalities
+\begin{equation}\label{eq:binomchain}
+ J^{2T}<\frac{2^J}{J+1}\le\binom{J}{J/2}\le J^{\pi(J)},
+\end{equation}
+and hence $\pi(J)>2T$ (so $\pi(J)\ge 2T+1$) with zero Prime Number Theorem
+input, replacing $J=16T^2$ in \cite[Section~8.1]{base}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), because $\{0,1,\ldots,m_i\}$ is a complete residue system modulo
+$L'_i=m_i+1$ and $J_i(z)\in\Z_{\ge 0}$ for all $z\in\Z^s$, each $J_i(z)$ has a
+unique division-algorithm representation
+\[
+ J_i(z)=j_i+k_i(m_i+1),\qquad j_i\in\{0,\ldots,m_i\},\quad k_i\in\Z_{\ge 0},
+\]
+and only the single summand $j=j_i$ in \eqref{eq:filter} is nonzero. Cancelling
+$(J_i(z)-j_i)/(m_i+1)=k_i$ on each axis gives the exact pointwise identity
+\[
+ \widetilde T_i(z)=a_{i,j_i}e^{-\pi P_f k_i}.
+\]
+If $z$ satisfies all $h$ constraints, then $k_1=\cdots=k_h=0$ and $j_i=J_i(z)$,
+so $\prod_{i=1}^h\widetilde T_i(z)=\prod_{i=1}^h a_{i,J_i(z)}$.
+
+Now suppose $z\in\Z^s$ violates at least one constraint, so $K(z)=\sum_{i=1}^h k_i\ge 1$.
+Cancelling $J_i(z)-j_i=0$ on all satisfied axes ($k_i=0$) before extracting
+$e^{-\pi(G_0(z)+V(z)/2)}$ yields
+\[
+\begin{aligned}
+ e^{-\pi G_0(z)}\Bigl|\prod_{i=1}^h\widetilde T_i(z)\Bigr|
+ &\le A_*^h e^{-\pi(G_0(z)+V(z)/2)}\\
+ &\quad\cdot\exp\Bigl(-\pi P_f\sum_{i=1}^h k_i
+   +\frac{\pi}{2}\sum_{i=1}^h\frac{j_i+k_i(m_i+1)}{m_i+1}\Bigr).
+\end{aligned}
+\]
+Since $j_i/(m_i+1)\le m_i/(m_i+1)<1$ for each $1\le i\le h$, we have
+$\sum_{i=1}^h j_i/(m_i+1)<h$. Because $P_f>1/2$ and $K(z)=\sum_{i=1}^h k_i\ge 1$,
+the extra exponent satisfies
+\begin{equation}\label{eq:extraexp}
+\begin{aligned}
+ -\pi P_f\sum_{i=1}^h k_i
+ &+\frac{\pi}{2}\sum_{i=1}^h\frac{j_i+k_i(m_i+1)}{m_i+1}\\
+ &<-\pi\Bigl(P_f-\frac12\Bigr)K(z)+\frac{\pi h}{2}
+ \le -\pi\Bigl(P_f-\frac{h+1}{2}\Bigr).
+\end{aligned}
+\end{equation}
+Summing over all $z\in\Z^s$ violating at least one constraint and applying
+\eqref{eq:mass} bounds the total spurious mass by
+\[
+ B_*A_*^h\exp\Bigl(-\pi\Bigl(P_f-\frac{h+1}{2}\Bigr)\Bigr).
+\]
+By \eqref{eq:pflprime} and $h\ge 1$, we have $h-(h+1)/2=(h-1)/2\ge 0$, so
+$P_f-(h+1)/2\ge P_0+\lceil\log_2 B_*\rceil+h\lceil\log_2 A_*\rceil+12$. Since
+$e^{-\pi}<2^{-4}$, the spurious mass is at most
+$2^{\lceil\log_2 B_*\rceil+h\lceil\log_2 A_*\rceil}
+ \cdot 2^{-4(P_0+\lceil\log_2 B_*\rceil+h\lceil\log_2 A_*\rceil+12)}
+ \le 2^{-4P_0-48}<2^{-P_0-5}$.
+
+Expanding $\one_{J_i(z)\equiv j\bmod L'_i}$ by finite Fourier inversion of
+period $L'_i=m_i+1$ replaces the congruence by phases $b_i J_i(z)/(m_i+1)$
+($0\le b_i\le m_i$) and outer coefficients
+\[
+ \frac{1}{m_i+1}\sum_{j=0}^{m_i}
+  a_{i,j}e^{\pi P_f j/(m_i+1)}\e\Bigl(-\frac{b_i j}{m_i+1}\Bigr),
+\]
+giving $N_f=\prod_{i=1}^h(m_i+1)$ tuples in all. Whenever $m_i=0$, we have
+$L'_i=1$ and $b_i=0$ alone, contributing the pure constant $a_{i,0}$ and the
+Gaussian factor $e^{-\pi P_f J_i(z)}$ with zero Fourier branching. Every
+precision estimate of \cite[Section~8.2]{base} requires only $P_f\ge 1/2$ (so
+$G_0+P_f V\ge G_0+V/2$ still has mass at most $B_*$) and $m_i+1\le L'_i$ (which
+holds with equality $m_i+1=L'_i$ when dividing the rounded $j$-sum by $L'_i$ at
+error $\theta/2$), and $P_f$ remains linear in $P_0$, $\log_2 B_*$, and
+$h\log_2(2A_*)$.
+
+For (ii), let $T\ge 4$ and put $k=\lceil\log_2(2T)\rceil$. Then $2T\ge 8$, so
+$k\ge 3$, $2T\le 2^k$, and $J=8Tk$ is an even positive integer. Since
+$\binom{J}{J/2}$ is the largest of the $J+1$ terms in $(1+1)^J=2^J$, we have
+$2^J/(J+1)\le\binom{J}{J/2}$. By Legendre's formula, each prime $l\le J$
+divides $\binom{J}{J/2}$ to exponent
+$\sum_{r\ge 1}(\lfloor J/l^r\rfloor-2\lfloor J/(2l^r)\rfloor)\le\lfloor\log_l J\rfloor$,
+because each summand lies in $\{0,1\}$ and vanishes for $l^r>J$. Multiplying
+$l^{\lfloor\log_l J\rfloor}\le J$ over all $\pi(J)$ primes $l\le J$ gives
+$\binom{J}{J/2}\le J^{\pi(J)}$.
+
+It remains to verify the strict left inequality $J^{2T}<2^J/(J+1)$ in
+\eqref{eq:binomchain}, equivalently $2T\log_2 J+\log_2(J+1)<J$. Because $k\ge 3$,
+induction gives $k\le 2^{k-1}-1$, whence
+\[
+ J<J+1\le 4k\cdot 2^k+1\le 4(2^{k-1}-1)2^k+1=2^{2k+1}-4\cdot 2^k+1<2^{2k+1}.
+\]
+Therefore $\log_2 J<\log_2(J+1)<2k+1$. Using $k\ge 3$ and $T\ge 4$ to bound
+$2T\le\frac23 Tk$, $2k\le\frac12 Tk$, and $1\le\frac{1}{12}Tk$, we obtain
+\[
+\begin{aligned}
+ 2T\log_2 J+\log_2(J+1)
+ &<(2T+1)(2k+1)=4Tk+2T+2k+1\\
+ &\le\Bigl(4+\frac23+\frac12+\frac{1}{12}\Bigr)Tk=\frac{21}{4}Tk<8Tk=J.
+\end{aligned}
+\]
+Exponentiating base two gives $J^{2T}<2^J/(J+1)\le J^{\pi(J)}$, so
+$\pi(J)>2T$.
+\end{proof}
+
+\begin{corollary}[Preservation of Proposition~8.1 and Lemma~9.2 interfaces]\label{cor:interfaces}
+In \cite[Section~8.1]{base}, the threshold parameter $T$ is at least $4$ by
+definition, so trial division up to $J=8T\lceil\log_2(2T)\rceil$ supplies the
+required auxiliary primes $\ell\le J$, and Theorem~\ref{thm:damped}(i) reduces
+each scalar node to at most $D_*Y^4$ calls of the form \eqref{eq:window},
+preserving \cite[Proposition~8.1]{base} verbatim while deleting the $(8h)^h$
+factor in $N_f$. Inside \cite[Lemma~9.2]{base}, applying
+Theorem~\ref{thm:damped}(i) to the $h_{\mathrm{path}}\le 2\ell+2$ path constraints
+deletes $(8h_{\mathrm{path}})^{h_{\mathrm{path}}}$ on every path and makes the terminal
+point constraint $\|y^{(\ell)}-u\|^2\le 0$ ($m_{\mathrm{last}}=0$) frequency-free
+($L'_{\mathrm{last}}=1$), as well as any $J=0$ scalar sphere ($\|x\|^2\le 0$) in
+\cite[Section~8.1]{base}.
+\end{corollary}
+
+\begin{proof}
+In \cite[Section~8.1]{base}, $T$ equals the sum of the prime threshold, $b_0$,
+the bit length of $2U_Z$, and $4$, so $T\ge 4$ always holds and
+Theorem~\ref{thm:damped}(ii) applies directly. At each auxiliary point, the
+at most $2g$ low-level tables satisfy $m_i+1\le B^2 n^{O(1)}$ and the scalar
+sphere and top ball satisfy $m_i+1\le D_*$, so \eqref{eq:nfnew} bounds the
+frequency count directly by $N_f=\prod_{i=1}^h(m_i+1)\le D_*(B^2 n^{O(1)})^{2g}
+\le D_*Y^4$ without any $(8h)^h$ factor. On each path of
+\cite[Lemma~9.2]{base}, the terminal constraint $\|y^{(\ell)}-u\|^2\le 0$ is a
+nonnegative integer-valued quadratic inequality with upper bound
+$m_{\mathrm{last}}=0$, so \eqref{eq:pflprime} sets $L'_{\mathrm{last}}=0+1=1$. Every
+remaining bound of \cite[Proposition~8.1 and Lemma~9.2]{base} follows without
+change.
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Comparison between Sections~8 and~9 of the base preprint \cite{base} and this note.}
+\label{tab:summary}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Quantity or step & Base preprint \cite{base} & This note \\
+\midrule
+Sec.~8.1 prime bound $J$ & $16T^2$ & $8T\lceil\log_2(2T)\rceil$ ($T\ge 4$) \\
+Sec.~8.2 periods $L'_i$ & $8h(m_i+1)$ & $m_i+1$ \\
+Sec.~8.2 frequency count $N_f$ & $(8h)^h\prod_{i=1}^h(m_i+1)$ & $\prod_{i=1}^h(m_i+1)$ \\
+Point equations ($m_i=0$) & $8h$ Fourier frequencies & $1$ (frequency-free) \\
+Sec.~8.2 damping $P_f$ & $P_0+\lceil\log_2 B_*\rceil+h\lceil\log_2 A_*\rceil+12$ & Base value $+h$ \\
+Sec.~9.2 $\epsilon$-extrapolation & $1024\Lambda_0+1$ complex nodes & Deleted ($\epsilon=0$ directly) \\
+Sec.~9 group precision $P$ & $16{,}384\,\Lambda_0$ & $M+\lceil\log_2 N_G\rceil+4<\Lambda_0$ \\
+Sec.~9.4 Cauchy bound $B_2$ & $2^b(8J)^d$ ($J$-dependent) & $2^b(4D)^d$ ($J$-free) \\
+Sec.~9.4 frequency $j\in\Z^d$ & Boxed in $[-J,J)^d$ & Unconstrained in $\Z^d$ \\
+Lemma~9.2 short-box dim. & $2d$ variables $(j_i,k_i)$ & $2d$ variables $(m_i,k_i)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}\label{rem:tiers}
+Table~\ref{tab:summary} collects all parameter changes across Sections~8 and~9.
+In the full $L_q[1/2,\sqrt{12}]$ algorithm of \cite{base}, where $T\le D_*$,
+lowering $J$ from $16T^2$ to $8T\lceil\log_2(2T)\rceil$ reduces auxiliary
+trial-division work from $O(T^3(\log T)^{O(1)})$ to $O(T^{3/2}(\log T)^{O(1)})$
+and halves $\log_2\ell_{\max}$ in the Chinese remainder registers of
+\cite[Section~10.3]{base}. In simplified variants without multi-level
+elliptic-net shells where the degree and norm bound $T$ scales as $D_*Y^2$,
+replacing $J=\Theta(T^2)$ by $J=\Theta(T\log T)$ further removes an entire
+$Y^2$ subexponential factor from the auxiliary prime bound $\ell_{\max}$ and
+its outer Fourier period $\ell-1$.
+\end{remark}
+
+\begin{thebibliography}{9}
+\bibitem{base}
+K. Zhang,
+\emph{Elliptic Curve Discrete Logarithms in $L[1/2]$ Time},
+preprint, 16 December 2026, commit
+\texttt{50ed6776ed8af0c3823a7fe0f94edb66f8f244a2}.
+
+\bibitem{elkies}
+N.~D. Elkies,
+\emph{Introduction to theta functions of lattices},
+Math 272y, Harvard University, 16 September 2019, pp.~2\textendash4.
+\end{thebibliography}
+
+\end{document}

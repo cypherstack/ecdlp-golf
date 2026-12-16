@@ -1,0 +1,137 @@
+\section{One common degeneration over the input field}\label{sec:tate}
+
+The aim is to compute \eqref{eq:normal} without expanding a multivariate polynomial table whose size is exponential in the number of points. All points and factors move with the same variable $S$. We first identify a polynomial of bounded degree whose value at $S=1$ gives the answer. Its expansion is computed at $S=0$.
+
+\subsection{Projection to the chosen ordinates}
+
+Choose $u_j\in k^\times$ different from $\pm1$ and pairwise distinct up to inversion. Only $O(s)$ exclusions are needed. Put
+\[
+ \xi_j=\frac{u_j}{(1-u_j)^2},\qquad
+ \eta_j=\frac{u_j^2}{(1-u_j)^3}.
+\]
+On the nodal curve $y^2+xy=x^3$, the two ordinates at $\xi_j$ are $\eta_j,-\xi_j-\eta_j$. Their difference is $u_j(1+u_j)/(1-u_j)^3$. Move from this curve to \eqref{eq:curve} by
+\begin{equation}\label{eq:family}
+\begin{aligned}
+ a_1(S)&=1+(a_1-1)S,&a_i(S)&=a_iS\quad(i=2,3,4),\\
+ a_6(S)&=S+(a_6-1)S^2,&x_j(S)&=\xi_j+(x_j-\xi_j)S .
+\end{aligned}
+\end{equation}
+Then $D(0)D(1)\ne0$. Indeed $\xi_j-\xi_i=(u_j-u_i)(1-u_i u_j)/((1-u_i)^2(1-u_j)^2)$. Here and below $D(S)$ is the base polynomial defined in Section~\ref{sec:nets} after substitution. Write $E_S$ for the family. The usual invariants satisfy $c_4(E_S)=1+O(S)$, $c_6(E_S)=-1+O(S)$, $\Delta(E_S)=-S+O(S^2)$.
+
+For one sum \eqref{eq:normal} let
+\[
+ e_0=h_0H_W^2+(H_C+2)^2\sum_{\nu=1}^{h_1} b_\nu^2.
+\]
+Use integer upper bounds for $H_W,H_C$. Multiply by $D(S)^{e_0}$, keeping the external powers of the $c_\rho$ as constants in $k$. By Lemma~\ref{lemma:net} and \eqref{eq:quotientdegree}, after reduction in the free basis the result is
+\[
+ \sum_{I\subseteq\{1,\ldots,s\}}F_I(S)\prod_{i\in I} Y_i,\qquad
+ G(S)=\sum_I F_I(S)\prod_{i\in I} y_i .
+\]
+Here $Y_i$ denotes the variable ordinate at $x_i(S)$ and $y_i$ is its \emph{input} value. The second operation is linear on the free basis. At $S=1$ it is an evaluation homomorphism. Before this specialization we use only linearity. Thus the desired answer is $G(1)/D(1)^{e_0}$. An integer $K$ can be chosen with
+\begin{equation}\label{eq:K}
+ K\ge \max(4Y^2,128s^2(e_0+1)),\qquad K\le Y^2\SM,\qquad \deg G\le K .
+\end{equation}
+After clearing, the product has weighted degree at most $30s^2e_0$ by the two degree bounds and the free-basis reductions. The base indeterminates are replaced by polynomials of degree at most two, so $\deg G\le60s^2e_0$. One may use the ceiling of the displayed maximum.
+
+Let $Y_i^\pm(S)$ be the unique formal branches at zero. The difference is a unit. On each branch vector $\epsilon$ evaluate the uncleared sum $H_\epsilon(S)$, and put
+\begin{equation}\label{eq:branch}
+ W_\epsilon(S)=D(S)^{e_0}
+       \prod_{i=1}^s\frac{y_i-Y_i^{-\epsilon_i}(S)}
+                      {Y_i^{\epsilon_i}(S)-Y_i^{-\epsilon_i}(S)} .
+\end{equation}
+Two-point interpolation in every ordinate gives $G=\sum_\epsilon W_\epsilon H_\epsilon$. The same branch is used in every factor involving a given column. There are $2^s\le\SM$ choices. It suffices to compute the sum modulo $S^{K+1}$.
+
+\subsection{Integral Tate formulas}
+
+Let $S_j(t)=\sum_{a\ge1}a^jt^a/(1-t^a)$. On the Tate equation
+\[
+ Y^2+XY=X^3+A_4(t)X+A_6(t),\qquad
+ A_4=-5S_3,\qquad A_6=-(5S_3+7S_5)/12,
+\]
+the division by twelve is made over the integers before reduction. For every integer $a$, $12$ divides $a^3(5+7a^2)$. The standard coordinates~\cite{tate} are
+\begin{align}
+ X(U,t)&=\frac{U}{(1-U)^2}+\sum_{a,k\ge1}k t^{ak}(U^k+U^{-k}-2),\label{eq:tatex}\\
+ Y(U,t)&=\frac{U^2}{(1-U)^3}
+  +\sum_{a,k\ge1}t^{ak}\left(\binom{k}{2}U^k-\binom{k+1}{2}U^{-k}+k\right).
+ \label{eq:tatey}
+\end{align}
+The second identity follows over characteristic zero from $2Y+X=U\partial_U X$. Its integral expression works in characteristic two.
+
+Seek a change of coordinates
+\[
+ x=\gamma^2X+r,\qquad y=\gamma^3Y+w\gamma^2 X+z
+\]
+from this equation to $E_S$. With all $a_i=a_i(S)$ the five equations are
+\begin{align*}
+ a_1+2w-\gamma&=0,\\
+ a_2-wa_1+3r-w^2&=0,\\
+ a_3+ra_1+2z&=0,\\
+ a_4-wa_3+2ra_2-(z+rw)a_1+3r^2-2wz-\gamma^4 A_4&=0,\\
+ a_6+ra_4+r^2a_2+r^3-za_3-rza_1-z^2-\gamma^6 A_6&=0 .
+\end{align*}
+At $(\gamma,w,r,z,t)=(1,0,0,0,0)$ and $S=0$ their Jacobian is
+\[
+ \begin{pmatrix}
+ -1&2&0&0&0\\0&-1&3&0&0\\0&0&1&2&0\\0&0&0&-1&5\\0&0&0&0&1
+ \end{pmatrix}
+.
+\]
+The matrix is upper triangular with diagonal $-1,-1,1,-1,1$. It is unimodular. Coefficient recursion gives a unique solution in $k[[S]]$ with $t(S)=-S+O(S^2)$. In particular $S(t)$ exists. Solve $x_j(S)=\gamma^2X(U_j,t)+r$ with $U_j(0)=u_j^{\epsilon_j}$. The initial derivative $(1+U)/(1-U)^3$ is a unit. The resulting ordinate is the unique $Y_j^{\epsilon_j}$.
+
+\subsection{The net and its regular quotient on every branch}
+
+Set $T_l=l(l-1)/2$ for all integers $l$ and define
+\[
+ \Th(Z,t)=\sum_{l\in\Z}(-1)^l t^{T_l} Z^l,\qquad
+ \Lambda(t)=\prod_{a\ge1}(1-t^a)^3,\qquad
+ \HH_b(Z,t)=\Th(Z^b,t)/\Th(Z,t).
+\]
+For $Z_v^*=\prod_j U_j^{v_j}$ and
+$G_v^*=\prod_j\Th(U_j,t)^{A_j(v)}
+          \prod_{i<j}\Th(U_i U_j,t)^{v_iv_j}$,
+the latter a unit, the formulas are
+\begin{align}
+ W_v&=(\gamma\Lambda)^{D_v-1}\prod_j U_j^{T_{v_j}}
+           (G_v^*)^{-1}\Th(Z_v^*,t), \label{eq:tatenet}\\
+ C_{b,v}&=(\gamma\Lambda)^{(b^2-1)D_v}
+      \prod_j U_j^{T_{b v_j}-T_{v_j}}
+           (G_v^*)^{1-b^2}\HH_b(Z_v^*,t). \label{eq:tatequot}
+\end{align}
+In particular neither line requires testing a variable $Z_v^*(0)$ for equality to one.
+
+\begin{proof}
+Over the complex numbers with $0<|t|<1$ write $U=\exp(-z)$ and use periods $2\pi\ii,\log t$. Comparing the polar part and the constant term in \eqref{eq:tatex} gives $X+1/12=\wp(z)$ and $2Y+X=-\wp'(z)$. The Jacobi triple product~\cite{jacobi} gives
+\[
+ \Th(Z,t)=(1-Z)\prod_{a\ge1}(1-t^a)(1-t^a Z)(1-t^a/Z).
+\]
+Consequently $e^{z/2}\Th(e^{-z},t)/\Lambda(t)$ is odd with derivative one at zero and has precisely the simple zeros of $\sigma$. Its quotient by $\sigma$ is $\exp(cz^2)$, since the second logarithmic derivative of this quotient is entire and periodic by $\Th(tZ,t)=-Z^{-1}\Th(Z,t)$. The exponent cancels in \eqref{eq:sigma} by
+\[
+  \left(\sum_j v_j z_j\right)^2
+   =\sum_j A_j(v)z_j^2+\sum_{i<j}v_i v_j(z_i+z_j)^2.
+\]
+Scaling the lattice by $\gamma^{-1}$ contributes $\gamma^{D_v-1}$. Collecting the remaining factors gives \eqref{eq:tatenet}, including the sign. Write $J(Z,t)=\Th(Z,t)/(1-Z)$. The triple product gives $J\in1+t\Z[Z,Z^{-1}][[t]]$ and
+\[
+ \HH_b(Z,t)=(1+Z+\cdots+Z^{b-1})J(Z^b,t)J(Z,t)^{-1}.
+\]
+In particular $\HH_b(1,t)=b$, including when $p$ divides $b$ after reduction.
+
+To specialize, first use independent indeterminates for the nodal parameters and the input base coefficients and abscissas. Every initial denominator in the recursions is invertible after localizing the integer polynomial ring at the $u_i$, $1\pm u_i$, $u_i-u_j$ and $1-u_i u_j$ for distinct indices. The Jacobian has determinant $-1$. The identities hold coefficientwise in characteristic zero by the analytic calculation for generic parameters, or by expanding convergent series near the node. The localized ring is a domain with no integer torsion. By \eqref{eq:conf} this first proves \eqref{eq:tatenet} in its power series ring. For $v\ne0$ the constant term of the variable theta factor, $1-\prod_j u_j^{\epsilon_j v_j}$, is nonzero in this domain. Multiply the proposed right side of \eqref{eq:tatequot} by $W_v$ and use \eqref{eq:composition}, then cancel in the domain. For $v=0$ both sides are $b$ by $X_0=1$. Now specialize to the given field, including at any vanishing argument of the original denominator.
+\end{proof}
+
+\subsection{Three indices and one signed difference}
+
+The quotient contributes one direction condition, expressed as a difference of two half-lines. With
+$\chi(\nu,k)=\ind_{\nu\ge0}-\ind_{k<0}$, put
+\begin{equation}\label{eq:cone}
+ \Lambda(t)\HH_b(Z,t)=\sum_{l,\nu,k\in\Z}
+      (-1)^{l+\nu}\chi(\nu,k)t^{T_l+T_{\nu+1}+\nu k} Z^{bl+k}.
+\end{equation}
+The $\nu=0$ part is paired before evaluation. More explicitly, pair
+\begin{equation}\label{eq:reflection}
+          (l,k)\longleftrightarrow(1-l,k+b(2l-1))
+\end{equation}
+whenever both geometric indices are nonnegative. The exponent and the Laurent index are unchanged, with opposite signs. What remains has $l=-j$, $j\ge0$, $0\le k<b(2j+1)$. Every coefficient is then finite.
+
+To prove \eqref{eq:cone}, the meromorphic series
+$\sum_{\nu\in\Z}(-1)^\nu t^{T_{\nu+1}}/(1-t^\nu Z)$
+has product with $\Th(Z,t)$ invariant under $Z\mapsto tZ$. Indeed shift $\nu$ and use $\Th(1,t)=0$. The product has no poles on the compact torus and its value at $Z=1$ is $\Lambda(t)$. Expand the positive and negative denominators in their respective directions on $|t|<|Z|<1$. The term at zero is $\Th(Z^b,t)/(1-Z)$ and gives precisely the finite pairing above. All resulting coefficients are integral, so the identity also holds after reduction. In a product of quotients one may pair at the first eligible position. Section~\ref{sec:shells} gives a finite truncation preserving this cancellation.

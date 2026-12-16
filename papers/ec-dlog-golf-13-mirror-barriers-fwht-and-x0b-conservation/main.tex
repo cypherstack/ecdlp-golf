@@ -1,0 +1,381 @@
+% Status: preprint.
+\documentclass{deadmath-paper}
+\hypersetup{pdfauthor={Joshua Babb, Brandon Goodell, Rigo Salazar, Freeman Slaughter, Luke Szramowski},pdftitle={Structural mirror barriers for subexponential elliptic curve discrete logarithms: metaplectic enumeration, rank-s doubling, Walsh-Hadamard convolution, real-lifted Jacobi locks, and modular field-degree conservation}}
+
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Th}{\Theta}
+\newcommand{\DS}{D_*}
+\newcommand{\Sp}{\operatorname{Sp}}
+\newcommand{\SL}{\operatorname{SL}}
+\newcommand{\gon}{\operatorname{gon}}
+\newcommand{\ord}{\operatorname{ord}}
+
+\title{Structural mirror barriers for subexponential elliptic curve discrete logarithms: metaplectic enumeration, complex doubling, Walsh\textendash Hadamard convolution, real-lifted Jacobi locks, and modular field-degree conservation}
+\shorttitle{Structural mirror barriers for $L_q\lbrack 1/2\rbrack$ ECDLP}
+\author{Joshua Babb \and Brandon Goodell \and Rigo Salazar \\ Freeman Slaughter \and Luke Szramowski}
+\date{December 16, 2026}
+\dmsseries{Research Preprint}
+\dmsnumber{CS-DMS-2026-ECDLP-13}
+\dmsmsc{11Y16, 11G20, 11F27, 11G18, 68Q25}
+\dmskeywords{Elliptic curve discrete logarithms, Siegel modular group, Walsh-Hadamard transform, Jacobi theta functions, modular curves}
+\dmshash{auto}
+
+\begin{document}
+
+\maketitle
+
+\begin{dmsabstract}
+After twelve incremental refinements to the unconditional
+$L_q[1/2,\sqrt{12}]$ elliptic curve discrete logarithm algorithm, over $80\%$
+of the finite-scale runtime sits inside the single AM\textendash GM hyperbola
+$12n/d + d(16+\log_2 n)$, raising the structural question of what exact
+obstructions block a step-change breakthrough below $16^s$, below $\alpha=12$,
+below $\kappa=2$ ($c=\sqrt{12}\to\sqrt 6$), or below $L[1/2]$. We prove four
+sharp barrier theorems (and one bounded-scale speedup) closing the remaining
+escape hatches inside single-relation Tate degeneration. First, for
+Appendix~A's $16^s$ inner engine, even an $O(1)$-time metaplectic
+$\Sp_{2s}(\Z)$ Siegel-reduction oracle faces $N_{\mathrm{pts}}(s,P)=n^{\Omega(s)}
+\gg 16^s$ direct lattice points on the extremal floor
+$Y'=\frac{\sqrt 3}{2}I_s$, Hubbard\textendash Stratonovich hub decoupling hits
+width $B^a=2^n$, unconjugated rank-$s$ complex doubling $Z_\tau^2$ cancels
+$u^t Cv$ identically in $2^s$ cosets yet suffers $\pi$-radian sign flips whose
+off-diagonal resolution expands $(\Z/2\Z)^s$ to $(\Z/4\Z)^s$ (restoring
+$(4^s)^2=16^s$), and Fast Walsh\textendash Hadamard doubling cuts unphased
+rank-$2s$ work from $16^s$ to $O(s\cdot 4^s)$ at bounded
+$\tau\operatorname{diam}(d)$ yet underflows at initialization scale
+$\tau_0=2^{\Theta(N)}$ into $(\min,+)$ XOR-convolution. Second, on real-lifted
+single-curve Jacobi uniformization ($N_0=1$, zero auxiliary primes),
+the quotient $H_b(Z,q)=\Th(Z^b,q)/\Th(Z,q)$ obeys an exact period-$(b^2-1)$
+positive-definite recurrence (exploding as $(b^2-1)^d\sim Y^{2d}$ across $d$
+quotients), whereas unpacking $1/(1-q^\nu Z)$ yields an indefinite real metric
+with $\SL_2(\Z)$-invariant truncation product $\operatorname{Im}(\tau)|\nu k|$.
+Third, for any non-isotrivial $1$-parameter family $(E_S,\phi_S)$ carrying a
+separable cyclic $b$-isogeny ($b\ge 2$), the elementary function-field
+identity $\deg_S(j)=[k(S):k(X_0(b))]\psi(b)\ge\psi(b)\ge b+1$ forces
+$\deg_S(j)\deg_x(\phi_b)\ge b\psi(b)>b^2$ even on genus-$0$ modular curves
+$X_0(2,3,5,7,13)$, while purely inseparable Frobenius $\mathrm{Frob}_Y$
+vanishes to order $Y-1$ at $O$. Fourth, any single-relation $d$-step balance
+remains locked to $L_q[1/2]$, isolating factor-base divisor splitting
+as the sole path to $L[1/3]$.
+\end{dmsabstract}
+\raggedbottom
+
+\section{Overview}
+
+Twelve follow-up refinements \cite{paper04,paper07,paper09,paper10,paper11,paper12}
+to the $L_q[1/2,\sqrt{12}]$ elliptic curve discrete logarithm algorithm
+\cite{base} have removed nearly every auxiliary subsystem: Section~A.4 rank
+doubling fell to $16^s$ \cite{paper04}, modular-form-free Tier~3 Smolyak
+windows reached $c=\sqrt{48}$ \cite{paper07,paper10}, Jacobi parity-squared
+collapse halved squared ordinary nets \cite{paper11}, and abelian-root
+evaluation lowered large-characteristic extension fields to $\alpha_{\mathrm{ext}}=12$
+with an explicit-$B$ audit \cite{paper12}.
+
+What remains is concentrated in one AM\textendash GM vice:
+$\alpha n/d + d(4s_d+\beta\log_2 n)$. Breaking out of incremental reductions
+requires cracking one of four structural pillars:
+\begin{itemize}
+\item \textbf{Pillar~1 ($16^s\to 4^s$):} eliminating the rank-doubling or
+quadratic-coset cost of Appendix~A Gaussian summation.
+\item \textbf{Pillar~2B ($\alpha=12\to <12$):} replacing formal $S$-interpolation
+and auxiliary primes by single-curve Jacobi uniformization ($N_0=1$).
+\item \textbf{Pillar~3 ($\kappa=2\to 1$, $c=\sqrt{12}\to\sqrt 6$):} replacing
+degree-$Y^2$ scalar multiplication $[Y]$ by degree-$Y$ cyclic isogenies,
+complex multiplication endomorphisms, or Frobenius chains.
+\item \textbf{Pillar~4 ($L[1/2]\to L[1/3]$):} escaping single-relation testing.
+\end{itemize}
+
+Sections~\ref{sec:pil1a}, \ref{sec:pil1bc}, \ref{sec:pil2b},
+\ref{sec:pil3}, and~\ref{sec:pil4} establish exact theorems
+(Theorems~\ref{thm:pil1a}, \ref{thm:pil1bc}, \ref{thm:pil2b},
+\ref{thm:pil3}, and Proposition~\ref{prop:pil4}) characterizing each pillar,
+verified end-to-end by \texttt{verify\_paper\_13.py {-}{-}red} ($6/6$ checks
+passing and $12/12$ deliberate mutants rejected).
+
+\section{Metaplectic \texorpdfstring{$\Sp_{2s}(\Z)$}{Sp\_\{2s\}(Z)} enumeration and Hubbard\textendash Stratonovich width}\label{sec:pil1a}
+
+Whereas \cite[Theorem~5.2]{paper07} sealed continuous scalar-$\tau$ homotopy
+via the semicircle zero-moat, two continuous alternatives remained: discrete
+metaplectic Siegel reduction in $\Sp_{2s}(\Z)$ and Hubbard\textendash
+Stratonovich (HS) Fourier decoupling of the arrowhead hub $x\in\Z^a$.
+
+\begin{theorem}[Siegel floor enumeration and HS hub-width walls]\label{thm:pil1a}
+\mbox{}
+\begin{enumerate}
+\item[(i)] Although Igusa's inversion law
+$\Th(0,-\Omega^{-1})=\det(-i\Omega)^{1/2}\Th(0,\Omega)$ avoids any zero-moat
+on $\det(-i\Omega)$ (since $\Re(-i\Omega)=\Im(\Omega)\succ 0$), an arbitrary
+Siegel-reduced period matrix $\Omega'\in\mathcal F(\Sp_{2s}(\Z))$ with
+$|\Re\Omega'_{ij}|\le 1/2$ and $\Im\Omega'\succeq\frac{\sqrt 3}{2}I_s$ resists
+unphased doubling when $\Re\Omega'\notin\frac{1}{2}\Z^{s\times s}$. Direct lattice enumeration down to relative error $2^{-P}$ on the extremal
+floor $Y'=\frac{\sqrt 3}{2}I_s$ visits
+\begin{equation}\label{eq:siegelball}
+ N_{\mathrm{pts}}(s,P)
+ =\#\left\{n\in\Z^s:\frac{\sqrt 3}{2}\|n\|_2^2\le\frac{P\ln 2}{\pi}\right\}
+ =\left(\frac{c_0 P}{s}\right)^{s/2}=n^{\Omega(s)}\gg 16^s,
+\end{equation}
+already exceeding $16^s$ at $(s,P)=(8,800)$ ($N_{\mathrm{pts}}=6{,}951{,}109{,}153
+>16^8=4{,}294{,}967{,}296$).
+\item[(ii)] Decoupling the $4d$ disjoint arrowhead petals from the rank-$a$
+hub $x\in\Z^a$ via continuous Hubbard\textendash Stratonovich or primal hub
+summation on a base-$B$ sphere ($A'_{00}=1/B^2$) requires $\Omega(B)$ nodes
+per hub coordinate, costing $\Omega(B^a)=\Omega(2^n)$ total work.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), the Euclidean ball of squared radius $R^2=2P\ln 2/(\pi\sqrt 3)$ in
+$\R^s$ has volume $\pi^{s/2}R^s/\Gamma(s/2+1)=(c_0 P/s)^{s/2}$ by Stirling's
+formula. Since $P=\Omega(n)$ while $s=O(\sqrt n)$, $(c_0 P/s)^{s/2}
+=n^{\Omega(s)}$ strictly dominates $16^s$, with the exact $1$D convolution
+count at $(s,P)=(8,800)$ verifying \eqref{eq:siegelball}. For (ii), a Gaussian
+$\exp(-\pi x^2/B^2)$ has standard deviation $\Theta(B)$ in primal space and
+frequency resolution $\Theta(1/B)$ in dual space (truncating to $|x|\le 5$ at
+$B=20$ incurs $49.0\%$ error), forcing $\Omega(B)$ nodes per coordinate and
+$\Omega(B^a)=\Omega(2^n)$ across $a$ coordinates.
+\end{proof}
+
+\section{Rank-\texorpdfstring{$s$}{s} complex doubling and Walsh\textendash Hadamard convolution}\label{sec:pil1bc}
+
+Narrowing Pillar~1 strictly to discrete $\F_2$ parity-coset algebra reveals two
+sharp phenomena inside \cite{paper04}'s midpoint doubling engine.
+
+\begin{theorem}[Rank-$s$ complex doubling wall and FWHT regime split]\label{thm:pil1bc}
+Let $Z_\tau(A,C;\alpha)=\sum_{k\in\Z^s}\exp(-\pi\tau\|x\|_A^2+2\pi i\,x^t Cx)$
+with $x=\alpha+2k$ ($\alpha\in\F_2^s$), and let
+$\Th_\tau(h,\alpha)=e^{-\pi\tau d_{h,\alpha}}M_\tau(h,\alpha)$ denote the
+unnormalized real coset mass of \cite{paper04} in rank $r=2s$. Then:
+\begin{enumerate}
+\item[(i)] \emph{Unconjugated rank-$s$ closure:} Because
+$x^t Cx+y^t Cy=2u^t Cu+2v^t Cv$ cancels the cross-term $u^t Cv$ identically
+under $(u,v)=((x+y)/2,(x-y)/2)$,
+\begin{equation}\label{eq:ranksdouble}
+ Z_\tau(A,C;\alpha)^2
+ =\sum_{b\in\F_2^s}Z_{2\tau}(A,2C;\alpha\oplus b)\,Z_{2\tau}(A,2C;b),
+\end{equation}
+closing strictly in $2^s$ cosets ($4^s$ work per step, zero rank doubling).
+\item[(ii)] \emph{Sign-flip and $(\Z/4\Z)^s$ restoration:} Along the binary
+ladder $\tau\to 2\tau$, $Z_\tau(A,C;\alpha)$ undergoes $\pi$-radian phase
+jumps ($>\pi/2$), defeating principal or nearest-sign square-root selection
+from $Z_{2\tau}$. Resolving relative signs via off-diagonal products
+$Z_\tau(\alpha)Z_\tau(\beta)$ ($\alpha\ne\beta$) pushes every distinct pair
+out of $(\Z/2\Z)^s$ into $(\Z/4\Z)^s$ ($4^s$ cosets), restoring $(4^s)^2=16^s$
+pairwise convolution work.
+\item[(iii)] \emph{Bounded-$\tau$ FWHT acceleration:} In \cite{paper04}'s
+unphased rank-$r=2s$ doubling step,
+$\Th_\tau(h,\cdot)^2=\Th_{2\tau}(h,\cdot)*_\oplus\Th_{2\tau}(0,\cdot)$ is an
+exact $\F_2^r$ XOR-convolution, computable via Fast Walsh\textendash Hadamard
+Transform in $O(r\cdot 2^r)=O(s\cdot 4^s)$ operations whenever
+$\tau\operatorname{diam}(d)\le\operatorname{poly}(N+P)$.
+\item[(iv)] \emph{Large-$\tau$ $(\min,+)$ wall:} At \cite{paper04}'s
+initialization scale $\tau_0\sim R\cdot P=2^{\Theta(N)}$, unnormalized
+$e^{-2\pi\tau_0 d_{h,\alpha}}$ requires $2^{\Theta(N)}$ bits of dynamic range,
+reducing large-$\tau$ doubling to exact $(\min,+)$ XOR-convolution alongside
+$4^r=16^s$ Batch Voronoi settlement.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part (i) gives \eqref{eq:ranksdouble} directly from the midpoint bijection
+$(x,y)\mapsto(u,v)$ on $S_{0,\alpha}^2$ since $(u+v)^t C(u+v)+(u-v)^t C(u-v)
+=2u^t Cu+2v^t Cv$ (verified in $s=2$ to error $1.11\times 10^{-15}$). For (ii), at $s=1, A=0.05,
+C=1/5$, direct evaluation exhibits a $3.142\text{ rad}=\pi$ jump across one
+doubling step, while for any $\alpha\ne\beta$ in $\{0,1\}^s$, some coordinate
+has $\alpha_i+\beta_i=1$, placing $(x+y)/2$ in $\frac{1}{2}+\Z$ (all $12/12$
+ordered pairs in $s=2$). Part (iii) multiplies \cite[Theorem~4.1]{paper04}'s
+normalized doubling equation by $e^{-2\pi\tau d_{h,\alpha}}$ and applies
+Walsh\textendash Hadamard diagonalization (verified on a coupled rank-$6$
+table to $3.75\times 10^{-15}$). Part (iv) follows because resolving near-ties
+of gap $1/R=2^{-\Theta(N)}$ forces $\tau_0\ge R\cdot P$ ($57/64$ cosets
+underflow IEEE float64 to $0$ already at $\tau=250$).
+\end{proof}
+
+\section{Real-lifted single-curve Jacobi uniformization locks}\label{sec:pil2b}
+
+Lifting $E/\F_p:y^2=x^3+a_4 x+a_6$ to $\tilde E/\Z$ via $a_4\mapsto a_4-p^2$
+and $x_j\mapsto x_j+2p$ places all three real roots $e_3<e_2<e_1<x_j+2p$ to
+the left of every lifted point, putting all branch points on the real identity
+component $\tilde E(\R)^0$ with $\tau=i+O(1/p)$, real nome $q\approx e^{-2\pi}$,
+and $|U_j|=1$ on $S^1$. Evaluating $\sum_\epsilon W_\epsilon H_\epsilon$ on
+this single curve ($N_0=1$, zero formal variable $S$, zero auxiliary primes)
+recovers the exact cleared integer net sum, yet encounters two rigid analytic
+locks when scaled to $d$ quotients $H_b(Z,q)=\Th(Z^b,q)/\Th(Z,q)$.
+
+\begin{theorem}[Real-lifted Jacobi recurrence and indefinite-metric locks]\label{thm:pil2b}
+Let $b\ge 3$ be odd, $M=b^2-1$, and $q=e^{2\pi i\tau}$ with
+$\operatorname{Im}(\tau)>0$. Then:
+\begin{enumerate}
+\item[(i)] Every zero $Z=q^m$ of $\Th(Z,q)$ is also a zero of $\Th(Z^b,q)$, so
+$H_b(Z,q)=\sum_{m\in\Z}c_m(b,q)Z^m$ is entire on $\C^*$ and obeys the exact
+functional equation $H_b(qZ,q)=q^{-b(b-1)/2}Z^{-M}H_b(Z,q)$ and recurrence
+\begin{equation}\label{eq:hbrec}
+ c_{m+M}(b,q)=q^{m+b(b-1)/2}\,c_m(b,q).
+\end{equation}
+Thus $H_b(Z,q)=\sum_{r=0}^{M-1}c_r(b,q)\vartheta_{r,M}(Z,q)$ decomposes into
+$M=b^2-1$ positive-definite $1$-variable theta series, whose $d$-fold product
+across $d$ quotients requires $(b^2-1)^d=\Omega(Y^{2d})=\Omega(2^{2n})$
+residue combinations.
+\item[(ii)] Conversely, expanding $1/(1-q^\nu Z)$ over $(\nu,k)$ puts
+$-2\pi\operatorname{Im}(\tau)\nu k$ into the real quadratic form $\Re(A)$.
+Inside any dyadic window of width $s_k^{-1/2}\gg 1$,
+$\det\bigl(\begin{smallmatrix}1+s_\nu&1\\ 1&s_k\end{smallmatrix}\bigr)
+=(1+s_\nu)s_k-1<0$ violates positive definiteness of $\Re(A)$, and the
+precision-truncation product
+$\operatorname{Im}(\tau)|\nu k|=P_{\mathrm{bits}}\ln 2/(2\pi)$ is invariant under
+$\SL_2(\Z)$ shifts $\tau\mapsto\gamma\tau$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Repeatedly applying $\Th(qW,q)=-W^{-1}\Th(W,q)$ gives
+$\Th(q^b Z^b,q)=(-1)^b q^{-b(b-1)/2}Z^{-b^2}\Th(Z^b,q)$. Dividing by
+$\Th(qZ,q)=-Z^{-1}\Th(Z,q)$ (with $b$ odd) yields the functional equation, and
+comparing $[Z^m]$ gives \eqref{eq:hbrec} (verified at $b=3, q=0.30$ to
+$5.55\times 10^{-16}$). Iterating \eqref{eq:hbrec} gives strictly positive
+quadratic exponent $\frac{1}{2}Mu^2$ in $m=Mu+r$, leaving $M=b^2-1$
+independent scalar coefficients $c_r(b,q)$ per quotient. Part (ii) is
+immediate: $|q^{\nu k}|=e^{-2\pi\operatorname{Im}(\tau)\nu k}<2^{-P_{\mathrm{bits}}}$
+fixes $\operatorname{Im}(\tau)|\nu k|=P_{\mathrm{bits}}\ln 2/(2\pi)$ identically
+regardless of $\gamma\in\SL_2(\Z)$, while $(1+s_\nu)s_k-1=-0.999999<0$ at
+$s_\nu=0.25, s_k=10^{-6}$.
+\end{proof}
+
+\section{Exact \texorpdfstring{$X_0(b)$}{X\_0(b)} field-degree conservation and Frobenius inseparability}\label{sec:pil3}
+
+On a CM curve $E/\F_p$, $\pi_p-1$ has norm $\#E(\F_p)\sim 2^n$ (half the
+log-degree of $[\#E]$), suggesting a degree-$Y$ isogeny chain could cut
+$K\sim Y^2$ to $Y^1$ ($c=\sqrt{12}\to\sqrt 6$). We prove that every algebraic
+$1$-parameter Tate degeneration conserves $K=\Omega(Y^2)$ unconditionally,
+closing both non-homomorphic zero indicators and genus-$0$ modular curves.
+
+\begin{theorem}[Modular field-degree conservation and Frobenius vanishing]\label{thm:pil3}
+\mbox{}
+\begin{enumerate}
+\item[(i)] \emph{Non-homomorphic zero indicators:} Over $\F_q$, the Cayley
+norm-$1$ torus map $u(w)=(1+w\alpha)/(1-w\alpha)\in T_2(\F_q)$ ($\alpha^2$
+non-square) has zero poles and $\sum_{k=0}^q u(w)^k=\mathbf 1_{w=0}\pmod p$,
+yet composing $u(W_v(S))$ ($\deg_S W_v=K_0$) yields numerator degree $qK_0$
+because $u$ is not an elliptic group homomorphism.
+\item[(ii)] \emph{Exact $X_0(b)$ field-degree conservation (all $b\ge 2$):}
+Let $(E_S,E'_S,\phi_S)$ be any non-isotrivial $1$-parameter family over $k(S)$
+equipped with a separable cyclic isogeny $\phi_S:E_S\to E'_S$ of degree
+$b\ge 2$ degenerating to a nodal cubic at $S=0$. Then $k(j(E_S))\subset
+k(X_0(b))\subset k(S)$, whence
+\begin{equation}\label{eq:fielddeg}
+ \deg_S\bigl(j(E_S)\bigr)
+ =[k(S):k(X_0(b))]\cdot\psi(b)
+ \ge\psi(b)=b\prod_{p\mid b}(1+p^{-1})\ge b+1.
+\end{equation}
+Consequently $\deg_S(j)\cdot\deg_x(\phi_S)\ge b\psi(b)>b^2$ for every $b\ge 2$
+(closing genus-$0$ curves $X_0(2,3,5,7,13)$ where $\gon(X_0(b))=1$, and
+strengthening Abramovich's $\gon(X_0(Y))\ge\frac{7}{800}\psi(Y)$ bound).
+\item[(iii)] \emph{Purely inseparable Frobenius component:} On the genus-$0$
+Frobenius component $(E_S,E_{S^Y},\mathrm{Frob}_Y)$ ($Y=p^k$, $\deg_S j=1$),
+$\mathrm{Frob}_Y$ has vanishing differential, so $W_{\mathrm{Frob}_Y(v)}/W_v$
+vanishes at $R_v=O$ to order $\ord_O=Y-1\ge 1$ and fails to separate $R_v=O$
+from $R_v\ne O$, whereas $\mathrm{Frob}_Y-1$ does not exist on $E_S$ since
+$j(E_S)^Y\ne j(E_S)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part (i) holds because $u(w)$ has exact order dividing $q+1$ on $T_2(\F_q)$
+and $u(w)=1\iff w=0$, forcing degree $q\deg_S(W_v)$ without group-homomorphic
+column precomputation (verified on $\F_{101}$ with $K_0=4\mapsto 404$). Part (ii) yields \eqref{eq:fielddeg} from multiplicativity of function-field
+degrees on the tower $k(j)\subset k(X_0(b))\subset k(S)$ since $j(E_S)$ is
+non-constant and $[k(X_0(b)):k(j)]=\psi(b)$ ($b=2,3,5,7,13$ give
+$b\psi(b)=6,12,30,56,182>b^2$).
+For (iii), in the formal parameter $w=x/y$ at $O$, $x=w^{-2}(1+O(w))$ gives
+$x(\mathrm{Frob}_Y(R))=x(R)^Y=w^{-2Y}(1+O(w))$, so $W_{\mathrm{Frob}_Y}$ has
+zero order $Y$ at $O$ while $W_1$ has order $1$, leaving order $Y-1\ge 1$ in
+the quotient (verified on ordinary $y^2+xy=x^3+1$ over $\F_2[[w]]/(w^{16})$ at
+$Y=4$).
+\end{proof}
+
+\section{The single-relation \texorpdfstring{$L[1/2]$}{L[1/2]} horizon}\label{sec:pil4}
+
+\begin{proposition}[Single-relation {$L[1/2]$} lock]\label{prop:pil4}
+Every single-relation $d$-step elliptic-net scheme balancing step-degree cost
+$Y^\alpha=2^{\alpha n/d}$ against $d$-step window or splitting cost
+$n^{\beta d}$ ($\alpha,\beta>0$) obeys
+\[
+ \min_{1\le d\le n}\left(\frac{\alpha n}{d}+\beta d\log_2 n\right)
+ \ge 2\sqrt{\alpha\beta\,n\log_2 n},
+\]
+locking total time to $\Omega(L_q[1/2,2\sqrt{\alpha\beta}])$ (strictly above
+$L_q[1/3]$).
+\end{proposition}
+
+\begin{proof}
+Apply AM\textendash GM to $\alpha n/d$ and $\beta d\log_2 n$.
+\end{proof}
+
+Table~\ref{tab:mirror} summarizes the complete four-pillar barrier status,
+verified by \texttt{verify\_paper\_13.py {-}{-}red} ($6/6$ checks passing,
+$12/12$ deliberate mutants rejected).
+
+\begin{table}[ht]
+\centering
+\caption{Complete four-pillar barrier summary (Paper~13).}\label{tab:mirror}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Pillar & Target Mechanism & Verified Status & Surviving Breakthrough Path \\
+\midrule
+1A & $\Sp_{2s}(\Z)$ / HS hub & Sealed (Thm.~\ref{thm:pil1a}) & Discrete $\F_2$ / structured Voronoi \\
+1B & Rank-$s$ $Z_\tau^2$ doubling & Sealed (Thm.~\ref{thm:pil1bc}) & Branch-free algebraic sign oracle \\
+1C & FWHT rank-$2s$ doubling & $O(s\cdot 4^s)$ small $\tau$ & Sub-quadratic $(\min,+)$ XOR-conv \\
+2A & Abelian-root $\F_{p^m}$ & \textbf{Cracked} ($\alpha_{\mathrm{ext}}:14\to 12$) & Landed in \cite{paper12} \\
+2B & Real-lifted Jacobi ($N_0=1$) & Locked (Thm.~\ref{thm:pil2b}) & Contour rotation + $\tilde O(P_{\mathrm{bits}})$ \\
+3 & Deg-$Y$ isogeny / $\mathrm{Frob}_Y$ & \textbf{Sealed} (Thm.~\ref{thm:pil3}) & Non-deformation native $\F_q$ only \\
+4 & Single-relation $L[1/2]$ & Locked (Prop.~\ref{prop:pil4}) & Factor-base Semaev splitting \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begingroup\raggedright
+\begin{thebibliography}{10}
+
+\bibitem{base}
+K.~Zhang, \emph{Elliptic Curve Discrete Logarithms in $L[1/2]$ Time}, preprint,
+16 December 2026, commit \texttt{50ed6776ed8af0c3823a7fe0f94edb66f8f244a2}
+(\texttt{hexagon:2612.02490v1}).
+
+\bibitem{paper04}
+\emph{Binary coordinate splitting and unphased mass reduction for
+quadratic-phase Gaussian sums}, preprint, December 2026.
+
+\bibitem{paper07}
+\emph{Modular-form-free subexponential elliptic curve discrete logarithms,
+small-characteristic zero-CRT reconstruction, and physical-space window
+enumeration}, preprint, December 2026.
+
+\bibitem{paper09}
+\emph{Outer search collapse, split-nodal rational pencils, balanced slope
+wedges, and finite-scale practicality bounds for subexponential elliptic curve
+discrete logarithms}, preprint, December 2026.
+
+\bibitem{paper10}
+\emph{Adjoint scalar projection, Smolyak sparse-grid windows, and
+constant-depth coarse-shell interpolation for subexponential elliptic curve
+discrete logarithms}, preprint, December 2026.
+
+\bibitem{paper11}
+\emph{Jacobi parity-squared theta collapse and exact single-side slope
+counting for subexponential elliptic curve discrete logarithms}, preprint,
+December 2026.
+
+\bibitem{paper12}
+\emph{Abelian-root extension-field evaluation, automorphism-stabilizer shells,
+Smolyak shell-continuum hybrids, and explicit-$B$ finite-scale auditing},
+preprint, December 2026.
+
+\end{thebibliography}
+\endgroup
+
+\end{document}

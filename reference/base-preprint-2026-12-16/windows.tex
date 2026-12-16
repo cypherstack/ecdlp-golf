@@ -1,0 +1,173 @@
+\section{Joint evaluation of affine intervals}\label{sec:windows}
+
+\begin{theorem}\label{theorem:windows}
+In \eqref{eq:window} write $d$ for the number of intervals, $L\ge1$ for an upper bound on their lengths and $s$ for the lattice dimension. Take integer half-open intervals, discarding an empty term immediately. Assume $G,Q$ are rational of degree at most two, the quadratic part of $G$ is positive definite and the $p_i$ are integral affine. Suppose
+\[
+ \min_{\R^s}G\ge-b,\qquad \sum_{z\in\Z^s}e^{-\pi G(z)}\le2^b .
+\]
+If the input length and the nonnegative integers $M,b$ are polynomial in $n$, the sum can be evaluated to absolute error $2^{-M}$ in bit time
+\[
+ 2^{O(s+d\log\log(n+4))}
+ (1+\log_2(2L)+\log_2(n+2))^d n^{O(1)}
+\]
+and $2^{O(s+d\log\log(n+4))}n^{O(1)}$ working bits. The affine functions may be dependent.
+\end{theorem}
+
+The only lattice routine used is Theorem~\ref{theorem:gaussian} of Appendix~\ref{app:gaussian}. In $r$ integer variables it evaluates an unrestricted positive definite Gaussian with rational quadratic phase in time and space $2^{O(r)}$ times a polynomial in the data length, precision and a bound on the negative part of the real minimum.
+
+\subsection{Short boxes in additional variables}
+
+\begin{lemma}\label{lemma:short}
+Let $x\in\Z^m$ range over a box with integer half-open endpoints of absolute value at most $B_0=n^{O(1)}$, $B_0\ge1$. The sum
+\[
+ \sum_{x\ \mathrm{in\ box}}\ \sum_{z\in\Z^s}
+   e^{-\pi(G_0(z)+G_1(x))}\ee(Q_0(z,x))
+\]
+can be computed in $2^{O(s+m\log\log(n+4))}n^{O(1)}$ time and space under the same data and precision assumptions. Here $G_0$ satisfies the hypotheses on $G$, $G_1$ is a sum of nonnegatively weighted affine squares and $Q_0$ is an arbitrary rational quadratic.
+\end{lemma}
+\begin{proof}
+If $m=0$ use the unrestricted routine. Otherwise retain the ball $\|x\|^2\le mB_0^2$ and write each interval as a difference of translates of $H(y)=\ind_{y\ge0}$. The $2^m$ terms begin with a vector of affine arguments $y$ satisfying
+\begin{equation}\label{eq:jointball}
+                    \|y\|^2\le m W^2,\qquad W=2B_0.
+\end{equation}
+At one step take the least even $A\ge W^{1/5}$ and $T=A^2+1$. Thus $W^{2/5}\le T\le10W^{2/5}$. By Lemma~\ref{lemma:shells}, with $H_T=\lfloor m(4T)^2/12\rfloor$, insert
+\[
+  1=\sum_{\substack{w,v\in\Z^m\\ R\le H_T}}c_R,\qquad
+  r=y-Tw-Av,\qquad R=\|r\|^2+\|v\|^2 .
+\]
+Each admissible residue representation uniquely determines $w$. Put $e=r+Av$. Then
+\begin{equation}\label{eq:shortbounds}
+ \|e\|^2\le TR\le \tfrac43 mT^3,\qquad
+ \|w\|^2\le 2m W^2/T^2+\tfrac83 mT.
+\end{equation}
+Expand
+\[
+ \prod_i H(y_i)
+ =\sum_{I\subseteq\{1,\ldots,m\}}
+       \prod_{i\notin I}H(w_i)\prod_{i\in I}(H(y_i)-H(w_i)).
+\]
+When a difference is nonzero, $|y_i|\le |y_i-Tw_i|$. Before separating the differences impose the single additional constraint
+$\sum_{i\in I}y_i^2\le T H_T$.
+Now expand them. Each of the at most $3^m$ terms has $m$ new half-line arguments $y'_i$, each equal to $w_i$ or, for $i\in I$, possibly $y_i$. In every term, including at points that cancel,
+\[
+ \|y'\|^2\le T H_T+\|w\|^2<1400mW^{6/5}.
+\]
+Thus \eqref{eq:jointball} holds again with $W'=\lceil40 W^{3/5}\rceil$. Keeping the square norm of the whole vector avoids a dimension factor per step.
+
+Take the first $\ell$ with $(3/5)^\ell\lceil\log_2(2B_0)\rceil\le1$. Then $\ell=O(\log\log(n+4))$ and $W_\ell\le2\cdot41^{5/2}$, since $W'\le41 W^{3/5}$. All rounded powers here can be computed by integer comparisons. Enumerate $u\in\Z_{\ge0}^m$ of norm at most $\sqrt m W_\ell$ and impose $\|y^{(\ell)}-u\|^2\le0$ for each term. There are at most
+\[
+ e^{\pi m}\sum_{u\in\Z^m}e^{-\pi\|u\|^2/W_\ell^2}
+                  \le [e^\pi(1+W_\ell)]^m
+\]
+choices. Enumerate by residual squared radius, since every feasible prefix extends by zeros.
+
+Each path has at most $h=2\ell+2$ constraints. In the short variables $x$ and all new $v,w$, the quadratic part of $V$ in \eqref{eq:filter} is positive definite. A common null direction vanishes on $x$ by the initial ball. At each step the summands of $R$ force the new $v$ and then $w$ to vanish in the direction. Together with $G_0$ this gives \eqref{eq:mass}, with polynomial logarithm by the inverse matrix bound. All coefficients and all rational weights have polynomial bit length by the explicit recurrence and Lemma~\ref{lemma:shells}. This argument does not require positive weights.
+
+Apply \eqref{eq:filter} to all constraints simultaneously. Since $\sum_{j<\ell}\log_2(2W_j)=O(\log_2(2B_0)+\ell)$, the product of periods is bounded by
+\[
+ (2B_0)^{O(1)}(2hm)^{O(\ell+1)}
+          \le n^{O(1)}2^{O(m\log\log(n+4))}.
+\]
+Indeed, aside from the first and last constraints each step contributes upper bounds $1+4mT^2/3$ and $1+4mT^3/3$ for the two table lengths. The number of paths is $2^{O(m(\ell+1))}$. For example, $N_p=(2\cdot3^\ell\lceil24(1+W_\ell)\rceil)^m$ bounds the number of paths including final vectors. Take $P_0=M+\lceil\log_2 N_p\rceil+4$ on each path in \eqref{eq:filter}, with the rational weight bound including all cleared or uncleared entries used there. Sum rounded dyadics at the same precision. This leaves room for a final rounding at error $2^{-M-2}$. All that remains for one frequency is the unrestricted routine on $s+m+2m\ell$ variables. Generate paths and frequencies in sequence. This proves the lemma.
+\end{proof}
+
+\subsection{Dyadic scales and a shared damping parameter}
+
+We prove Theorem~\ref{theorem:windows}. Take $d\ge1$ since $d=0$ is immediate. Put
+\[
+ \Phi(x)=\int_{-\infty}^x e^{-\pi v^2}\,dv,\qquad F(x)=\Phi(x)-1/2 .
+\]
+For interval $i$ with left endpoint $a_i$ let $\beta=a_i-1/2$ and
+$E_\sigma(u)=\Phi((u-\beta)/\sigma)-\Phi((u-\beta-L_i)/\sigma)$.
+Set $T_0=M+b+d+32$ and choose the least power of two $A_0$ with $A_0^2\ge4T_0$. With $\sigma_j=L_i/2^j$ and $J_i=\lceil\log_2(2A_0 L_i)\rceil$, the error of the last smoothed interval at any integer is at most $e^{-\pi A_0^2}<2^{-4T_0}$. The combined error is at most $d2^{b-4T_0}$ since each smoothed indicator lies in $[0,1]$.
+
+Use $E_{\sigma_0}+\sum_{j=1}^{J_i}(E_{\sigma_j}-E_{2\sigma_j})$ and separate the two endpoints at the finer scales. Up to sign each factor becomes
+\[
+ f_i(x_i)=F(x_i)-F(y_i),\qquad
+ x_i=(p_i(z)-e_i)/\sigma_j,\qquad
+ y_i=x_i-1\quad\text{or}\quad x_i/2 ,
+\]
+where $e_i$ is a chosen half-integer endpoint. The number of groups is
+\begin{equation}\label{eq:scales}
+ N_G=\prod_i(1+2J_i)
+     \le [O(1+\log_2(2L)+\log_2(n+2))]^d.
+\end{equation}
+Both types satisfy $|f_i(x)|\le2^5 e^{-\pi x^2/4}$. Use $(x-v)^2\ge x^2/2-1$ for $0\le v\le1$ in the first type and the Gaussian tail in the second.
+
+Fix a group and insert a single complex parameter
+\[
+ H(\epsilon)=\sum_z e^{-\pi G(z)}\ee(Q(z))
+                       \prod_i e^{-\pi\epsilon x_i^2}f_i(x_i).
+\]
+It is analytic for $\Re\epsilon>-1/8$ with absolute value at most $2^{b+5d}$ by uniform absolute convergence. We need $H(0)$. Set
+\[
+ \Lambda_0=M+b+5d+\lceil\log_2 N_G\rceil+32,\quad
+ l_0=1024\Lambda_0,\quad
+ \epsilon_j=2+\frac{j}{64l_0}\quad(0\le j\le l_0).
+\]
+Extrapolate to zero using Lagrange interpolation. In the Cauchy remainder on the circle about $2$ of radius $2+1/16$, the ratio of the distance from zero to a node to the distance from the contour to that node is at most $129/131$. Thus the error is at most
+\[
+ 33\cdot 2^{b+5d}(129/131)^{l_0+1}<2^{-10\Lambda_0}.
+\]
+The sum of absolute weights is at most $(258l_0)^{l_0}/l_0!<2^{10l_0}$ by the factorial denominators. Compute these rational weights exactly. Accuracy $2^{-P}$ with $P=16l_0$ at each node gives propagation error at most $2^{-6l_0}$. This extrapolation applies to the combined endpoint differences in $H$.
+
+\subsection{Half-integer frequencies}
+
+Fix $2\le\epsilon\le2+1/64$. Put $R=P+b+20d+32$, $D=8R$, $J=DR$ and $r_j=2j+1$. Use
+\begin{equation}\label{eq:halfgrid}
+ \mathcal F(x,y)=\sum_{j=-J}^{J-1}
+       e^{-\pi r_j^2/(4D^2)}
+       \frac{\ee(r_j x/(2D))-\ee(r_j y/(2D))}{\pi\ii r_j}.
+\end{equation}
+For either relation between $x$ and $y$, uniformly on the real axis,
+\begin{equation}\label{eq:griderror}
+ e^{-\pi\epsilon x^2}\left|\mathcal F(x,y)-F(x)+F(y)\right|<2^{-2R}.
+\end{equation}
+In fact Poisson summation gives
+\[
+ \frac1D\sum_{j\in\Z}e^{-\pi(j+1/2)^2/D^2}\ee((j+1/2)u/D)
+        =\sum_{k\in\Z}(-1)^k e^{-\pi(u-kD)^2}.
+\]
+On $|u|\le2R$ the terms on the right with $k\ne0$ have total absolute value at most $4e^{-\pi(D-2R)^2}$. On the left the omitted tail is at most
+$2e^{-\pi R^2}/D+2\int_R^\infty e^{-\pi v^2}\,dv\le4e^{-\pi R^2}$.
+For $|x|\le R$, integration from $y$ to $x$ gives \eqref{eq:halfgrid} with error at most $32R e^{-\pi R^2}$. Outside this range use $(4J+1)e^{-2\pi R^2}$. Both bounds imply \eqref{eq:griderror}. The damped approximants have modulus at most two, so the product replacement costs less than $d2^{b+d-2R}<2^{-P-6}$.
+
+\subsection{Removing every reciprocal in one interpolation}
+
+Enumerating the frequency vectors would cost $(2J)^d$. Keep the $j_i$ as lattice variables. Replace $1/(\pi\ii r)$ in every factor by
+\[
+ A(t,r)=\frac{t}{\ee(rt/2)-1},\qquad A(0,r)=1/(\pi\ii r).
+\]
+Call the combined sum $\mathcal H(t)$. Use
+\begin{align*}
+ B_2&=2^b(8J)^d,& l_1&=8(P+\lceil\log_2 B_2\rceil+32),\\
+ A_1&=64J+4l_1,& P_j&=A_1+j,\qquad t_j=1/P_j\quad(0\le j\le l_1).
+\end{align*}
+On the closed disk of center $1/A_1$ and radius $2/A_1$ we have $|\pi\ii r t|\le6\pi J/A_1<1/3$. From $|e^w-1-w|\le |w|^2e^{|w|}/2$ it follows that $A$ is analytic there after removal of the singularity at zero and $|A|\le2/(\pi|r|)\le1$. Thus $|\mathcal H|\le B_2$. The nodes lie within $1/(5A_1)$ of the center. The Cauchy interpolation bound at zero is $2B_2(5/9)^{l_1+1}<2^{-P-6}$. The weights and a bound for their absolute sum are
+\[
+ \omega_j=\frac{(-1)^{l_1-j}P_j^{l_1}}{j!(l_1-j)!},\qquad
+ W_2=[2(A_1+l_1)]^{l_1}.
+\]
+All precisions, including $\lceil\log_2 W_2\rceil$, are polynomial.
+
+For $P'=P_j$ the ratio in the following geometric sum has $P'$th power $-1$, since $r$ is odd of either sign. Hence
+\begin{equation}\label{eq:recip}
+          A(1/P',r)=-\frac{1}{2P'}\sum_{k=0}^{P'-1}\ee(rk/(2P')).
+\end{equation}
+For each choice of $X_i=x_i$ or $y_i$ in the endpoint differences we now have, up to sign and $(2P')^{-d}$,
+\begin{equation}\label{eq:shortbox}
+\begin{aligned}
+ \sum_{\substack{z\in\Z^s\\-J\le j_i<J,\ 0\le k_i<P'}}
+ &\exp\left(-\pi\left[G(z)+\epsilon\sum_i x_i(z)^2+
+                         \sum_i\frac{(2j_i+1)^2}{4D^2}\right]\right)\\
+ &\ \cdot\ee\left(Q(z)+\sum_i\frac{(2j_i+1)X_i(z)}{2D}
+                   +\sum_i\frac{(2j_i+1)k_i}{2P'}\right).
+\end{aligned}
+\end{equation}
+The phase is quadratic. The extra $2d$ variables have polynomially bounded endpoints. Lemma~\ref{lemma:short} applies, using $G+\epsilon\sum_i x_i^2$ on $z$. The outer coefficients for the endpoint choices have absolute sum $2^d/(2P')^d\le1$. Request error $2^{-P-12-\lceil\log_2 W_2\rceil}$ in \eqref{eq:shortbox}. After extrapolating in $t$ the resulting error is at most $2^{-P-12}$. Exact rational arithmetic on the polynomial number of interpolation weights, with dyadic rounding of the inner sums, suffices.
+
+Together these bounds give $2^{-P}$ accuracy for each $H(\epsilon_j)$. Extrapolate in $\epsilon$ and sum over the groups. The two sets of interpolation nodes and weights and all powers $(2P')^d$ are common to all groups. A common denominator can be obtained by multiplying polynomially many denominators of polynomial bit length, using a common dyadic grid for the inner approximations. The accumulator needs at most $\lceil\log_2 N_G\rceil$ further integer bits. The total error, allowing $2^{-M-2}$ for final rounding, is bounded by
+\[
+ d2^{b-4T_0}+N_G(2^{-10\Lambda_0}+2^{-6l_0})+2^{-M-2}<2^{-M}.
+\]
+There are polynomially many shared interpolation nodes per group and $2^d$ endpoint choices. The scales, paths and frequencies are enumerated sequentially, keeping a single path, the running totals and the workspace of one unrestricted sum. Combining \eqref{eq:scales} with Lemma~\ref{lemma:short} proves Theorem~\ref{theorem:windows}.\hfill$\square$

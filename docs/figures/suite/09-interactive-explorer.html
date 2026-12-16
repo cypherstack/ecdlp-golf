@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECDLP Algorithm Golf: Interactive 3-Scale &amp; Flowchart Explorer</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 20px 26px 30px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #FFFFFF;
+    color: #0F172A;
+  }
+  .wrap {
+    max-width: 1180px;
+    margin: 0 auto;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 14px;
+    padding: 20px 26px 24px;
+  }
+  h1 { margin: 0 0 5px; font-size: 23px; }
+  .sub { margin: 0 0 14px; color: #475569; font-size: 13.5px; line-height: 1.45; }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+    background: #F1F5F9;
+    border: 1px solid #CBD5E1;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 14px;
+  }
+  .ctrl-group { display: flex; align-items: center; gap: 10px; }
+  .ctrl-group label { font-weight: 700; font-size: 13px; color: #1E293B; }
+  button {
+    background: #0F172A;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 15px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  button:hover { background: #334155; }
+  input[type="range"] { width: 210px; accent-color: #0072B2; }
+  select {
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid #94A3B8;
+    background: #FFFFFF;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .scale-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .scale-card {
+    border-radius: 10px;
+    padding: 10px 14px;
+    border: 1px solid #CBD5E1;
+    background: #F8FAFC;
+  }
+  .scale-card.pc { border-left: 5px solid #1D4ED8; background: #EFF6FF; }
+  .scale-card.earth { border-left: 5px solid #0D9488; background: #F0FDFA; }
+  .scale-card.gal { border-left: 5px solid #9D174D; background: #FDF2F8; }
+  .sc-head { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; color: #334155; }
+  .sc-val { font-size: 15px; font-weight: 800; margin: 3px 0 2px; color: #0F172A; }
+  .sc-note { font-size: 12px; color: #475569; line-height: 1.35; }
+  .headline-box {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    border-left: 5px solid #0072B2;
+    background: #F8FAFC;
+    padding: 10px 15px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+  }
+  .headline-box.beats { border-left-color: #15803D; background: #F0FDF4; }
+  .step-title { font-size: 17px; font-weight: 800; }
+  .step-desc { font-size: 13px; color: #334155; margin-top: 2px; }
+  .kpi {
+    font-size: 15px;
+    font-weight: 800;
+    padding: 7px 13px;
+    border-radius: 8px;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+  }
+  .kpi.beats { color: #14532D; border-color: #86EFAC; background: #DCFCE7; }
+  .section-lbl {
+    font-size: 12.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #475569;
+    margin: 12px 0 5px;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #E2E8F0;
+    font-size: 12.5px;
+  }
+  .leg-item { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+  .swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid #1E293B; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>ECDLP Algorithm Golf: 3-Scale &amp; Flowchart Shrinkage Explorer</h1>
+  <p class="sub">
+    Runtime equals <strong>2<sup>X</sup> steps</strong>. Drag the milestone slider (or press Play) and switch key sizes to compare this algorithm against a <strong>Desktop PC</strong>, a <strong>Future Earth Supercomputer</strong>, and <strong>Genuinely Galactic Algorithms</strong>.
+  </p>
+
+  <div class="controls">
+    <button id="playBtn" type="button">Play Animation</button>
+    <div class="ctrl-group">
+      <label for="stepSlider">Golf Milestone:</label>
+      <input id="stepSlider" type="range" min="0" max="10" step="1" value="10">
+      <span id="stepBadge" style="font-weight:800;font-size:13px;">Step 11 / 11</span>
+    </div>
+    <div class="ctrl-group">
+      <label for="keySelect">Curve Key Size:</label>
+      <select id="keySelect">
+        <option value="64">64 bits (Desktop Toy Curve, Rho = 2^32 = 0.1s!)</option>
+        <option value="256">256 bits (TLS / Bitcoin, Rho = 2^128)</option>
+        <option value="2048">2,048 bits (Rho = 2^1,024)</option>
+        <option value="9296">9,296 bits (1,162-byte Paper 14 Crossover)</option>
+        <option value="16384" selected>16,384 bits (2 KB key, Rho = 2^8,192)</option>
+        <option value="65536">65,536 bits (8 KB key, Rho = 2^32,768)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="scale-grid">
+    <div class="scale-card gal">
+      <div class="sc-head">1. vs Genuinely Galactic Algorithms</div>
+      <div id="galVal" class="sc-val"></div>
+      <div id="galNote" class="sc-note"></div>
+    </div>
+    <div class="scale-card earth">
+      <div class="sc-head">2. vs Future Earth Computer (~2^90 ops)</div>
+      <div id="earthVal" class="sc-val"></div>
+      <div id="earthNote" class="sc-note"></div>
+    </div>
+    <div class="scale-card pc">
+      <div class="sc-head">3. vs Desktop PC Today (~2^55 ops/yr)</div>
+      <div id="pcVal" class="sc-val"></div>
+      <div id="pcNote" class="sc-note"></div>
+    </div>
+  </div>
+
+  <div id="headlineBox" class="headline-box">
+    <div>
+      <div id="stepTitle" class="step-title"></div>
+      <div id="stepDesc" class="step-desc"></div>
+    </div>
+    <div id="kpiBox" class="kpi"></div>
+  </div>
+
+  <div class="section-lbl">1. Proportional 2D Flowchart (each square area = exponent X; dashed outline = Original Step 1)</div>
+  <svg id="flowSvg" viewBox="0 0 1100 250"></svg>
+
+  <div class="section-lbl">2. Stacked 1D Color Bar on Shared Runtime Exponent Scale (left of green line beats Pollard Rho)</div>
+  <svg id="barSvg" viewBox="0 0 1100 120"></svg>
+
+  <div id="legend" class="legend"></div>
+</div>
+
+<script>
+const MODEL = {
+  "keySizes": [
+    64,
+    256,
+    2048,
+    9296,
+    16384,
+    65536
+  ],
+  "stageKeys": [
+    "outer",
+    "grid_y",
+    "grid_n",
+    "short",
+    "app"
+  ],
+  "stageMeta": {
+    "outer": {
+      "name": "Outer Curve Search",
+      "short": "Outer\nSearch",
+      "short_1l": "Outer Search",
+      "desc": "Point additions, guesses, slopes",
+      "color": "#0072B2",
+      "text": "#FFFFFF"
+    },
+    "grid_y": {
+      "name": "Modular & Polynomial Grid",
+      "short": "Modular &\nPoly Grid",
+      "short_1l": "Modular Grid",
+      "desc": "Divisor polynomial node grid",
+      "color": "#009E73",
+      "text": "#FFFFFF"
+    },
+    "grid_n": {
+      "name": "Smooth Window Filter",
+      "short": "Window\nFilter",
+      "short_1l": "Window Filter",
+      "desc": "Interval / physical ball grid",
+      "color": "#56B4E9",
+      "text": "#0F172A"
+    },
+    "short": {
+      "name": "Recursive Box Splitter",
+      "short": "Box\nSplitter",
+      "short_1l": "Box Splitter",
+      "desc": "Chopping wide boxes (deleted in Step 6!)",
+      "color": "#E69F00",
+      "text": "#0F172A"
+    },
+    "app": {
+      "name": "Lattice Gaussian Sum",
+      "short": "Lattice\nGaussian",
+      "short_1l": "Lattice Sum",
+      "desc": "High-dim lattice bell-curve sum",
+      "color": "#D55E00",
+      "text": "#FFFFFF"
+    }
+  },
+  "dataByN": {
+    "64": [
+      {
+        "id": "base",
+        "step": 1,
+        "title": "Step 1: Original Preprint (Dec 16)",
+        "subtitle": "Baseline algorithm: huge lattice Gaussian sum + wide 2-way box splitter",
+        "xover": 266925,
+        "costs": {
+          "outer": 108.2,
+          "grid_y": 314.0,
+          "grid_n": 6.0,
+          "short": 622.9,
+          "app": 983.0,
+          "tot": 2034.0
+        }
+      },
+      {
+        "id": "p01_03",
+        "step": 2,
+        "title": "Step 2: Papers 01-03 (Faster Lattice Search)",
+        "subtitle": "Parallelogram ties, shift collapse, and batch Voronoi cut lattice cost nearly in half",
+        "xover": 116088,
+        "costs": {
+          "outer": 108.2,
+          "grid_y": 314.0,
+          "grid_n": 6.0,
+          "short": 354.0,
+          "app": 528.0,
+          "tot": 1310.2
+        }
+      },
+      {
+        "id": "p04_06",
+        "step": 3,
+        "title": "Step 3: Papers 04-06 (Unphased Doubling & Direct Lift)",
+        "subtitle": "Real-only binary lattice recursion + direct mod-p weights delete p-adic lifting",
+        "xover": 54004,
+        "costs": {
+          "outer": 108.2,
+          "grid_y": 192.0,
+          "grid_n": 6.0,
+          "short": 250.0,
+          "app": 352.0,
+          "tot": 908.2
+        }
+      },
+      {
+        "id": "p08_t1",
+        "step": 4,
+        "title": "Step 4: Paper 08 (1D Box Splitter & 1,365x Fast Contour)",
+        "subtitle": "Unboxed Fourier indices + 1,365x faster eps=1/32 contour slash box-splitting overhead in half",
+        "xover": 30785,
+        "costs": {
+          "outer": 113.0,
+          "grid_y": 96.0,
+          "grid_n": 12.0,
+          "short": 154.0,
+          "app": 352.0,
+          "tot": 727.0
+        }
+      },
+      {
+        "id": "p07_t2",
+        "step": 5,
+        "title": "Step 5: Paper 07a (Remove Modular Forms -> Smaller Lattice)",
+        "subtitle": "Weighted ellipsoid deletes modular shells, shrinking lattice rank from 11a to a + 5d",
+        "xover": 21026,
+        "costs": {
+          "outer": 117.0,
+          "grid_y": 192.0,
+          "grid_n": 12.0,
+          "short": 154.0,
+          "app": 112.0,
+          "tot": 587.0
+        }
+      },
+      {
+        "id": "p07_t3",
+        "step": 6,
+        "title": "Step 6: Paper 07b (Physical Ball -> Box Splitter Deleted!)",
+        "subtitle": "Direct physical-space Gaussian ball eliminates the entire Recursive Box Splitter",
+        "xover": 12458,
+        "costs": {
+          "outer": 117.0,
+          "grid_y": 192.0,
+          "grid_n": 30.0,
+          "short": 0.0,
+          "app": 112.0,
+          "tot": 451.0
+        }
+      },
+      {
+        "id": "p09",
+        "step": 7,
+        "title": "Step 7: Paper 09 (Outer Collapse, Degree-1 Pencils & a-Opt)",
+        "subtitle": "Fermat-radix cover, Sphere DFT, degree-1 Weierstrass pencils, slope collapse & optimal (a, d)",
+        "xover": 11882,
+        "costs": {
+          "outer": 88.3,
+          "grid_y": 192.0,
+          "grid_n": 30.0,
+          "short": 0.0,
+          "app": 112.0,
+          "tot": 422.3
+        }
+      },
+      {
+        "id": "p10",
+        "step": 8,
+        "title": "Step 8: Paper 10 (Adjoint S=1 Projection & Smolyak Windows)",
+        "subtitle": "Zero-RAM-overhead scalar hoisting + Smolyak sparse-grid windows cut Tier 3 beta 5/4 -> 1 (c=sqrt(48))!",
+        "xover": 10610,
+        "costs": {
+          "outer": 92.0,
+          "grid_y": 153.6,
+          "grid_n": 30.0,
+          "short": 0.0,
+          "app": 140.0,
+          "tot": 415.6
+        }
+      },
+      {
+        "id": "p11",
+        "step": 9,
+        "title": "Step 9: Paper 11 (Jacobi Theta-Square Collapse & 5^d Slopes)",
+        "subtitle": "Integral Jacobi parity split cuts squared Ward nets from 2 to 1 lattice var + single-side nu=0 slopes",
+        "xover": 9600,
+        "costs": {
+          "outer": 93.7,
+          "grid_y": 153.6,
+          "grid_n": 30.0,
+          "short": 0.0,
+          "app": 120.0,
+          "tot": 397.3
+        }
+      },
+      {
+        "id": "p12",
+        "step": 10,
+        "title": "Step 10: Paper 12 (Abelian Roots, Stabilizers & Honest-B Audit)",
+        "subtitle": "Abelian-root zero-D_Z (alpha_ext 14->12), 24x hex shells, Smolyak hybrids, 4.06^d slopes & honest g>=2 audit",
+        "xover": 9535,
+        "costs": {
+          "outer": 92.2,
+          "grid_y": 153.6,
+          "grid_n": 30.0,
+          "short": 0.0,
+          "app": 120.0,
+          "tot": 395.8
+        }
+      },
+      {
+        "id": "p14",
+        "step": 11,
+        "title": "Step 11: Paper 14 (Global N_G=1 Smolyak & Y^2|K Slopes)",
+        "subtitle": "Single-scale N_G=1 Smolyak (5% Bernstein backoff) deletes (1+2J)^d scale groups + Y^2|K unit-fraction slopes",
+        "xover": 9296,
+        "costs": {
+          "outer": 92.2,
+          "grid_y": 153.6,
+          "grid_n": 24.4,
+          "short": 0.0,
+          "app": 120.0,
+          "tot": 390.3
+        }
+      }
+    ],
+    "256": [
+      {
+        "id": "base",
+        "step": 1,
+        "title": "Step 1: Original Preprint (Dec 16)",
+        "subtitle": "Baseline algorithm: huge lattice Gaussian sum + wide 2-way box splitter",
+        "xover": 266925,
+        "costs": {
+          "outer": 178.3,
+          "grid_y": 624.0,
+          "grid_n": 16.0,
+          "short": 1245.8,
+          "app": 1965.9,
+          "tot": 4030.0
+        }
+      },
+      {
+        "id": "p01_03",
+        "step": 2,
+        "title": "Step 2: Papers 01-03 (Faster Lattice Search)",
+        "subtitle": "Parallelogram ties, shift collapse, and batch Voronoi cut lattice cost nearly in half",
+        "xover": 116088,
+        "costs": {
+          "outer": 178.3,
+          "grid_y": 624.0,
+          "grid_n": 16.0,
+          "short": 708.1,
+          "app": 1056.0,
+          "tot": 2582.4
+        }
+      },
+      {
+        "id": "p04_06",
+        "step": 3,
+        "title": "Step 3: Papers 04-06 (Unphased Doubling & Direct Lift)",
+        "subtitle": "Real-only binary lattice recursion + direct mod-p weights delete p-adic lifting",
+        "xover": 54004,
+        "costs": {
+          "outer": 178.3,
+          "grid_y": 384.0,
+          "grid_n": 16.0,
+          "short": 500.1,
+          "app": 704.0,
+          "tot": 1782.4
+        }
+      },
+      {
+        "id": "p08_t1",
+        "step": 4,
+        "title": "Step 4: Paper 08 (1D Box Splitter & 1,365x Fast Contour)",
+        "subtitle": "Unboxed Fourier indices + 1,365x faster eps=1/32 contour slash box-splitting overhead in half",
+        "xover": 30785,
+        "costs": {
+          "outer": 192.0,
+          "grid_y": 192.0,
+          "grid_n": 32.0,
+          "short": 308.1,
+          "app": 704.0,
+          "tot": 1428.1
+        }
+      },
+      {
+        "id": "p07_t2",
+        "step": 5,
+        "title": "Step 5: Paper 07a (Remove Modular Forms -> Smaller Lattice)",
+        "subtitle": "Weighted ellipsoid deletes modular shells, shrinking lattice rank from 11a to a + 5d",
+        "xover": 21026,
+        "costs": {
+          "outer": 196.0,
+          "grid_y": 384.0,
+          "grid_n": 32.0,
+          "short": 308.1,
+          "app": 224.0,
+          "tot": 1144.1
+        }
+      },
+      {
+        "id": "p07_t3",
+        "step": 6,
+        "title": "Step 6: Paper 07b (Physical Ball -> Box Splitter Deleted!)",
+        "subtitle": "Direct physical-space Gaussian ball eliminates the entire Recursive Box Splitter",
+        "xover": 12458,
+        "costs": {
+          "outer": 196.0,
+          "grid_y": 384.0,
+          "grid_n": 80.0,
+          "short": 0.0,
+          "app": 224.0,
+          "tot": 884.0
+        }
+      },
+      {
+        "id": "p09",
+        "step": 7,
+        "title": "Step 7: Paper 09 (Outer Collapse, Degree-1 Pencils & a-Opt)",
+        "subtitle": "Fermat-radix cover, Sphere DFT, degree-1 Weierstrass pencils, slope collapse & optimal (a, d)",
+        "xover": 11882,
+        "costs": {
+          "outer": 144.9,
+          "grid_y": 341.3,
+          "grid_n": 90.0,
+          "short": 0.0,
+          "app": 252.0,
+          "tot": 828.2
+        }
+      },
+      {
+        "id": "p10",
+        "step": 8,
+        "title": "Step 8: Paper 10 (Adjoint S=1 Projection & Smolyak Windows)",
+        "subtitle": "Zero-RAM-overhead scalar hoisting + Smolyak sparse-grid windows cut Tier 3 beta 5/4 -> 1 (c=sqrt(48))!",
+        "xover": 10610,
+        "costs": {
+          "outer": 144.9,
+          "grid_y": 341.3,
+          "grid_n": 72.0,
+          "short": 0.0,
+          "app": 252.0,
+          "tot": 810.2
+        }
+      },
+      {
+        "id": "p11",
+        "step": 9,
+        "title": "Step 9: Paper 11 (Jacobi Theta-Square Collapse & 5^d Slopes)",
+        "subtitle": "Integral Jacobi parity split cuts squared Ward nets from 2 to 1 lattice var + single-side nu=0 slopes",
+        "xover": 9600,
+        "costs": {
+          "outer": 149.5,
+          "grid_y": 341.3,
+          "grid_n": 72.0,
+          "short": 0.0,
+          "app": 216.0,
+          "tot": 778.8
+        }
+      },
+      {
+        "id": "p12",
+        "step": 10,
+        "title": "Step 10: Paper 12 (Abelian Roots, Stabilizers & Honest-B Audit)",
+        "subtitle": "Abelian-root zero-D_Z (alpha_ext 14->12), 24x hex shells, Smolyak hybrids, 4.06^d slopes & honest g>=2 audit",
+        "xover": 9535,
+        "costs": {
+          "outer": 146.8,
+          "grid_y": 341.3,
+          "grid_n": 72.0,
+          "short": 0.0,
+          "app": 216.0,
+          "tot": 776.1
+        }
+      },
+      {
+        "id": "p14",
+        "step": 11,
+        "title": "Step 11: Paper 14 (Global N_G=1 Smolyak & Y^2|K Slopes)",
+        "subtitle": "Single-scale N_G=1 Smolyak (5% Bernstein backoff) deletes (1+2J)^d scale groups + Y^2|K unit-fraction slopes",
+        "xover": 9296,
+        "costs": {
+          "outer": 146.8,
+          "grid_y": 341.3,
+          "grid_n": 62.0,
+          "short": 0.0,
+          "app": 216.0,
+          "tot": 766.2
+        }
+      }
+    ],
+    "2048": [
+      {
+        "id": "base",
+        "step": 1,
+        "title": "Step 1: Original Preprint (Dec 16)",
+        "subtitle": "Baseline algorithm: huge lattice Gaussian sum + wide 2-way box splitter",
+        "xover": 266925,
+        "costs": {
+          "outer": 393.2,
+          "grid_y": 2627.3,
+          "grid_n": 44.0,
+          "short": 2874.3,
+          "app": 5652.0,
+          "tot": 11590.8
+        }
+      },
+      {
+        "id": "p01_03",
+        "step": 2,
+        "title": "Step 2: Papers 01-03 (Faster Lattice Search)",
+        "subtitle": "Parallelogram ties, shift collapse, and batch Voronoi cut lattice cost nearly in half",
+        "xover": 116088,
+        "costs": {
+          "outer": 412.2,
+          "grid_y": 1714.9,
+          "grid_n": 66.0,
+          "short": 2450.3,
+          "app": 3036.0,
+          "tot": 7679.3
+        }
+      },
+      {
+        "id": "p04_06",
+        "step": 3,
+        "title": "Step 3: Papers 04-06 (Unphased Doubling & Direct Lift)",
+        "subtitle": "Real-only binary lattice recursion + direct mod-p weights delete p-adic lifting",
+        "xover": 54004,
+        "costs": {
+          "outer": 393.2,
+          "grid_y": 1602.8,
+          "grid_n": 44.0,
+          "short": 1153.5,
+          "app": 2024.0,
+          "tot": 5217.5
+        }
+      },
+      {
+        "id": "p08_t1",
+        "step": 4,
+        "title": "Step 4: Paper 08 (1D Box Splitter & 1,365x Fast Contour)",
+        "subtitle": "Unboxed Fourier indices + 1,365x faster eps=1/32 contour slash box-splitting overhead in half",
+        "xover": 30785,
+        "costs": {
+          "outer": 426.3,
+          "grid_y": 801.4,
+          "grid_n": 88.0,
+          "short": 705.5,
+          "app": 2024.0,
+          "tot": 4045.2
+        }
+      },
+      {
+        "id": "p07_t2",
+        "step": 5,
+        "title": "Step 5: Paper 07a (Remove Modular Forms -> Smaller Lattice)",
+        "subtitle": "Weighted ellipsoid deletes modular shells, shrinking lattice rank from 11a to a + 5d",
+        "xover": 21026,
+        "costs": {
+          "outer": 460.2,
+          "grid_y": 1068.5,
+          "grid_n": 126.5,
+          "short": 1014.2,
+          "app": 644.0,
+          "tot": 3313.4
+        }
+      },
+      {
+        "id": "p07_t3",
+        "step": 6,
+        "title": "Step 6: Paper 07b (Physical Ball -> Box Splitter Deleted!)",
+        "subtitle": "Direct physical-space Gaussian ball eliminates the entire Recursive Box Splitter",
+        "xover": 12458,
+        "costs": {
+          "outer": 460.2,
+          "grid_y": 1068.5,
+          "grid_n": 316.2,
+          "short": 0.0,
+          "app": 644.0,
+          "tot": 2489.0
+        }
+      },
+      {
+        "id": "p09",
+        "step": 7,
+        "title": "Step 7: Paper 09 (Outer Collapse, Degree-1 Pencils & a-Opt)",
+        "subtitle": "Fermat-radix cover, Sphere DFT, degree-1 Weierstrass pencils, slope collapse & optimal (a, d)",
+        "xover": 11882,
+        "costs": {
+          "outer": 314.0,
+          "grid_y": 1068.5,
+          "grid_n": 316.2,
+          "short": 0.0,
+          "app": 644.0,
+          "tot": 2342.8
+        }
+      },
+      {
+        "id": "p10",
+        "step": 8,
+        "title": "Step 8: Paper 10 (Adjoint S=1 Projection & Smolyak Windows)",
+        "subtitle": "Zero-RAM-overhead scalar hoisting + Smolyak sparse-grid windows cut Tier 3 beta 5/4 -> 1 (c=sqrt(48))!",
+        "xover": 10610,
+        "costs": {
+          "outer": 317.0,
+          "grid_y": 1024.0,
+          "grid_n": 264.0,
+          "short": 0.0,
+          "app": 672.0,
+          "tot": 2277.0
+        }
+      },
+      {
+        "id": "p11",
+        "step": 9,
+        "title": "Step 9: Paper 11 (Jacobi Theta-Square Collapse & 5^d Slopes)",
+        "subtitle": "Integral Jacobi parity split cuts squared Ward nets from 2 to 1 lattice var + single-side nu=0 slopes",
+        "xover": 9600,
+        "costs": {
+          "outer": 336.6,
+          "grid_y": 983.0,
+          "grid_n": 275.0,
+          "short": 0.0,
+          "app": 600.0,
+          "tot": 2194.7
+        }
+      },
+      {
+        "id": "p12",
+        "step": 10,
+        "title": "Step 10: Paper 12 (Abelian Roots, Stabilizers & Honest-B Audit)",
+        "subtitle": "Abelian-root zero-D_Z (alpha_ext 14->12), 24x hex shells, Smolyak hybrids, 4.06^d slopes & honest g>=2 audit",
+        "xover": 9535,
+        "costs": {
+          "outer": 329.1,
+          "grid_y": 983.0,
+          "grid_n": 275.0,
+          "short": 0.0,
+          "app": 600.0,
+          "tot": 2187.2
+        }
+      },
+      {
+        "id": "p14",
+        "step": 11,
+        "title": "Step 11: Paper 14 (Global N_G=1 Smolyak & Y^2|K Slopes)",
+        "subtitle": "Single-scale N_G=1 Smolyak (5% Bernstein backoff) deletes (1+2J)^d scale groups + Y^2|K unit-fraction slopes",
+        "xover": 9296,
+        "costs": {
+          "outer": 329.1,
+          "grid_y": 983.0,
+          "grid_n": 247.2,
+          "short": 0.0,
+          "app": 600.0,
+          "tot": 2159.4
+        }
+      }
+    ],
+    "9296": [
+      {
+        "id": "base",
+        "step": 1,
+        "title": "Step 1: Original Preprint (Dec 16)",
+        "subtitle": "Baseline algorithm: huge lattice Gaussian sum + wide 2-way box splitter",
+        "xover": 266925,
+        "costs": {
+          "outer": 751.1,
+          "grid_y": 6616.2,
+          "grid_n": 92.3,
+          "short": 5030.0,
+          "app": 11918.3,
+          "tot": 24407.9
+        }
+      },
+      {
+        "id": "p01_03",
+        "step": 2,
+        "title": "Step 2: Papers 01-03 (Faster Lattice Search)",
+        "subtitle": "Parallelogram ties, shift collapse, and batch Voronoi cut lattice cost nearly in half",
+        "xover": 116088,
+        "costs": {
+          "outer": 780.9,
+          "grid_y": 4659.9,
+          "grid_n": 131.8,
+          "short": 4083.8,
+          "app": 6402.0,
+          "tot": 16058.4
+        }
+      },
+      {
+        "id": "p04_06",
+        "step": 3,
+        "title": "Step 3: Papers 04-06 (Unphased Doubling & Direct Lift)",
+        "subtitle": "Real-only binary lattice recursion + direct mod-p weights delete p-adic lifting",
+        "xover": 54004,
+        "costs": {
+          "outer": 780.9,
+          "grid_y": 2875.1,
+          "grid_n": 131.8,
+          "short": 2883.8,
+          "app": 4268.0,
+          "tot": 10939.5
+        }
+      },
+      {
+        "id": "p08_t1",
+        "step": 4,
+        "title": "Step 4: Paper 08 (1D Box Splitter & 1,365x Fast Contour)",
+        "subtitle": "Unboxed Fourier indices + 1,365x faster eps=1/32 contour slash box-splitting overhead in half",
+        "xover": 30785,
+        "costs": {
+          "outer": 836.3,
+          "grid_y": 1725.0,
+          "grid_n": 217.5,
+          "short": 1455.1,
+          "app": 4268.0,
+          "tot": 8502.0
+        }
+      },
+      {
+        "id": "p07_t2",
+        "step": 5,
+        "title": "Step 5: Paper 07a (Remove Modular Forms -> Smaller Lattice)",
+        "subtitle": "Weighted ellipsoid deletes modular shells, shrinking lattice rank from 11a to a + 5d",
+        "xover": 21026,
+        "costs": {
+          "outer": 840.3,
+          "grid_y": 3450.1,
+          "grid_n": 217.5,
+          "short": 1455.1,
+          "app": 1048.0,
+          "tot": 7011.0
+        }
+      },
+      {
+        "id": "p07_t3",
+        "step": 6,
+        "title": "Step 6: Paper 07b (Physical Ball -> Box Splitter Deleted!)",
+        "subtitle": "Direct physical-space Gaussian ball eliminates the entire Recursive Box Splitter",
+        "xover": 12458,
+        "costs": {
+          "outer": 909.7,
+          "grid_y": 2300.0,
+          "grid_n": 807.4,
+          "short": 0.0,
+          "app": 1368.0,
+          "tot": 5385.2
+        }
+      },
+      {
+        "id": "p09",
+        "step": 7,
+        "title": "Step 7: Paper 09 (Outer Collapse, Degree-1 Pencils & a-Opt)",
+        "subtitle": "Fermat-radix cover, Sphere DFT, degree-1 Weierstrass pencils, slope collapse & optimal (a, d)",
+        "xover": 11882,
+        "costs": {
+          "outer": 597.9,
+          "grid_y": 2276.6,
+          "grid_n": 807.4,
+          "short": 0.0,
+          "app": 1372.0,
+          "tot": 5053.9
+        }
+      },
+      {
+        "id": "p10",
+        "step": 8,
+        "title": "Step 8: Paper 10 (Adjoint S=1 Projection & Smolyak Windows)",
+        "subtitle": "Zero-RAM-overhead scalar hoisting + Smolyak sparse-grid windows cut Tier 3 beta 5/4 -> 1 (c=sqrt(48))!",
+        "xover": 10610,
+        "costs": {
+          "outer": 600.7,
+          "grid_y": 2231.0,
+          "grid_n": 659.1,
+          "short": 0.0,
+          "app": 1400.0,
+          "tot": 4890.9
+        }
+      },
+      {
+        "id": "p11",
+        "step": 9,
+        "title": "Step 9: Paper 11 (Jacobi Theta-Square Collapse & 5^d Slopes)",
+        "subtitle": "Integral Jacobi parity split cuts squared Ward nets from 2 to 1 lattice var + single-side nu=0 slopes",
+        "xover": 9600,
+        "costs": {
+          "outer": 643.1,
+          "grid_y": 2145.2,
+          "grid_n": 685.5,
+          "short": 0.0,
+          "app": 1248.0,
+          "tot": 4721.8
+        }
+      },
+      {
+        "id": "p12",
+        "step": 10,
+        "title": "Step 10: Paper 12 (Abelian Roots, Stabilizers & Honest-B Audit)",
+        "subtitle": "Abelian-root zero-D_Z (alpha_ext 14->12), 24x hex shells, Smolyak hybrids, 4.06^d slopes & honest g>=2 audit",
+        "xover": 9535,
+        "costs": {
+          "outer": 627.5,
+          "grid_y": 2145.2,
+          "grid_n": 685.5,
+          "short": 0.0,
+          "app": 1248.0,
+          "tot": 4706.3
+        }
+      },
+      {
+        "id": "p14",
+        "step": 11,
+        "title": "Step 11: Paper 14 (Global N_G=1 Smolyak & Y^2|K Slopes)",
+        "subtitle": "Single-scale N_G=1 Smolyak (5% Bernstein backoff) deletes (1+2J)^d scale groups + Y^2|K unit-fraction slopes",
+        "xover": 9296,
+        "costs": {
+          "outer": 631.2,
+          "grid_y": 2104.8,
+          "grid_n": 639.8,
+          "short": 0.0,
+          "app": 1272.0,
+          "tot": 4647.8
+        }
+      }
+    ],
+    "16384": [
+      {
+        "id": "base",
+        "step": 1,
+        "title": "Step 1: Original Preprint (Dec 16)",
+        "subtitle": "Baseline algorithm: huge lattice Gaussian sum + wide 2-way box splitter",
+        "xover": 266925,
+        "costs": {
+          "outer": 993.0,
+          "grid_y": 7526.0,
+          "grid_n": 154.0,
+          "short": 7904.3,
+          "app": 15727.3,
+          "tot": 32304.6
+        }
+      },
+      {
+        "id": "p01_03",
+        "step": 2,
+        "title": "Step 2: Papers 01-03 (Faster Lattice Search)",
+        "subtitle": "Parallelogram ties, shift collapse, and batch Voronoi cut lattice cost nearly in half",
+        "xover": 116088,
+        "costs": {
+          "outer": 1039.7,
+          "grid_y": 4896.0,
+          "grid_n": 224.0,
+          "short": 6534.1,
+          "app": 8448.0,
+          "tot": 21141.8
+        }
+      },
+      {
+        "id": "p04_06",
+        "step": 3,
+        "title": "Step 3: Papers 04-06 (Unphased Doubling & Direct Lift)",
+        "subtitle": "Real-only binary lattice recursion + direct mod-p weights delete p-adic lifting",
+        "xover": 54004,
+        "costs": {
+          "outer": 1012.0,
+          "grid_y": 3840.0,
+          "grid_n": 182.0,
+          "short": 3748.9,
+          "app": 5632.0,
+          "tot": 14414.9
+        }
+      },
+      {
+        "id": "p08_t1",
+        "step": 4,
+        "title": "Step 4: Paper 08 (1D Box Splitter & 1,365x Fast Contour)",
+        "subtitle": "Unboxed Fourier indices + 1,365x faster eps=1/32 contour slash box-splitting overhead in half",
+        "xover": 30785,
+        "costs": {
+          "outer": 1085.8,
+          "grid_y": 2304.0,
+          "grid_n": 301.0,
+          "short": 1896.1,
+          "app": 5632.0,
+          "tot": 11218.9
+        }
+      },
+      {
+        "id": "p07_t2",
+        "step": 5,
+        "title": "Step 5: Paper 07a (Remove Modular Forms -> Smaller Lattice)",
+        "subtitle": "Weighted ellipsoid deletes modular shells, shrinking lattice rank from 11a to a + 5d",
+        "xover": 21026,
+        "costs": {
+          "outer": 1089.8,
+          "grid_y": 4608.0,
+          "grid_n": 301.0,
+          "short": 1896.1,
+          "app": 1372.0,
+          "tot": 9266.9
+        }
+      },
+      {
+        "id": "p07_t3",
+        "step": 6,
+        "title": "Step 6: Paper 07b (Physical Ball -> Box Splitter Deleted!)",
+        "subtitle": "Direct physical-space Gaussian ball eliminates the entire Recursive Box Splitter",
+        "xover": 12458,
+        "costs": {
+          "outer": 1181.0,
+          "grid_y": 3072.0,
+          "grid_n": 1120.0,
+          "short": 0.0,
+          "app": 1792.0,
+          "tot": 7165.0
+        }
+      },
+      {
+        "id": "p09",
+        "step": 7,
+        "title": "Step 7: Paper 09 (Outer Collapse, Degree-1 Pencils & a-Opt)",
+        "subtitle": "Fermat-radix cover, Sphere DFT, degree-1 Weierstrass pencils, slope collapse & optimal (a, d)",
+        "xover": 11882,
+        "costs": {
+          "outer": 767.4,
+          "grid_y": 3072.0,
+          "grid_n": 1120.0,
+          "short": 0.0,
+          "app": 1792.0,
+          "tot": 6751.4
+        }
+      },
+      {
+        "id": "p10",
+        "step": 8,
+        "title": "Step 8: Paper 10 (Adjoint S=1 Projection & Smolyak Windows)",
+        "subtitle": "Zero-RAM-overhead scalar hoisting + Smolyak sparse-grid windows cut Tier 3 beta 5/4 -> 1 (c=sqrt(48))!",
+        "xover": 10610,
+        "costs": {
+          "outer": 772.9,
+          "grid_y": 2978.9,
+          "grid_n": 924.0,
+          "short": 0.0,
+          "app": 1848.0,
+          "tot": 6523.8
+        }
+      },
+      {
+        "id": "p11",
+        "step": 9,
+        "title": "Step 9: Paper 11 (Jacobi Theta-Square Collapse & 5^d Slopes)",
+        "subtitle": "Integral Jacobi parity split cuts squared Ward nets from 2 to 1 lattice var + single-side nu=0 slopes",
+        "xover": 9600,
+        "costs": {
+          "outer": 830.8,
+          "grid_y": 2849.4,
+          "grid_n": 966.0,
+          "short": 0.0,
+          "app": 1656.0,
+          "tot": 6302.2
+        }
+      },
+      {
+        "id": "p12",
+        "step": 10,
+        "title": "Step 10: Paper 12 (Abelian Roots, Stabilizers & Honest-B Audit)",
+        "subtitle": "Abelian-root zero-D_Z (alpha_ext 14->12), 24x hex shells, Smolyak hybrids, 4.06^d slopes & honest g>=2 audit",
+        "xover": 9535,
+        "costs": {
+          "outer": 810.1,
+          "grid_y": 2849.4,
+          "grid_n": 966.0,
+          "short": 0.0,
+          "app": 1656.0,
+          "tot": 6281.5
+        }
+      },
+      {
+        "id": "p14",
+        "step": 11,
+        "title": "Step 11: Paper 14 (Global N_G=1 Smolyak & Y^2|K Slopes)",
+        "subtitle": "Single-scale N_G=1 Smolyak (5% Bernstein backoff) deletes (1+2J)^d scale groups + Y^2|K unit-fraction slopes",
+        "xover": 9296,
+        "costs": {
+          "outer": 813.8,
+          "grid_y": 2808.7,
+          "grid_n": 902.3,
+          "short": 0.0,
+          "app": 1680.0,
+          "tot": 6204.7
+        }
+      }
+    ],
+    "65536": [
+      {
+        "id": "base",
+        "step": 1,
+        "title": "Step 1: Original Preprint (Dec 16)",
+        "subtitle": "Baseline algorithm: huge lattice Gaussian sum + wide 2-way box splitter",
+        "xover": 266925,
+        "costs": {
+          "outer": 1898.0,
+          "grid_y": 15016.0,
+          "grid_n": 344.0,
+          "short": 17506.9,
+          "app": 31454.5,
+          "tot": 66219.4
+        }
+      },
+      {
+        "id": "p01_03",
+        "step": 2,
+        "title": "Step 2: Papers 01-03 (Faster Lattice Search)",
+        "subtitle": "Parallelogram ties, shift collapse, and batch Voronoi cut lattice cost nearly in half",
+        "xover": 116088,
+        "costs": {
+          "outer": 1942.0,
+          "grid_y": 12384.0,
+          "grid_n": 416.0,
+          "short": 12030.7,
+          "app": 16896.0,
+          "tot": 43668.7
+        }
+      },
+      {
+        "id": "p04_06",
+        "step": 3,
+        "title": "Step 3: Papers 04-06 (Unphased Doubling & Direct Lift)",
+        "subtitle": "Real-only binary lattice recursion + direct mod-p weights delete p-adic lifting",
+        "xover": 54004,
+        "costs": {
+          "outer": 1898.0,
+          "grid_y": 9216.0,
+          "grid_n": 344.0,
+          "short": 7024.5,
+          "app": 11264.0,
+          "tot": 29746.5
+        }
+      },
+      {
+        "id": "p08_t1",
+        "step": 4,
+        "title": "Step 4: Paper 08 (1D Box Splitter & 1,365x Fast Contour)",
+        "subtitle": "Unboxed Fourier indices + 1,365x faster eps=1/32 contour slash box-splitting overhead in half",
+        "xover": 30785,
+        "costs": {
+          "outer": 2093.7,
+          "grid_y": 4608.0,
+          "grid_n": 688.0,
+          "short": 4272.5,
+          "app": 11264.0,
+          "tot": 22926.1
+        }
+      },
+      {
+        "id": "p07_t2",
+        "step": 5,
+        "title": "Step 5: Paper 07a (Remove Modular Forms -> Smaller Lattice)",
+        "subtitle": "Weighted ellipsoid deletes modular shells, shrinking lattice rank from 11a to a + 5d",
+        "xover": 21026,
+        "costs": {
+          "outer": 2097.7,
+          "grid_y": 9216.0,
+          "grid_n": 688.0,
+          "short": 4272.5,
+          "app": 2744.0,
+          "tot": 19018.1
+        }
+      },
+      {
+        "id": "p07_t3",
+        "step": 6,
+        "title": "Step 6: Paper 07b (Physical Ball -> Box Splitter Deleted!)",
+        "subtitle": "Direct physical-space Gaussian ball eliminates the entire Recursive Box Splitter",
+        "xover": 12458,
+        "costs": {
+          "outer": 2290.0,
+          "grid_y": 6144.0,
+          "grid_n": 2600.0,
+          "short": 0.0,
+          "app": 3624.0,
+          "tot": 14658.0
+        }
+      },
+      {
+        "id": "p09",
+        "step": 7,
+        "title": "Step 7: Paper 09 (Outer Collapse, Degree-1 Pencils & a-Opt)",
+        "subtitle": "Fermat-radix cover, Sphere DFT, degree-1 Weierstrass pencils, slope collapse & optimal (a, d)",
+        "xover": 11882,
+        "costs": {
+          "outer": 1455.9,
+          "grid_y": 6144.0,
+          "grid_n": 2560.0,
+          "short": 0.0,
+          "app": 3584.0,
+          "tot": 13743.9
+        }
+      },
+      {
+        "id": "p10",
+        "step": 8,
+        "title": "Step 8: Paper 10 (Adjoint S=1 Projection & Smolyak Windows)",
+        "subtitle": "Zero-RAM-overhead scalar hoisting + Smolyak sparse-grid windows cut Tier 3 beta 5/4 -> 1 (c=sqrt(48))!",
+        "xover": 10610,
+        "costs": {
+          "outer": 1455.9,
+          "grid_y": 6144.0,
+          "grid_n": 2048.0,
+          "short": 0.0,
+          "app": 3584.0,
+          "tot": 13231.9
+        }
+      },
+      {
+        "id": "p11",
+        "step": 9,
+        "title": "Step 9: Paper 11 (Jacobi Theta-Square Collapse & 5^d Slopes)",
+        "subtitle": "Integral Jacobi parity split cuts squared Ward nets from 2 to 1 lattice var + single-side nu=0 slopes",
+        "xover": 9600,
+        "costs": {
+          "outer": 1565.6,
+          "grid_y": 5913.0,
+          "grid_n": 2128.0,
+          "short": 0.0,
+          "app": 3192.0,
+          "tot": 12798.6
+        }
+      },
+      {
+        "id": "p12",
+        "step": 10,
+        "title": "Step 10: Paper 12 (Abelian Roots, Stabilizers & Honest-B Audit)",
+        "subtitle": "Abelian-root zero-D_Z (alpha_ext 14->12), 24x hex shells, Smolyak hybrids, 4.06^d slopes & honest g>=2 audit",
+        "xover": 9535,
+        "costs": {
+          "outer": 1525.8,
+          "grid_y": 5913.0,
+          "grid_n": 2128.0,
+          "short": 0.0,
+          "app": 3192.0,
+          "tot": 12758.8
+        }
+      },
+      {
+        "id": "p14",
+        "step": 11,
+        "title": "Step 11: Paper 14 (Global N_G=1 Smolyak & Y^2|K Slopes)",
+        "subtitle": "Single-scale N_G=1 Smolyak (5% Bernstein backoff) deletes (1+2J)^d scale groups + Y^2|K unit-fraction slopes",
+        "xover": 9296,
+        "costs": {
+          "outer": 1543.1,
+          "grid_y": 5698.8,
+          "grid_n": 2054.7,
+          "short": 0.0,
+          "app": 3312.0,
+          "tot": 12608.6
+        }
+      }
+    ]
+  }
+};
+const NS = "http://www.w3.org/2000/svg";
+
+function el(tag, attrs, text) {
+  const node = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) node.setAttribute(k, String(v));
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+const legendDiv = document.getElementById("legend");
+MODEL.stageKeys.forEach(k => {
+  const m = MODEL.stageMeta[k];
+  const d = document.createElement("div");
+  d.className = "leg-item";
+  d.innerHTML = `<span class="swatch" style="background:${m.color}"></span><span>${m.name}</span>`;
+  legendDiv.appendChild(d);
+});
+
+const slider = document.getElementById("stepSlider");
+const keySel = document.getElementById("keySelect");
+const playBtn = document.getElementById("playBtn");
+let timer = null;
+
+function fmt(x) { return Math.round(x).toLocaleString("en-US"); }
+
+function render() {
+  const nKey = keySel.value;
+  const n = Number(nKey);
+  const rho = n / 2;
+  const idx = Number(slider.value);
+  const list = MODEL.dataByN[nKey];
+  const base = list[0].costs;
+  const cur = list[idx];
+  const c = cur.costs;
+  const beats = c.tot < rho;
+  const pct = Math.round((1 - c.tot / base.tot) * 100);
+
+  // Update 3-Scale Reality Cards
+  const kbStr = cur.xover < 12000 ? `${Math.round(cur.xover / 8)} bytes (1 packet!)` : `${(cur.xover / 8192).toFixed(1)} KB`;
+  document.getElementById("galVal").textContent = `Input crossover: ${fmt(cur.xover)} bits (${kbStr})`;
+  document.getElementById("galNote").textContent =
+    `Escaped Galactic input size (Matrix Mult > 10^45 bits, Harvey-vdH = 2^(10^38) bits), yet runtime at crossover (2^${fmt(cur.xover/2)}) stays galactic.`;
+
+  const gapEarth = Math.round(c.tot - 90);
+  document.getElementById("earthVal").textContent = `2^${fmt(gapEarth)}x above Earth ceiling`;
+  document.getElementById("earthNote").textContent =
+    `At ${fmt(n)}-bit keys this step takes 2^${fmt(c.tot)} ops vs ~2^90 planet-scale limit (needs a ~10^${Math.round(gapEarth * 0.30103)}x future speedup).`;
+
+  const gapPcYrs = Math.round(c.tot - 55);
+  const uniLog10 = Math.round(gapPcYrs * 0.30103 - 10.14);
+  document.getElementById("pcVal").textContent = `~10^${fmt(uniLog10)} universe lifetimes on a PC`;
+  document.getElementById("pcNote").textContent =
+    n === 64
+      ? `Laughable ATM: your PC runs 64-bit Pollard Rho in 0.1 sec (2^32), while this step needs 2^${fmt(c.tot)} ops!`
+      : `Laughable ATM: 1 desktop year is ~2^55 ops, leaving a gap of ${fmt(gapPcYrs)} powers of 2.`;
+
+  document.getElementById("stepBadge").textContent = `Step ${idx + 1} / ${list.length}`;
+  document.getElementById("stepTitle").textContent = cur.title;
+  document.getElementById("stepDesc").textContent = cur.subtitle;
+  const hb = document.getElementById("headlineBox");
+  hb.className = beats ? "headline-box beats" : "headline-box";
+  const kb = document.getElementById("kpiBox");
+  kb.className = beats ? "kpi beats" : "kpi";
+  kb.textContent = beats
+    ? `Total: 2^${fmt(c.tot)} (-${pct}%, BEATS Rho 2^${fmt(rho)}!)`
+    : `Total: 2^${fmt(c.tot)} (${idx === 0 ? "Baseline" : "-" + pct + "%"} | Rho: 2^${fmt(rho)})`;
+
+  // --- 2D Flowchart ---
+  const fsvg = document.getElementById("flowSvg");
+  fsvg.innerHTML = "";
+  const maxComp = Math.max(...MODEL.stageKeys.map(k => base[k]), 1);
+  const maxSide = 132;
+  const cy = 128;
+  const xs = [170, 355, 540, 725, 910];
+
+  fsvg.appendChild(el("line", { x1: 72, y1: cy, x2: 1018, y2: cy, stroke: "#94A3B8", "stroke-width": 2.4 }));
+  fsvg.appendChild(el("rect", { x: 14, y: cy - 24, width: 64, height: 48, rx: 8, fill: "#F1F5F9", stroke: "#475569", "stroke-width": 1.5 }));
+  fsvg.appendChild(el("text", { x: 46, y: cy + 5, "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: "#1E293B" }, "Input"));
+  fsvg.appendChild(el("rect", { x: 1016, y: cy - 24, width: 70, height: 48, rx: 8, fill: "#DCFCE7", stroke: "#15803D", "stroke-width": 1.5 }));
+  fsvg.appendChild(el("text", { x: 1051, y: cy + 5, "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: "#14532D" }, "Key x"));
+
+  MODEL.stageKeys.forEach((k, i) => {
+    const cx = xs[i];
+    const m = MODEL.stageMeta[k];
+    const bv = base[k];
+    const v = c[k];
+    if (bv > 1) {
+      const bs = Math.max(20, maxSide * Math.sqrt(bv / maxComp));
+      fsvg.appendChild(el("rect", {
+        x: cx - bs / 2, y: cy - bs / 2, width: bs, height: bs,
+        fill: "none", stroke: "#CBD5E1", "stroke-dasharray": "5,4", "stroke-width": 1.5
+      }));
+    }
+    if (v <= 5) {
+      const ds = 54;
+      fsvg.appendChild(el("rect", {
+        x: cx - ds / 2, y: cy - ds / 2, width: ds, height: ds, rx: 6,
+        fill: "#F8FAFC", stroke: "#94A3B8", "stroke-dasharray": "3,3", "stroke-width": 2
+      }));
+      fsvg.appendChild(el("text", { x: cx, y: cy + 4, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#64748B" }, "REMOVED"));
+    } else {
+      const s = Math.max(20, maxSide * Math.sqrt(v / maxComp));
+      fsvg.appendChild(el("rect", {
+        x: cx - s / 2, y: cy - s / 2, width: s, height: s, rx: 6,
+        fill: m.color, stroke: "#1E293B", "stroke-width": 1.4
+      }));
+      if (s >= 46) {
+        fsvg.appendChild(el("text", {
+          x: cx, y: cy + 5, "text-anchor": "middle", "font-size": 12.5, "font-weight": 800, fill: m.text
+        }, fmt(v)));
+      }
+    }
+    fsvg.appendChild(el("text", { x: cx, y: 28, "text-anchor": "middle", "font-size": 13, "font-weight": 700, fill: "#0F172A" }, `${i + 1}. ${m.short_1l}`));
+    fsvg.appendChild(el("text", { x: cx, y: 232, "text-anchor": "middle", "font-size": 12.5, "font-weight": 700, fill: v <= 5 ? "#64748B" : "#0F172A" }, v <= 5 ? "0 (deleted)" : `2^${fmt(v)}`));
+  });
+
+  // --- 1D Stacked Bar ---
+  const bsvg = document.getElementById("barSvg");
+  bsvg.innerHTML = "";
+  const padL = 24, padR = 30, barW = 1100 - padL - padR;
+  const xMax = Math.max(base.tot * 1.12, rho * 1.15);
+  const scale = v => padL + (v / xMax) * barW;
+  const rhoX = scale(rho);
+  const earthX = scale(90);
+
+  bsvg.appendChild(el("rect", { x: padL, y: 16, width: Math.max(2, rhoX - padL), height: 74, fill: "#DCFCE7", opacity: 0.65 }));
+  bsvg.appendChild(el("rect", { x: padL, y: 34, width: scale(base.tot) - padL, height: 42, fill: "#F1F5F9", stroke: "#94A3B8", "stroke-dasharray": "4,4" }));
+
+  let curX = 0;
+  MODEL.stageKeys.forEach(k => {
+    const v = c[k];
+    if (v <= 1) return;
+    const x0 = scale(curX);
+    const w = scale(curX + v) - x0;
+    bsvg.appendChild(el("rect", { x: x0, y: 34, width: w, height: 42, fill: MODEL.stageMeta[k].color, stroke: "#FFFFFF", "stroke-width": 1.6 }));
+    if (w >= 54) {
+      bsvg.appendChild(el("text", {
+        x: x0 + w / 2, y: 60, "text-anchor": "middle", "font-size": 12, "font-weight": 800, fill: MODEL.stageMeta[k].text
+      }, fmt(v)));
+    }
+    curX += v;
+  });
+
+  bsvg.appendChild(el("line", { x1: earthX, y1: 12, x2: earthX, y2: 96, stroke: "#1D4ED8", "stroke-width": 2.2 }));
+  bsvg.appendChild(el("line", { x1: rhoX, y1: 12, x2: rhoX, y2: 96, stroke: "#15803D", "stroke-width": 2.6, "stroke-dasharray": "6,4" }));
+  bsvg.appendChild(el("text", {
+    x: Math.min(rhoX + 8, 840), y: 26, "font-size": 11.5, "font-weight": 800, fill: "#15803D"
+  }, `Pollard Rho = 2^${fmt(rho)}`));
+  bsvg.appendChild(el("text", {
+    x: padL, y: 110, "font-size": 11.2, fill: "#475569"
+  }, `Blue left hairline = Future Earth (2^90) & Desktop (2^55)   |   Current bar = 2^${fmt(c.tot)}   |   Original = 2^${fmt(base.tot)}`));
+}
+
+slider.addEventListener("input", render);
+keySel.addEventListener("change", render);
+playBtn.addEventListener("click", () => {
+  if (timer) {
+    clearInterval(timer);
+    timer = null;
+    playBtn.textContent = "Play Animation";
+    return;
+  }
+  playBtn.textContent = "Pause";
+  timer = setInterval(() => {
+    const total = MODEL.dataByN[keySel.value].length;
+    slider.value = String((Number(slider.value) + 1) % total);
+    render();
+  }, 1400);
+});
+render();
+</script>
+</body>
+</html>

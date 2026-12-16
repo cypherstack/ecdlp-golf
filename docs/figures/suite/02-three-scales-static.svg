@@ -1,0 +1,518 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="979.2pt" height="525.6pt" viewBox="0 0 979.2 525.6" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-16T13:57:25.436296</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.6.3, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 525.6 
+L 979.2 525.6 
+L 979.2 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 75.3984 206.298 
+L 268.69248 206.298 
+L 268.69248 178.215943 
+L 75.3984 178.215943 
+z
+" clip-path="url(#p91ce186f9a)" style="fill: #dbeafe; stroke: #3b82f6; stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 268.69248 206.298 
+L 512.853423 206.298 
+L 512.853423 178.215943 
+L 268.69248 178.215943 
+z
+" clip-path="url(#p91ce186f9a)" style="fill: #ccfbf1; stroke: #0d9488; stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 512.853423 206.298 
+L 811.7568 206.298 
+L 811.7568 178.215943 
+L 512.853423 178.215943 
+z
+" clip-path="url(#p91ce186f9a)" style="fill: #fce7f3; stroke: #be185d; stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 839.37024 206.298 
+L 936.01728 206.298 
+L 936.01728 178.215943 
+L 839.37024 178.215943 
+z
+" clip-path="url(#p91ce186f9a)" style="fill: #ffe4e6; stroke: #9f1239; stroke-width: 1.3; stroke-linejoin: miter"/>
+   </g>
+   <g id="line2d_1">
+    <path d="M 93.878127 206.298 
+L 93.878127 216.509657 
+" clip-path="url(#p91ce186f9a)" style="fill: none; stroke: #475569; stroke-width: 1.3; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_2">
+    <path d="M 268.69248 206.298 
+L 268.69248 216.509657 
+" clip-path="url(#p91ce186f9a)" style="fill: none; stroke: #1e40af; stroke-width: 1.3; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_3">
+    <path d="M 512.853423 206.298 
+L 512.853423 216.509657 
+" clip-path="url(#p91ce186f9a)" style="fill: none; stroke: #115e59; stroke-width: 1.3; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_4">
+    <path d="M 699.462144 206.298 
+L 699.462144 216.509657 
+" clip-path="url(#p91ce186f9a)" style="fill: none; stroke: #9d174d; stroke-width: 1.3; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_5">
+    <path d="M 802.55232 206.298 
+L 802.55232 216.509657 
+" clip-path="url(#p91ce186f9a)" style="fill: none; stroke: #881337; stroke-width: 1.3; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_6">
+    <path d="M 887.69376 206.298 
+L 887.69376 216.509657 
+" clip-path="url(#p91ce186f9a)" style="fill: none; stroke: #881337; stroke-width: 1.3; stroke-linecap: square"/>
+   </g>
+   <g id="text_1">
+    <text style="fill: #0f172a; font: 700 11.5px 'DejaVu Sans'; text-anchor: start" x="33.97824" y="108.649029" transform="rotate(-0 33.97824 108.649029)">YARDSTICK 1 (Input Size Crossover): How big must the input be before this algorithm beats simpler methods?</text>
+   </g>
+   <g id="text_2">
+    <text style="fill: #9f1239; font: 700 14px 'DejaVu Sans'; text-anchor: middle" x="824.643072" y="196.120096" transform="rotate(-0 824.643072 196.120096)">//</text>
+   </g>
+   <g id="text_3">
+    <text style="fill: #1e40af; font: 700 9px 'DejaVu Sans'; text-anchor: middle" x="172.04544" y="194.740409" transform="rotate(-0 172.04544 194.740409)">3. Fits on Desktop PC</text>
+   </g>
+   <g id="text_4">
+    <text style="fill: #115e59; font: 700 8.8px 'DejaVu Sans'; text-anchor: middle" x="390.772952" y="194.650846" transform="rotate(-0 390.772952 194.650846)">2. Needs Earth-Scale Storage</text>
+   </g>
+   <g id="text_5">
+    <text style="fill: #9d174d; font: 700 8.8px 'DejaVu Sans'; text-anchor: middle" x="662.305112" y="194.685221" transform="rotate(-0 662.305112 194.685221)">1. Galactic (&gt; Earth)</text>
+   </g>
+   <g id="text_6">
+    <text style="fill: #881337; font: 700 8.4px 'DejaVu Sans'; text-anchor: middle" x="887.69376" y="194.574846" transform="rotate(-0 887.69376 194.574846)">1. Ultra-Galactic</text>
+   </g>
+   <g id="text_7">
+    <text style="fill: #475569; font: 700 8.1px 'DejaVu Sans'" transform="translate(75.381018 225.855534)">256 bits</text>
+    <text style="fill: #475569; font: 700 8.1px 'DejaVu Sans'" transform="translate(72.532096 234.925763)">(TLS key)</text>
+   </g>
+   <g id="text_8">
+    <text style="fill: #1e40af; font: 700 8.1px 'DejaVu Sans'" transform="translate(255.235722 225.855534)">12 GB</text>
+    <text style="fill: #1e40af; font: 700 8.1px 'DejaVu Sans'" transform="translate(247.356574 234.925763)">(PC RAM)</text>
+   </g>
+   <g id="text_9">
+    <text style="fill: #115e59; font: 700 8.1px 'DejaVu Sans'" transform="translate(484.750853 225.855534)">~10^23 bits</text>
+    <text style="fill: #115e59; font: 700 8.1px 'DejaVu Sans'" transform="translate(478.250603 234.925763)">(All Earth Disk)</text>
+   </g>
+   <g id="text_10">
+    <text style="fill: #9d174d; font: 700 8.1px 'DejaVu Sans'" transform="translate(667.9658 225.855534)">~10^45+ bits</text>
+    <text style="fill: #9d174d; font: 700 8.1px 'DejaVu Sans'" transform="translate(663.199456 234.925763)">(Galactic Matrix</text>
+    <text style="fill: #9d174d; font: 700 8.1px 'DejaVu Sans'" transform="translate(668.835917 243.995991)">Mult w&lt;2.37)</text>
+   </g>
+   <g id="text_11">
+    <text style="fill: #881337; font: 700 8.1px 'DejaVu Sans'" transform="translate(784.493117 225.855534)">~10^80</text>
+    <text style="fill: #881337; font: 700 8.1px 'DejaVu Sans'" transform="translate(780.536773 234.925763)">(Atoms in</text>
+    <text style="fill: #881337; font: 700 8.1px 'DejaVu Sans'" transform="translate(780.599422 243.995991)">Universe)</text>
+   </g>
+   <g id="text_12">
+    <text style="fill: #881337; font: 700 8.1px 'DejaVu Sans'" transform="translate(851.224143 225.855534)">2^(10^38) bits!</text>
+    <text style="fill: #881337; font: 700 8.1px 'DejaVu Sans'" transform="translate(859.086838 234.925763)">(Harvey-vdH</text>
+    <text style="fill: #881337; font: 700 8.1px 'DejaVu Sans'" transform="translate(857.526955 244.059272)">N log N Mult)</text>
+   </g>
+   <g id="PathCollection_1">
+    <defs>
+     <path id="m710d3eb3c6" d="M 0 4.609772 
+C 1.222526 4.609772 2.395145 4.124058 3.259601 3.259601 
+C 4.124058 2.395145 4.609772 1.222526 4.609772 0 
+C 4.609772 -1.222526 4.124058 -2.395145 3.259601 -3.259601 
+C 2.395145 -4.124058 1.222526 -4.609772 0 -4.609772 
+C -1.222526 -4.609772 -2.395145 -4.124058 -3.259601 -3.259601 
+C -4.124058 -2.395145 -4.609772 -1.222526 -4.609772 0 
+C -4.609772 1.222526 -4.124058 2.395145 -3.259601 3.259601 
+C -2.395145 4.124058 -1.222526 4.609772 0 4.609772 
+z
+" style="stroke: #991b1b"/>
+    </defs>
+    <g clip-path="url(#p91ce186f9a)">
+     <use xlink:href="#m710d3eb3c6" x="155.287642" y="178.215943" style="fill: #991b1b; stroke: #991b1b"/>
+    </g>
+   </g>
+   <g id="patch_6">
+    <path d="M 231.936683 147.070074 
+Q 194.54665 161.329285 158.723586 174.990912 
+" style="fill: none; stroke: #991b1b; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 162.728677 175.389967 
+L 158.723586 174.990912 
+L 161.445885 172.026272 
+L 162.728677 175.389967 
+z
+" style="fill: #991b1b; stroke: #991b1b; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="text_13">
+    <g id="patch_7">
+     <path d="M 213.661636 145.8575 
+L 317.821168 145.8575 
+Q 320.071168 145.8575 320.071168 143.6075 
+L 320.071168 124.678531 
+Q 320.071168 122.428531 317.821168 122.428531 
+L 213.661636 122.428531 
+Q 211.411636 122.428531 211.411636 124.678531 
+L 211.411636 143.6075 
+Q 211.411636 145.8575 213.661636 145.8575 
+z
+" style="fill: #fef2f2; stroke: #dc2626; stroke-linejoin: miter"/>
+    </g>
+    <text style="fill: #991b1b; font: 700 9px 'DejaVu Sans'" transform="translate(224.957339 131.587437)">Original Dec 16:</text>
+    <text style="fill: #991b1b; font: 700 9px 'DejaVu Sans'" transform="translate(213.661636 141.735781)">266,925 bits (33 KB)</text>
+   </g>
+   <g id="PathCollection_2">
+    <defs>
+     <path id="m2b836ccf6e" d="M 0 5.244044 
+C 1.390737 5.244044 2.7247 4.691499 3.708099 3.708099 
+C 4.691499 2.7247 5.244044 1.390737 5.244044 0 
+C 5.244044 -1.390737 4.691499 -2.7247 3.708099 -3.708099 
+C 2.7247 -4.691499 1.390737 -5.244044 0 -5.244044 
+C -1.390737 -5.244044 -2.7247 -4.691499 -3.708099 -3.708099 
+C -4.691499 -2.7247 -5.244044 -1.390737 -5.244044 0 
+C -5.244044 1.390737 -4.691499 2.7247 -3.708099 3.708099 
+C -2.7247 4.691499 -1.390737 5.244044 0 5.244044 
+z
+" style="stroke: #15803d"/>
+    </defs>
+    <g clip-path="url(#p91ce186f9a)">
+     <use xlink:href="#m2b836ccf6e" x="125.620192" y="178.215943" style="fill: #15803d; stroke: #15803d"/>
+    </g>
+   </g>
+   <g id="patch_8">
+    <path d="M 387.242934 151.183455 
+Q 257.427579 163.646731 129.615473 175.917679 
+" style="fill: none; stroke: #15803d; stroke-width: 1.8; stroke-linecap: round"/>
+    <path d="M 133.454475 177.397566 
+L 129.615473 175.917679 
+L 133.102784 173.73441 
+L 133.454475 177.397566 
+z
+" style="fill: #15803d; stroke: #15803d; stroke-width: 1.8; stroke-linecap: round"/>
+   </g>
+   <g id="text_14">
+    <g id="patch_9">
+     <path d="M 392.742256 159.386777 
+L 576.447569 159.386777 
+Q 579.207569 159.386777 579.207569 156.626777 
+L 579.207569 127.047052 
+Q 579.207569 124.287052 576.447569 124.287052 
+L 392.742256 124.287052 
+Q 389.982256 124.287052 389.982256 127.047052 
+L 389.982256 156.626777 
+Q 389.982256 159.386777 392.742256 159.386777 
+z
+" style="fill: #dcfce7; stroke: #15803d; stroke-width: 1.5; stroke-linejoin: miter"/>
+    </g>
+    <text style="fill: #14532d; font: 700 9.2px 'DejaVu Sans'" transform="translate(403.155506 134.037614)">Golfed Step 11 (WE ARE HERE):</text>
+    <text style="fill: #14532d; font: 700 9.2px 'DejaVu Sans'" transform="translate(392.742256 144.339602)">9,296 bits (1162 bytes = 1 packet!)</text>
+    <text style="fill: #14532d; font: 700 9.2px 'DejaVu Sans'" transform="translate(401.23285 154.713464)">ESCAPED GALACTIC INPUT SIZE!</text>
+   </g>
+  </g>
+  <g id="axes_2">
+   <g id="patch_10">
+    <path d="M 75.3984 434.11275 
+L 149.86618 434.11275 
+L 149.86618 404.6463 
+L 75.3984 404.6463 
+z
+" clip-path="url(#pd3f0a9fdba)" style="fill: #dbeafe; stroke: #2563eb; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_11">
+    <path d="M 149.86618 434.11275 
+L 186.034448 434.11275 
+L 186.034448 404.6463 
+L 149.86618 404.6463 
+z
+" clip-path="url(#pd3f0a9fdba)" style="fill: #ccfbf1; stroke: #0d9488; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_12">
+    <path d="M 186.034448 434.11275 
+L 811.7568 434.11275 
+L 811.7568 404.6463 
+L 186.034448 404.6463 
+z
+" clip-path="url(#pd3f0a9fdba)" style="fill: #fee2e2; stroke: #dc2626; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_13">
+    <path d="M 839.37024 434.11275 
+L 936.01728 434.11275 
+L 936.01728 404.6463 
+L 839.37024 404.6463 
+z
+" clip-path="url(#pd3f0a9fdba)" style="fill: #ffe4e6; stroke: #9f1239; stroke-width: 1.3; stroke-linejoin: miter"/>
+   </g>
+   <g id="line2d_7">
+    <path d="M 110.090403 434.11275 
+L 110.090403 443.721375 
+L 86.443776 443.721375 
+" clip-path="url(#pd3f0a9fdba)" style="fill: none; stroke: #1e40af; stroke-opacity: 0.85; stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_8">
+    <path d="M 149.86618 434.11275 
+L 149.86618 474.468975 
+L 153.63648 474.468975 
+" clip-path="url(#pd3f0a9fdba)" style="fill: none; stroke: #1e40af; stroke-opacity: 0.85; stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_9">
+    <path d="M 186.034448 434.11275 
+L 186.034448 443.721375 
+L 230.033664 443.721375 
+" clip-path="url(#pd3f0a9fdba)" style="fill: none; stroke: #0f766e; stroke-opacity: 0.85; stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_10">
+    <path d="M 211.902096 434.11275 
+L 211.902096 474.468975 
+L 316.555776 474.468975 
+" clip-path="url(#pd3f0a9fdba)" style="fill: none; stroke: #15803d; stroke-opacity: 0.85; stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_11">
+    <path d="M 362.877857 434.11275 
+L 362.877857 443.721375 
+L 362.877857 443.721375 
+" clip-path="url(#pd3f0a9fdba)" style="fill: none; stroke: #991b1b; stroke-opacity: 0.85; stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_12">
+    <path d="M 531.98342 434.11275 
+L 531.98342 443.721375 
+L 531.98342 443.721375 
+" clip-path="url(#pd3f0a9fdba)" style="fill: none; stroke: #991b1b; stroke-opacity: 0.85; stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_13">
+    <path d="M 701.088982 434.11275 
+L 701.088982 443.721375 
+L 701.088982 443.721375 
+" clip-path="url(#pd3f0a9fdba)" style="fill: none; stroke: #991b1b; stroke-opacity: 0.85; stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_14">
+    <path d="M 887.69376 434.11275 
+L 887.69376 443.721375 
+L 887.69376 443.721375 
+" clip-path="url(#pd3f0a9fdba)" style="fill: none; stroke: #881337; stroke-opacity: 0.85; stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="text_15">
+    <text style="fill: #0f172a; font: 700 11.5px 'DejaVu Sans'; text-anchor: start" x="33.97824" y="314.9658" transform="rotate(-0 33.97824 314.9658)">YARDSTICK 2 (Actual Runtime Steps = 2^X): Can a Desktop PC or Future Earth Computer actually run it?</text>
+   </g>
+   <g id="text_16">
+    <text style="fill: #9f1239; font: 700 14px 'DejaVu Sans'; text-anchor: middle" x="824.643072" y="423.24265" transform="rotate(-0 824.643072 423.24265)">//</text>
+   </g>
+   <g id="text_17">
+    <text style="fill: #1e40af; font: 700 8.8px 'DejaVu Sans'; text-anchor: middle" x="112.63229" y="421.807775" transform="rotate(-0 112.63229 421.807775)">3. Desktop PC</text>
+   </g>
+   <g id="text_18">
+    <text style="fill: #115e59; font: 700 8px 'DejaVu Sans'; text-anchor: middle" x="167.950314" y="421.587025" transform="rotate(-0 167.950314 421.587025)">Earth</text>
+   </g>
+   <g id="text_19">
+    <text style="fill: #991b1b; font: 700 9.4px 'DejaVu Sans'; text-anchor: middle" x="498.895624" y="421.973338" transform="rotate(-0 498.895624 421.973338)">1. UNRUNNABLE / GALACTIC RUNTIME ZONE  (needs &gt; 2^90 steps!)</text>
+   </g>
+   <g id="text_20">
+    <text style="fill: #881337; font: 700 8.2px 'DejaVu Sans'; text-anchor: middle" x="887.69376" y="421.642213" transform="rotate(-0 887.69376 421.642213)">Ultra-Galactic</text>
+   </g>
+   <g id="text_21">
+    <text style="fill: #1e40af; font: 700 7.9px 'DejaVu Sans'" transform="translate(74.888792 452.927016)">2^32</text>
+    <text style="fill: #1e40af; font: 700 7.9px 'DejaVu Sans'" transform="translate(46.674682 461.773288)">0.1s PC (64b Rho)</text>
+   </g>
+   <g id="text_22">
+    <text style="fill: #1e40af; font: 700 7.9px 'DejaVu Sans'" transform="translate(142.081496 483.674616)">2^55</text>
+    <text style="fill: #1e40af; font: 700 7.9px 'DejaVu Sans'" transform="translate(117.795785 492.520888)">1 Yr Desktop PC</text>
+   </g>
+   <g id="text_23">
+    <text style="fill: #0f766e; font: 700 7.9px 'DejaVu Sans'" transform="translate(218.47868 452.927016)">2^90</text>
+    <text style="fill: #0f766e; font: 700 7.9px 'DejaVu Sans'" transform="translate(191.487836 461.773288)">Future Earth Max</text>
+   </g>
+   <g id="text_24">
+    <text style="fill: #15803d; font: 700 7.9px 'DejaVu Sans'" transform="translate(302.252456 483.674616)">2^128</text>
+    <text style="fill: #15803d; font: 700 7.9px 'DejaVu Sans'" transform="translate(273.526698 492.520888)">256-bit Pollard Rho</text>
+   </g>
+   <g id="text_25">
+    <text style="fill: #991b1b; font: 700 7.9px 'DejaVu Sans'" transform="translate(344.325818 452.927016)">2^1,000</text>
+    <text style="fill: #991b1b; font: 700 7.9px 'DejaVu Sans'" transform="translate(315.574138 461.773288)">(&gt;10^200 Universes)</text>
+   </g>
+   <g id="text_26">
+    <text style="fill: #991b1b; font: 700 7.9px 'DejaVu Sans'; text-anchor: middle" x="531.98342" y="452.927016" transform="rotate(-0 531.98342 452.927016)">2^10,000</text>
+   </g>
+   <g id="text_27">
+    <text style="fill: #991b1b; font: 700 7.9px 'DejaVu Sans'; text-anchor: middle" x="701.088982" y="452.927016" transform="rotate(-0 701.088982 452.927016)">2^100,000</text>
+   </g>
+   <g id="text_28">
+    <text style="fill: #881337; font: 700 7.9px 'DejaVu Sans'" transform="translate(863.72158 452.927016)">2^(10^38)</text>
+    <text style="fill: #881337; font: 700 7.9px 'DejaVu Sans'" transform="translate(841.520729 461.773288)">Harvey-vdH Runtime</text>
+   </g>
+   <g id="PathCollection_3">
+    <defs>
+     <path id="m5b21242199" d="M 0 5.361903 
+C 1.421993 5.361903 2.785937 4.796939 3.791438 3.791438 
+C 4.796939 2.785937 5.361903 1.421993 5.361903 0 
+C 5.361903 -1.421993 4.796939 -2.785937 3.791438 -3.791438 
+C 2.785937 -4.796939 1.421993 -5.361903 0 -5.361903 
+C -1.421993 -5.361903 -2.785937 -4.796939 -3.791438 -3.791438 
+C -4.796939 -2.785937 -5.361903 -1.421993 -5.361903 0 
+C -5.361903 1.421993 -4.796939 2.785937 -3.791438 3.791438 
+C -2.785937 4.796939 -1.421993 5.361903 0 5.361903 
+z
+" style="stroke: #ffffff; stroke-width: 1.4"/>
+    </defs>
+    <g clip-path="url(#pd3f0a9fdba)">
+     <use xlink:href="#m5b21242199" x="293.777455" y="404.6463" style="fill: #0072b2; stroke: #ffffff; stroke-width: 1.4"/>
+    </g>
+   </g>
+   <g id="PathCollection_4">
+    <defs>
+     <path id="me6a4a4c0ba" d="M 0 5.361903 
+C 1.421993 5.361903 2.785937 4.796939 3.791438 3.791438 
+C 4.796939 2.785937 5.361903 1.421993 5.361903 0 
+C 5.361903 -1.421993 4.796939 -2.785937 3.791438 -3.791438 
+C 2.785937 -4.796939 1.421993 -5.361903 0 -5.361903 
+C -1.421993 -5.361903 -2.785937 -4.796939 -3.791438 -3.791438 
+C -4.796939 -2.785937 -5.361903 -1.421993 -5.361903 0 
+C -5.361903 1.421993 -4.796939 2.785937 -3.791438 3.791438 
+C -2.785937 4.796939 -1.421993 5.361903 0 5.361903 
+z
+" style="stroke: #ffffff; stroke-width: 1.4"/>
+    </defs>
+    <g clip-path="url(#pd3f0a9fdba)">
+     <use xlink:href="#me6a4a4c0ba" x="343.315019" y="404.6463" style="fill: #d55e00; stroke: #ffffff; stroke-width: 1.4"/>
+    </g>
+   </g>
+   <g id="PathCollection_5">
+    <defs>
+     <path id="mbdfc540755" d="M 0 5.361903 
+C 1.421993 5.361903 2.785937 4.796939 3.791438 3.791438 
+C 4.796939 2.785937 5.361903 1.421993 5.361903 0 
+C 5.361903 -1.421993 4.796939 -2.785937 3.791438 -3.791438 
+C 2.785937 -4.796939 1.421993 -5.361903 0 -5.361903 
+C -1.421993 -5.361903 -2.785937 -4.796939 -3.791438 -3.791438 
+C -4.796939 -2.785937 -5.361903 -1.421993 -5.361903 0 
+C -5.361903 1.421993 -4.796939 2.785937 -3.791438 3.791438 
+C -2.785937 4.796939 -1.421993 5.361903 0 5.361903 
+z
+" style="stroke: #ffffff; stroke-width: 1.4"/>
+    </defs>
+    <g clip-path="url(#pd3f0a9fdba)">
+     <use xlink:href="#mbdfc540755" x="475.716269" y="404.6463" style="fill: #15803d; stroke: #ffffff; stroke-width: 1.4"/>
+    </g>
+   </g>
+   <g id="patch_14">
+    <path d="M 289.825161 374.910164 
+Q 291.659224 387.66882 293.254663 398.767489 
+" style="fill: none; stroke: #0072b2; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 294.467692 395.117754 
+L 293.254663 398.767489 
+L 291.062693 395.607225 
+L 294.467692 395.117754 
+z
+" style="fill: #0072b2; stroke: #0072b2; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="text_29">
+    <g id="patch_15">
+     <path d="M 220.229049 372.2295 
+L 353.973831 372.2295 
+Q 356.381831 372.2295 356.381831 369.8215 
+L 356.381831 342.1037 
+Q 356.381831 339.6957 353.973831 339.6957 
+L 220.229049 339.6957 
+Q 217.821049 339.6957 217.821049 342.1037 
+L 217.821049 369.8215 
+Q 217.821049 372.2295 220.229049 372.2295 
+z
+" style="fill: #ffffff; stroke: #0072b2; stroke-width: 1.4; stroke-linejoin: miter"/>
+    </g>
+    <text style="fill: #0072b2; font: 700 8.6px 'DejaVu Sans'" transform="translate(245.834877 348.638356)">64-bit Toy Curve:</text>
+    <text style="fill: #0072b2; font: 700 8.6px 'DejaVu Sans'" transform="translate(256.865721 358.335663)">2^390 steps</text>
+    <text style="fill: #0072b2; font: 700 8.6px 'DejaVu Sans'" transform="translate(220.229049 367.965781)">(PC Rho = 0.1s, laughable!)</text>
+   </g>
+   <g id="patch_16">
+    <path d="M 509.532788 364.096698 
+Q 427.399104 383.025742 346.899632 401.578155 
+" style="fill: none; stroke: #d55e00; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 350.638037 402.481667 
+L 346.899632 401.578155 
+L 349.865484 399.129539 
+L 350.638037 402.481667 
+z
+" style="fill: #d55e00; stroke: #d55e00; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="text_30">
+    <g id="patch_17">
+     <path d="M 514.591161 367.380847 
+L 575.062599 367.380847 
+Q 577.470599 367.380847 577.470599 364.972847 
+L 577.470599 346.885166 
+Q 577.470599 344.477166 575.062599 344.477166 
+L 514.591161 344.477166 
+Q 512.183161 344.477166 512.183161 346.885166 
+L 512.183161 364.972847 
+Q 512.183161 367.380847 514.591161 367.380847 
+z
+" style="fill: #ffffff; stroke: #d55e00; stroke-width: 1.4; stroke-linejoin: miter"/>
+    </g>
+    <text style="fill: #d55e00; font: 700 8.6px 'DejaVu Sans'" transform="translate(515.267067 353.487009)">256-bit Key:</text>
+    <text style="fill: #d55e00; font: 700 8.6px 'DejaVu Sans'" transform="translate(514.591161 363.184316)">2^766 steps</text>
+   </g>
+   <g id="patch_18">
+    <path d="M 722.448884 365.252301 
+Q 600.070848 383.679485 479.351167 401.856959 
+" style="fill: none; stroke: #15803d; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 483.008924 403.045579 
+L 479.351167 401.856959 
+L 482.496717 399.643926 
+L 483.008924 403.045579 
+z
+" style="fill: #15803d; stroke: #15803d; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="text_31">
+    <g id="patch_19">
+     <path d="M 727.531173 372.195906 
+L 840.755548 372.195906 
+Q 843.163548 372.195906 843.163548 369.787906 
+L 843.163548 342.204481 
+Q 843.163548 339.796481 840.755548 339.796481 
+L 727.531173 339.796481 
+Q 725.123173 339.796481 725.123173 342.204481 
+L 725.123173 369.787906 
+Q 725.123173 372.195906 727.531173 372.195906 
+z
+" style="fill: #ffffff; stroke: #15803d; stroke-width: 1.4; stroke-linejoin: miter"/>
+    </g>
+    <text style="fill: #15803d; font: 700 8.6px 'DejaVu Sans'" transform="translate(740.577641 348.67195)">At Rho Crossover:</text>
+    <text style="fill: #15803d; font: 700 8.6px 'DejaVu Sans'" transform="translate(749.282454 358.302069)">2^4,648 steps</text>
+    <text style="fill: #15803d; font: 700 8.6px 'DejaVu Sans'" transform="translate(727.531173 367.932187)">(Still galactic runtime!)</text>
+   </g>
+  </g>
+  <g id="text_32">
+   <text style="fill: #0f172a; font: 700 15.5px 'DejaVu Sans'; text-anchor: start" x="34.272" y="38.380484" transform="rotate(-0 34.272 38.380484)">Three Scales: Desktop PC Today vs Future Earth Computer vs Genuinely Galactic Algorithms</text>
+  </g>
+  <g id="text_33">
+   <text style="fill: #334155; font: 10.6px 'DejaVu Sans'; text-anchor: start" x="34.272" y="65.7" transform="rotate(-0 34.272 65.7)">After 14 follow-up papers (honest g&gt;=2, Global Smolyak + Y^2|K): input crossover dropped 29x to 1,162 bytes, yet runtime stays far beyond Earth.</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p91ce186f9a">
+   <rect x="29.376" y="94.608" width="920.448" height="178.704"/>
+  </clipPath>
+  <clipPath id="pd3f0a9fdba">
+   <rect x="29.376" y="299.592" width="920.448" height="204.984"/>
+  </clipPath>
+ </defs>
+</svg>

@@ -1,0 +1,139 @@
+\section{A normalized algorithm for lattice Gaussian sums}\label{app:gaussian}
+
+\begin{theorem}\label{theorem:gaussian}
+Let $A$ be rational symmetric positive definite of size $s$, $a\in\Q^s$, and $Q$ a rational polynomial of degree at most two. For data of total bit length $N$ the sum
+\[
+          \sum_{z\in\Z^s}\exp(-\pi\|z-a\|_A^2)\ee(Q(z)),
+           \qquad \|x\|_A^2=x^tAx,
+\]
+can be approximated with complex absolute error $2^{-P}$ in deterministic bit time and space $2^{O(s)}(N+P)^{O(1)}$. The polynomial exponent is independent of $s$.
+\end{theorem}
+
+For comparison, Elkies and Kieffer~\cite[Theorem~1.4]{elkieskieffer} evaluate Riemann theta functions at reduced arguments in quasi-linear time in the precision, with a dimension factor $2^{O(s\log^2 s)}$. Here $s$ grows with the input. We need a $2^{O(s)}$ factor and can afford polynomial dependence on the precision.
+
+Completing the square allows any rational Gaussian exponent with positive definite quadratic part and real minimum at least $-b$, with $N+P+b$ in place of $N+P$. The outside factor has modulus at most $2^{5b}$ and the centered mass has a bound as in \eqref{eq:mass}. If the completed minimum is $-t$ with $0\le t\le b$, one can compute $e^{\pi t}$ to error $2^{-l}$ by inverting $e^{-\pi t}$ computed to error $2^{-l-10\lceil b\rceil-4}$, since the latter exponential is at least $2^{-5\lceil b\rceil}$. If the centered mass is at most $2^u$, evaluating the centered sum and the outside factor to $P+5\lceil b\rceil+u+4$ fractional bits suffices. The estimates below use absolute errors throughout. Dimension zero is direct.
+
+\subsection{Linear phases and half translates}
+
+First consider
+\begin{equation}\label{eq:lattice}
+ \cT(G,F,c,\xi)=\sum_{x\in F\Z^r+c}
+             \exp(-\pi\|x\|_G^2)\ee(\xi^t x)
+\end{equation}
+for a rational nonsingular $F$, rational symmetric positive definite $G$ and rational $c,\xi$. Write $L$ for their total bit length. For $h\in\{0,c\}$, $a\in\{0,1\}^r$, put
+\[
+ \Lambda=F\Z^r,\qquad \cS_{h,a}=\Lambda+h+Fa/2,\qquad
+ d_{h,a}=\min_{x\in\cS_{h,a}}\|x\|_G^2 .
+\]
+For $\tau\ge1$ define $M_\tau(h,a)$ to be the sum over this translate of $\exp(-\pi\tau(\|x\|_G^2-d_{h,a}))$, and $Z_\tau(h,a)$ the same sum with the phase $\ee(\xi^t x)$. We have $M_\tau\ge1$, $|Z_\tau|\le M_\tau$. The target is $e^{-\pi d_{c,0}}Z_1(c,0)$. The subtractions in the exponent are exact rational subtractions.
+
+On a pair $x,y\in\cS_{h,a}$ use $u=(x+y)/2$, $v=(x-y)/2$. The two integer coefficient vectors have sum and difference of the same parity $b$. Thus the image is the disjoint union of $\cS_{h,a\oplus b}\times\cS_{0,b}$ over $b\in\{0,1\}^r$, using bitwise addition modulo two. The inverse is $(u+v,u-v)$. Substituting closest points in these two translates proves $d_{h,a\oplus b}+d_{0,b}\ge d_{h,a}$ by the parallelogram identity. Hence
+\begin{align}
+ w_b&=\exp(-2\pi\tau(d_{h,a\oplus b}+d_{0,b}-d_{h,a}))\le1,\notag\\
+ M_\tau(h,a)^2
+   &=\sum_b w_b M_{2\tau}(h,a\oplus b)M_{2\tau}(0,b),\label{eq:double}\\
+ M_\tau(h,a)Z_\tau(h,a)
+   &=\sum_b w_b Z_{2\tau}(h,a\oplus b)Z_{2\tau}(0,b).\notag
+\end{align}
+For the last line put a phase only on $x=u+v$. Every level uses the same frequency. The real square root and subsequent division have denominators controlled by $M_\tau\ge1$, regardless of complex cancellation.
+
+Take the products $q_0,g_0$ of the positive denominators of $F/2,c$ and $G$ respectively. Put $R=g_0 q_0^2$. The squared norms belong to $R^{-1}\Z$. In a shell of excess $k/R$, two points with the same lattice coefficients modulo $2(k+1)$ have a midpoint in the translate. The distance squared is then at most $4k/R$ by the parallelogram identity. If they differ, their difference is $2(k+1)Fz$ with $z\ne0$, so its squared norm is at least $4(k+1)^2/R$, a contradiction. The shell count is therefore at most $[2(k+1)]^r$. For $k=0$ this gives at most one global minimizer per coefficient parity. Compute a closest point in each $h+Fa/2+Fb+2\Lambda$ and retain those with the globally smallest squared distance. This finds all ties exactly. We detail the preprocessing cost below.
+
+Let $U=2^u$ be the least power of two strictly larger than $2^r r!(1+R)^{r+1}$. Since $(1+k)^r\le r!\binom{k+r}r$ and $(1-e^{-\pi/R})^{-1}\le1+R$, we have $M_\tau<U$ for all $\tau\ge1$. For $\tau=2^J$ the contribution of all nonminimal terms to either table is bounded by
+\begin{equation}\label{eq:toperror}
+                    U\exp(-\pi(2^J-1)/R).
+\end{equation}
+Both $\log_2 R$ and $u$ are polynomial in $L$.
+
+\subsection{Closest vectors, including preprocessing}
+
+We give the details for a rational metric so that a change to real coordinates costs no precision. The approach uses Voronoi cells as in Micciancio and Voulgaris~\cite{mv}. After scaling by $q_0$ all inputs to a closest-vector query are integral, with integral positive definite inner product matrix $D=g_0G$. Use this metric in the current subsection.
+
+For a lattice $L_0$ keep one shortest vector in each nonzero class of $L_0/2L_0$ and its negative. Denote this list by $\cA$. It suffices to check the inequalities $2\langle x,v\rangle\le\|v\|^2$ for $v\in\cA$ to test membership in the closed Voronoi cell $\mathcal V$ of zero, even in a larger ambient space. For any omitted $w\ne0$ choose its class representative $v$, taking zero for the zero class. Then $(w+v)/2,(w-v)/2$ are two nonzero lattice vectors summing to $w$ with sum of squared norms at most $\|w\|^2$. Add their inequalities and use induction on integral squared norms.
+
+To find a shortest vector of $x+L_0$ compute
+$\rho=\max_{v\in\cA} 2\langle x,v\rangle/\|v\|^2$.
+Rank zero needs no query. Stop if $\rho\le1$. Else subtract an attaining $v$. The squared norm decreases. Put $y=x/\rho$. Then $y\in\mathcal V$ and $\|y-v\|=\|y\|$, so $y-v\in\mathcal V$. By convexity $(x-v)/\rho\in\mathcal V$. Thus from $2\mathcal V$ this procedure stays in $2\mathcal V$. In that set a fixed coset contains at most $3^{\operatorname{rank} L_0}$ points. Two points differing by $3w$ give $3\|w\|^2\le2\|w\|^2$ from the two inequalities for $w,-w$, so reduction modulo $3L_0$ on the coset is injective. For an arbitrary target take the least nonnegative $j$ with $2^j\ge2\|x\|+1$. Then $x\in2^j\mathcal V$ since every nonzero lattice vector has norm at least one. Descend successively for $2^{j-1}L_0,\ldots,L_0$ by scaling the same list. Each stage starts in twice its cell.
+
+For construction apply LLL with parameter $3/4$~\cite[Proposition 1.26 and Remark 1.38]{lll} once to the integral basis in the $D$ metric. Use full backward size reduction in increasing column order before checking for an exchange, and restart after each exchange. Denote the columns by $b_i$, their orthogonalized lengths by $h_i$ and the prefix lattices by $L_i$. We have $h_{i+1}^2\ge h_i^2/2$. For any specified parity pattern in $L_i$, back substitution rounding to the nearest permitted integer gives squared norm at most $\sum_{j\le i}h_j^2\le(2^i-1)h_i^2$. The last coefficient $k$ alone contributes $k^2h_i^2$. Enumerate $|k|\le\sqrt{2^i-1}$ of the required parity. For each $k$ query the scaled list for $2L_{i-1}$ at $kb_i+\sum_{j<i}\epsilon_j b_j$, where $\epsilon$ is the parity pattern. Keep a shortest result. Building each prefix list once costs $2^{O(r)}$ queries in all.
+
+For the bit bound let $D_{\rm init}$ denote the initial product of the prefix Gram determinants. Size reduction preserves this product and each exchange multiplies it by at most $3/4$. It is a positive integer with initial bit length polynomial by minor bounds. Each prefix determinant is between $1$ and $D_{\rm init}$. Thus $1/D_{\rm init}\le h_i^2\le D_{\rm init}$. After full reduction the column lengths are at most $\sqrt{rD_{\rm init}}$. At the next pass their initial lengths are bounded by the larger $C$ of this quantity and the largest original length. Before reducing a column its projection coefficients have absolute value at most $C\sqrt{D_{\rm init}}$. The subtracted multiples satisfy
+\[
+ |z_i|\le C\sqrt{D_{\rm init}}+1+\frac12\sum_{j>i}|z_j|
+          \le(C\sqrt{D_{\rm init}}+1)(3/2)^r .
+\]
+This adds only polynomially many bits to the intermediate column norms. Since $\|x\|_2^2\le\|D^{-1}\|_\infty\|x\|^2$ with polynomial bit length of the inverse, the coordinates have polynomial bit length as well. Recompute projections by rational elimination using Gram minors.
+
+The enumerated $k$ has $O(r)$ bits. The powers $2^j$ used for the scaled lattices can have polynomially many bits in the input length. The nonincreasing residual lengths keep all coordinates within polynomial bit length. A query uses at most $3^r$ strict descents per scale and at most $2^{r+1}$ list entries per scan. For the prefix lists the number of targets is bounded by $\sum_{i=1}^r 2^i(2\lfloor\sqrt{2^i-1}\rfloor+1)$, and the half translates require at most $2^{2r+1}$ parity queries. Even with sequential scans the overall time and space are $2^{O(r)}L^{O(1)}$.
+
+\subsection{Absolute precision in doubling}
+
+For target $2^{-t}$ in \eqref{eq:lattice} let
+\begin{align*}
+ v&=r+3u+12,& B_0&=1+R(t+u+5v+16),\\
+ J&=\max(6,2\lceil\log_2 B_0\rceil),&
+ p_0&=t+(J+5)v,\qquad \eta=2^{-p_0}.
+\end{align*}
+Since $1+J\le2^{J/2}$ we have $2^J\ge B_0(1+J)\ge1+R(p_0+u+16)$. Thus \eqref{eq:toperror} is less than $\eta/16$. Initialize the real table by the number of closest points and the complex one by their phase sum, rounding each phase on a common dyadic grid to absolute error at most $2^{-p_0-r-6}$. Rounding the latter sum to $p_0$ fractional bits per component adds at most $\eta/\sqrt2$, giving initial error below $\eta$.
+
+For clarity, reduce rational phases modulo one first. For $e^{-\pi z}$, $z\ge0$, return zero at precision $2^{-l}$ if $z\ge l$. Otherwise compute $\pi$ by Machin's formula and arctangent series with $\lceil\log_2(2+l)\rceil+8$ extra bits. On the nonpositive real or imaginary axis the exponential has derivative of modulus at most one. At an approximate argument $w$ on the same axis the Taylor error through degree $j-1$ is at most $|w|^j/j!$, so $j\ge\max(2\exp(1)|w|,l+8)$ suffices. All rational arithmetic costs a polynomial in precision and bit length.
+
+Suppose child entries have absolute error at most $E\in[\eta,1]$. Compute the weights of \eqref{eq:double} with error at most $\eta$, rounded to the same $p_0$ fractional bits and clipped to $[0,1]$. Accumulate exactly at denominator $2^{3p_0}$. The error per product is at most $(3U+U^2)E\le4U^2 E$. Each right side therefore has error at most $4\cdot2^r U^2 E$. The first approximate sum is nonnegative, and taking its square root cannot increase this bound because the true root is at least one. Round by integer square root within $\eta$ and clip to $[1,U]$. Division in the second line by that approximate root, then rounding to complex error at most $\eta$, gives
+\[
+ |\widehat Z-Z|\le4\cdot2^rU^2 E+U|\widehat M-M|+\eta
+                         \le10\cdot2^r U^3 E\le2^v E .
+\]
+This also bounds the real error. Inductively the final error is at most $2^{Jv}\eta=2^{-t-5v}$. Restore the factor $e^{-\pi d_{c,0}}$ within $\eta$ and round to $t+2$ fractional bits in each component for error below $2^{-t}$. The two adjacent tables and distance table cost $2^{O(r)}(L+t)^{O(1)}$ bits. As $J$ and $p_0$ are polynomial, the same bound holds for time even with sequential scans.
+
+\subsection{Quadratic phases by a single recursive call per level}
+
+We prove Theorem~\ref{theorem:gaussian}. At a stage with target $\delta=2^{-m}$ write $A,a,Q$ for the current data, initially $m=P$. Let $A_0$ be the starting matrix. Take the least nonnegative $h$ with $2^h\ge\|A_0^{-1}\|_\infty$, computed by rational elimination. At depth $k$ the matrix will be $4^k A_0\succeq\mu_k I$, $\mu_k=2^{2k-h}$.
+
+\head{Stopping rule}
+If $\mu_k\ge64(s+m+1)^2$, keep only the vector $z_*$ obtained by rounding each coordinate of $a$ to a nearest integer, breaking ties deterministically. Every other vector has some coordinate at distance at least $1/2$ from its center. Keeping half of the real exponent for summation bounds the omitted mass by
+\[
+ e^{-8\pi(s+m+1)^2}(1+\sqrt{2/\mu_k})^s<2^{-m-6}.
+\]
+Here the one-dimensional translated Gaussian estimate follows by integrating its superlevel counts, bounded by length plus one. The remaining term can be evaluated directly to error below $2^{-m-2}$. No nearest-vector assertion in the $A$ metric is required for $z_*$.
+
+\head{Choosing a single child}
+Otherwise split $z=2x+\epsilon$, $\epsilon\in\{0,1\}^s$, and denote its child sums by $A_\epsilon$. Their centers are $a_\epsilon=(a-\epsilon)/2$, their matrices $4A$ and their phases
+$Q(2x+\epsilon)=4x^t C x+b_\epsilon^t x+c_\epsilon$,
+with $C=C^t$ the quadratic part of $Q$. Let
+\[
+ J_0=2^s,\qquad G_{\epsilon\eta}=A_\epsilon\overline{A_\eta},\qquad
+ \tau=\delta/(16J_0),\qquad p_G=2m+2s+10.
+\]
+We show below how to compute entries of this Gram matrix to error $2^{-p_G}=\tau^2/4$ without recursion. Choose an index $*$ of largest approximate real diagonal entry. If that entry is at most $4\tau^2$, all $|A_\epsilon|<3\tau$ and returning zero is sufficient. Otherwise $|A_*|^2>15\tau^2/4$ and $|A_\epsilon|^2\le|A_*|^2+\tau^2/2$. In particular $|A_\epsilon|\le2|A_*|$.
+
+Recurse only on $A_*$, requesting error $\tau/4=2^{-m-s-6}$. Then
+\[
+ \left|\frac{\widehat G_{\epsilon *}}{\overline{\widehat A_*}}-A_\epsilon\right|
+ \le \frac{\tau^2/4+2|A_*|\tau/4}{|A_*|-\tau/4}\le\tau .
+\]
+Sum the selected column of dyadics exactly and divide by $\overline{\widehat A_*}$. With rounding error $\delta/4$ the total error is at most $J_0\tau+\delta/4<\delta$. Only the diagonal and one column are needed.
+
+\head{Gram entries without recursion}
+In the product of two children use $u=x+y$, $v=x-y$. The parity restriction $u\equiv v\bmod2$ is the average of $\ee(\rho^t(u-v)/2)$ over $\rho\in\{0,1\}^s$. Set
+\begin{align*}
+ B&=2A,& a'&=a_\epsilon+a_\eta,& b'&=a_\epsilon-a_\eta,\\
+ D&=4C,& f&=(b_\epsilon-b_\eta+\rho)/2,& g&=(b_\epsilon+b_\eta-\rho)/2 .
+\end{align*}
+With $c'=c_\epsilon-c_\eta$, the Gram entry is the average of the sums
+\[
+ \sum_{u,v\in\Z^s}
+ e^{-\pi(\|u-a'\|_B^2+\|v-b'\|_B^2)}
+         \ee(u^t D v+f^t u+g^t v+c').
+\]
+Poisson summation in $v$~\cite[pp.~2--4]{elkies} with Fourier kernel $\ee(-x^t y)$ yields frequencies $\nu=k-D^tu-g$, $k\in\Z^s$, real factor $(\det B)^{-1/2}e^{-\pi\|\nu\|_{B^{-1}}^2}$ and additional phase $-b'^t\nu$. This is the Fourier transform of the translated Gaussian. For fixed $u$ the function of $v$ is a Schwartz function. The transformed sum converges absolutely because the triangular change in the next display is invertible and the real form is positive definite. Use rational data
+\[
+ G=\begin{pmatrix}B&0\\0&B^{-1}\end{pmatrix},\quad
+ F=\begin{pmatrix}I&0\\-D^t&I\end{pmatrix},\quad
+ c=\binom{-a'}{-g},\quad \xi=\binom{f}{-b'} .
+\]
+The sum equals $D_0\cT(G,F,c,\xi)$ from \eqref{eq:lattice} in rank $2s$, with $D_0=\ee(c'+f^t a')(\det B)^{-1/2}$. If $V=s(h+1)$, then $|D_0|\le2^V$. Use the bound $|\cT|\le2^u$ computed for this call. Compute both factors to absolute error $2^{-l}$ with $l=p_G+u+V+12$. For $D_0$ use $l+V+4$ bits for the phase and approximate the square root of $1/\det B$ by scaled integer square root to $l+4$ bits. Their product error is below $2^{-p_G-6}$. Round the components to $p_G+4$ fractional bits. Averaging the dyadics over $\rho$ preserves the required accuracy.
+
+\head{Depth and bit length}
+At depth $k$ the precision request is $m=P+(s+6)k$. Put $H_0=N+h+P+s+8$. At $k=4H_0$ we have $\mu_k\ge2^{7H_0}$ and $s+m+1\le5H_0^2$, so the stopping rule has already applied. Minor bounds give $h=N^{O(1)}$. Along the chosen path the starting variable is $2^k x+d_k$ with $0\le d_{k,i}<2^k$. Reconstruct all centers and polynomials directly from this substitution. Their bit lengths are polynomial in $N+P$. Magnitudes of child sums are at most $(1+2^{h/2})^s$. Thus all Gram data, target precisions and rational arithmetic have polynomial bit lengths.
+
+Each level uses at most $2J_0$ Gram entries, each averaging $J_0$ linear-phase calls of rank $2s$. There is only one recursive child per level and the depth is polynomial. The time and space of the linear-phase routine therefore give the bounds of Theorem~\ref{theorem:gaussian}.\hfill$\square$

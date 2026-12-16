@@ -1,0 +1,446 @@
+% Status: preprint.
+\documentclass{deadmath-paper}
+\hypersetup{pdfauthor={Joshua Babb, Brandon Goodell, Rigo Salazar, Freeman Slaughter, Luke Szramowski},pdftitle={Global single-scale Smolyak windows, unit-fraction slope cancellation, and homological synthesis for subexponential elliptic curve discrete logarithms}}
+
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Th}{\Theta}
+\newcommand{\DS}{D_*}
+\newcommand{\Sp}{\operatorname{Sp}}
+\newcommand{\SL}{\operatorname{SL}}
+\newcommand{\ord}{\operatorname{ord}}
+
+\title{Global single-scale Smolyak windows, unit-fraction slope cancellation, and homological synthesis for subexponential elliptic curve discrete logarithms}
+\shorttitle{Global Smolyak windows, unit slopes, and homological synthesis}
+\author{Joshua Babb \and Brandon Goodell \and Rigo Salazar \\ Freeman Slaughter \and Luke Szramowski}
+\date{December 16, 2026}
+\dmsseries{Research Preprint}
+\dmsnumber{CS-DMS-2026-ECDLP-14}
+\dmsmsc{11Y16, 11G20, 11F27, 65D32, 68Q25}
+\dmskeywords{Elliptic curve discrete logarithms, Smolyak quadrature, Gaussian sums, Koszul complexes, matroid duality, filtrations}
+\dmshash{auto}
+
+\begin{document}
+
+\maketitle
+
+\begin{dmsabstract}
+We synthesize the remaining window quadrature refinements, paradigm
+obstructions, and homological duality laws discovered across the unconditional
+$L_q[1/2,\sqrt{12}]$ elliptic curve discrete logarithm algorithm and its refinements.
+First, we establish two drop-in window replacements that compose directly with
+the abelian-root, Jacobi parity-squared, and explicit-$B$ framework of the
+twelfth follow-up note: (i) selecting $Y^2\mid K$ (satisfied automatically with
+zero overhead whenever $K=C_K B^2 Y^2$ with $C_K\in\Z_{\ge 1}$ and $B\ge 2$)
+collapses every half-integer slope test $8K\nu-B^{2j}(2k+1)\ge 0$ identically
+to the unit-fraction test $M_j\nu-k\ge 1$ ($M_j=4K/B^{2j}$), dividing interval
+length by $2B^{2j}$ (up to $31{,}253\times$ at $B=5,g=3$) and saving
+$\log_2(89/57)=0.6428$ bits per quotient step at $g\in\{1,2\}$
+($0.6714$ bits at $g=4$) on balanced binomial-weighted wedges, and
+(ii) sweeping Clenshaw\textendash Curtis Smolyak quadrature across the entire
+scale interval $s\in[0,\ln L]$ ($N_G=1$) with explicit $5\%$ uniform Bernstein
+backoff $b_{\mathrm{safe}}=0.95\pi/(2\ln L)$ ($M_{\mathrm{unif}}=0.8639<1$ uniformly for
+all $x\in\R$) deletes the $(1+2J)^d$ outer scale-group loop, saving
+$0.4678$ bits per quotient step asymptotically ($2.2\times$ to $71.3\times$ in
+discrete sparse-grid counts for $d=2,\ldots,6$). Stacked onto the twelfth
+follow-up note, these lower the honest $g\ge 2$ Pollard-rho crossover to
+$8{,}800$ bits in odd characteristic and $8{,}608$ bits in characteristic two
+($2^{5{,}993.8}$ at $n=16{,}384$ in characteristic two, and $13{,}728/13{,}472$
+bits under strict explicit-$B$ accounting). Second, we prove sharp
+obstructions sealing the remaining window-recursion ($\rho\le 2$ pigeonhole contraction
+and Mellin\textendash Gamma/Szeg\H{o} $\beta=1$ walls), star-lattice ($k_0$-Schur
+rank-$a$ clique jump, square-root/bent-function nonlinearity, and
+$\SL_2(\Z)$/APR-CL petal walls), and genus-$2$ Koszul (parity-split dichotomy,
+$\ell_1\not\Rightarrow\ell_0$ counterexample, and orbit-counting/Eckart\textendash
+Young support criteria) escape routes. Third, we unify the sign-versus-positivity
+phenomena across these constructions via the Morse-cone $\iota$-split, the exact
+logistic-matroid Koszul conservation law
+$\Phi(W,x,t)-\Phi(K^*,x,-t)=\sum_{j=1}^{128}t_j$, and the linear-label
+ordered-gap filtration duality theorem ($O(s^7)$ labels and $2$-adic Bockstein
+pages).
+\end{dmsabstract}
+\raggedbottom
+
+\section{Introduction}
+
+Following thirteen incremental refinements and structural barrier analyses
+\cite{paper04,paper07,paper09,paper10,paper11,paper12,paper13} of the
+unconditional $L_q[1/2,\sqrt{12}]$ elliptic curve discrete logarithm algorithm
+\cite{base}, two complementary questions remained open: how much further can
+Tier~3 Smolyak window evaluation be compressed without reintroducing modular
+forms or hidden-$B$ artifacts, and how do the obstructions across Appendix~A,
+window recursion, genus-$2$ theta-division Koszul syzygies,
+and bi-filtration spectral duality fit into one coherent map?
+
+Section~\ref{sec:windows} establishes both window replacements
+(Theorem~\ref{thm:windows}) and updates the dual scoreboard
+(Corollary~\ref{cor:score}). Sections~\ref{sec:winwall}, \ref{sec:latwall},
+and~\ref{sec:koszulwall} prove the window-recursion, star-lattice, and genus-$2$ Koszul obstructions
+(Theorems~\ref{thm:winwall}, \ref{thm:latwall}, and~\ref{thm:koszulwall}).
+Section~\ref{sec:homological} establishes the ordered-gap
+filtration and sign-versus-positivity synthesis (Theorem~\ref{thm:gap}). Every
+claim is verified by the standalone pure-Python and \texttt{numpy} script
+\texttt{verify\_paper\_14.py {-}{-}red} ($6/6$ theorem checks passing and
+$12/12$ deliberate mutants rejected, bringing the repository suite to
+$14/14$ suites and $100/100$ mutants).
+
+\section{Unit-fraction slope cancellation and global single-scale Smolyak windows}\label{sec:windows}
+
+In \cite{paper10,paper11,paper12}, Tier~3 modular-form-free window quadrature
+decomposed each quotient indicator across $N_G=(1+2J)^d$ dyadic scale groups
+($r=2$) and evaluated half-integer slope inequalities
+$8K\nu-B^{2j}(2k+1)\ge 0$ on balanced wedges $0=i_0<i_1<\cdots<i_r=g$
+($r=\lceil g/2\rceil$). Both factors admit exact elimination without losing
+positive quadrature weights or uniform analyticity.
+
+\begin{theorem}[Unit-fraction slopes, global $N_G=1$ Smolyak, and hyperbolic-cross corner wall]\label{thm:windows}
+Let $Y=B^g$, $L\ge 2$, and $F(x)=\int_0^x e^{-\pi v^2}\,dv$.
+\begin{enumerate}
+\item[(i)] \emph{$Y^2\mid K$ unit-fraction slope cancellation:} Whenever
+$Y^2\mid K$ and $K\ge 4Y^2$ (automatic with $1.000\times$ overhead under
+\cite[Theorem~6.1]{paper12}'s explicit-$B$ bound $K=C_K B^2 Y^2$ for every
+$C_K\in\Z_{\ge 1}$ and $B\ge 2$), the quotient $M_j:=4K/B^{2j}$ is an integer
+for every $j=0,\ldots,g$, and for all $(\nu,k)\in\Z^2$,
+\begin{equation}\label{eq:unitfrac}
+ 8K\nu-B^{2j}(2k+1)\ge 0 \iff M_j\nu-k\ge 1.
+\end{equation}
+On wedge $s$ ($[i_s,i_{s+1}]$ with $|\nu|\le B^{i_{s+1}}$ and
+$|k|\le 2K/B^{i_s}$), \eqref{eq:unitfrac} divides the linear-form interval
+length $L_i$ by $2B^{2i}$ ($31{,}253\times$ at $j=g$ for $B=5,g=3$). Across
+the $2r+3$ binomial-weighted half-lines of \cite[Theorem~5.1]{paper12}, the
+$(\log_Y L_i)$ profile drops from $(2,3,4,3,1)$ to $(2,3,2,1,1)$ at
+$g\in\{1,2\}$, saving $\log_2(89/57)=0.6428$ bits per quotient step $d$
+($\log_2(129/81)=0.6714$ bits at $g=4$, or $\log_2(12/8)=0.5850$ bits on
+single-slope bounds $|k|\le 2K/B^j$).
+\item[(ii)] \emph{Single-scale global Smolyak ($N_G=1$) with uniform $5\%$ backoff:}
+Collapsing the dyadic scale ladder into one integral per endpoint,
+\begin{equation}\label{eq:globalsmol}
+ F(x)-F(x/L)=\int_0^{\ln L} x e^{-s}\exp(-\pi e^{-2s}x^2)\,ds,
+\end{equation}
+and applying Clenshaw\textendash Curtis quadrature on $s\in[0,\ln L]$ with
+strip backoff $\varepsilon=0.05$ gives
+$b_{\mathrm{safe}}=(1-\varepsilon)\pi/(2\ln L)$, Bernstein radius
+$\rho_{\mathrm{safe}}=b_{\mathrm{safe}}+\sqrt{b_{\mathrm{safe}}^2+1}$, and the strictly
+$x$-independent uniform strip bound ($M_{\mathrm{unif}}(0.05)=0.8639<1$)
+\begin{equation}\label{eq:munif}
+ \sup_{x\in\R,\ |\operatorname{Im} s|\le(1-\varepsilon)\pi/4}
+ \bigl|x e^{-s}\exp(-\pi e^{-2s}x^2)\bigr|
+ \le M_{\mathrm{unif}}(\varepsilon)
+ :=\frac{1}{\sqrt{2\pi e\sin(\pi\varepsilon/2)}}.
+\end{equation}
+This deletes the outer $(1+2J)^d$ dyadic scale-group loop, saving
+$\log_2\bigl((2/\log_2\rho_2)/(4(\ln 2)^2/(0.95\pi))\bigr)=0.4678$ bits per
+$d$ asymptotically and $2.2\times$, $4.6\times$, $11.0\times$, and
+$71.3\times$ in exact discrete nested-CC Smolyak counts at $d=2,3,4,6$
+($L=2^{16},\Lambda_0=64$).
+\item[(iii)] \emph{Simplex hyperbolic-cross corner wall:} Even with
+$\sum E_\nu\le K$ enforced, $(l,\nu,k)=(0,0,0)$ simultaneously attains
+$E_\nu=0$ and boundary distance $1$ on every slope wedge $j=0,\ldots,g$, so
+truncating the $4$-dimensional dyadic scale product to any hyperbolic cross
+$\sum j_i\le J_{\mathrm{tot}}<4J$ incurs $O(1)$ error at the corner $(0,0,0,0)$
+($0.666$ at $J_{\mathrm{tot}}=14$ and $0.174$ at $J_{\mathrm{tot}}=28$ for $L=1024,
+J=14$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), dividing $8K\nu\ge B^{2j}(2k+1)$ by $B^{2j}$ gives
+$2M_j\nu\ge 2k+1$, which for integers is equivalent to $2(M_j\nu-k)\ge 2$,
+hence \eqref{eq:unitfrac}. Evaluating $\max(M_i|\nu|,|k|)$ on each of the
+$2r+3$ half-lines with \cite[Theorem~5.1]{paper12}'s $1/16$ weight on the
+$2$-variable $\nu=0$ term gives $(2/16+11)/(2/16+7)=89/57$ at $g\in\{1,2\}$
+and $129/81$ at $g=4$. For (ii), on $|\operatorname{Im} s|\le(1-\varepsilon)\pi/4$
+we have $\cos(2\operatorname{Im} s)\ge\sin(\pi\varepsilon/2)>0$. Writing
+$y=|x|e^{-\operatorname{Re} s}\ge 0$ and $c=\pi\sin(\pi\varepsilon/2)$, the
+elementary bound $y e^{-cy^2}\le(2ec)^{-1/2}$ yields \eqref{eq:munif}
+independently of $x\in\R$ (verified to $60$ decimal digits at $L=256$ through
+$x=10^6$, and in $3$D paired with \cite[Lemma~3.1]{paper10}'s two-Gaussian
+split at $L=16,L_{\mathrm{bound}}=96$ to error $1.07\times 10^{-11}$ on $63{,}681$
+nodes). Part (iii) follows by direct dynamic-programming evaluation at
+$u=(0,0,0,0)$.
+\end{proof}
+
+\begin{corollary}[Updated unified dual scoreboard]\label{cor:score}
+Stacking Theorem~\ref{thm:windows}(i)\textendash (ii) onto \cite{paper12}'s
+honest schedules yields the exact finite-scale milestones in
+Table~\ref{tab:scoreboard}: under strict continuity ($g\ge 2,a\ge\lceil\sqrt n\rceil$),
+the Pollard-rho crossover drops to $8{,}800$ bits in odd characteristic and
+$8{,}608$ bits in characteristic two (breaking $2^{6{,}000}$ at $n=16{,}384$ in
+characteristic two with $2^{5{,}993.8}$ steps), while under strict
+explicit-$B$ accounting ($B^{15}Y^{12}$) it drops to $13{,}728$ and
+$13{,}472$ bits ($2^{885.9}$ and $2^{877.9}$ at $n=256$).
+\end{corollary}
+
+\begin{table}[ht]
+\centering
+\caption{Updated Paper~14 Tier~3 Smolyak scoreboard (odd char / char~$2$).}\label{tab:scoreboard}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Model & P12 Crossover & \textbf{P14 Crossover} & $n=256$ & $n=16{,}384$ \\
+\midrule
+Continuity ($g\ge 2$) & $9{,}056$ / $8{,}832$ b & \textbf{$8{,}800$ / $8{,}608$ b} & $709.2$ / $701.2$ & $6{,}062.7$ / $5{,}993.8$ \\
+Explicit-$B$ & $14{,}048$ / $13{,}760$ b & \textbf{$13{,}728$ / $13{,}472$ b} & $885.9$ / $877.9$ & $7{,}516.3$ / $7{,}440.7$ \\
+Ref.\ $\min g=1$ & $8{,}672$ / $8{,}448$ b & \textbf{$8{,}352$ / $8{,}128$ b} & $683.3$ / $674.3$ & $5{,}913.1$ / $5{,}836.8$ \\
+Visual ($g\ge 2$, odd) & $9{,}535$ b ($1{,}192$ B) & \textbf{$9{,}296$ b ($1{,}162$ B)} & $766.2$ & $6{,}204.7$ ($-81\%$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Pigeonhole contraction and Mellin\textendash Szeg\H{o} window walls}\label{sec:winwall}
+
+\begin{theorem}[Window-contraction lower bounds on $\beta$]\label{thm:winwall}
+\mbox{}
+\begin{enumerate}
+\item[(i)] \emph{Unconditional $r$-adic pigeonhole wall ($\rho\le 2$):}
+Covering $(\Z/T\Z)^m$ by integer representatives inside $\|e\|_2\le R_e$ forces
+the volume bound $\operatorname{vol}(B_m(R_e+\sqrt m/2))\ge T^m$, whence
+$R_e/\sqrt m\ge T/\sqrt{2\pi e}-1/2$ and contraction exponent $\rho\le 2$.
+For every radix $r=2^{X_n^\alpha}$ ($\alpha\in[0,1]$) and every $b_{\mathrm{lat}}^s$
+lattice engine ($b_{\mathrm{lat}}\ge 2$, $c_v\ge 1$ variables, $b_p\ge 1$ branches),
+\[
+ \beta_{\mathrm{total}}(\alpha)
+ =\frac 12+\frac\alpha 2\left(\frac{c_v\log_2 b_{\mathrm{lat}}+\log_2 b_p}{\log_2\rho}-1\right)
+ \ge\frac 12
+\]
+($+2.292\alpha$ under \cite{paper04} with $b_{\mathrm{lat}}=16,b_p=3$ at $\rho=2$).
+\item[(ii)] \emph{Mellin\textendash Gamma and Szeg\H{o}\textendash Zolotarev $\beta=1$ wall:}
+Under $x=e^u$, the scale kernel $\phi(w)=e^w\exp(-\pi e^{2w})$ in
+\eqref{eq:globalsmol} satisfies the exact Fourier identity
+\begin{equation}\label{eq:mellin}
+ |\widehat\phi(\xi)|=\frac{1}{2\sqrt{\cosh(\pi^2\xi)}}.
+\end{equation}
+On $[0,\ln L]$, the integral operator $K(u,s)=\phi(u-s)$ obeys Szeg\H{o}'s
+rank count $\#\{\sigma_k>\varepsilon\}\sim\frac{4}{\pi^2}(\ln L)\ln(1/\varepsilon)$
+($104$ measured vs $103.5$ predicted at $L=2^{16},\varepsilon=10^{-10}$),
+locking every pure linear Gaussian window approximation without extra lattice
+variables to $N_{\mathrm{1D}}=\Theta(\Lambda_0\ln L)$ and $\beta=1$ across all
+$r\in[2,L]$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part (i) follows from disjoint unit cubes $e+[-1/2,1/2]^m\subset
+B_m(R_e+\sqrt m/2)$ and Stirling's formula (checked across $m=2,\ldots,40$ via
+$\ln\Gamma$). For (ii), substituting $t=\pi e^{2w}$ gives
+$\widehat\phi(\xi)=\frac 12\pi^{-1/2+i\pi\xi}\Gamma(\frac 12-i\pi\xi)$, and
+Euler's reflection identity $|\Gamma(\frac 12-i\pi\xi)|^2=\pi/\cosh(\pi^2\xi)$
+yields \eqref{eq:mellin} (verified to $8.3\times 10^{-10}$ alongside direct
+SVD counts across $L=2^8,2^{12},2^{16}$).
+\end{proof}
+
+\section{Star-graph clique jump, square-root wall, and petal dilemma}\label{sec:latwall}
+
+\begin{theorem}[Star-graph Schur, bent-function, and $\SL_2(\Z)$/APR-CL walls]\label{thm:latwall}
+Let $A=\operatorname{diag}(A_0,A_1,\ldots,A_M)\succ 0$ and let $C$ be a
+star-graph phase matrix ($C_{\nu\mu}=0$ for $1\le\nu\ne\mu\le M$, hub rank $a$).
+\begin{enumerate}
+\item[(i)] \emph{Exact $k_0$-Schur vs rank-$a$ clique jump:} In \cite{paper04}'s
+lifted rank-$2s$ Gram matrix $M=F_1^t G_{\mathrm{diag}}F_1$, where
+\[
+ F_1=\begin{pmatrix}I&0\\ -2H&I\end{pmatrix},\qquad
+ G_{\mathrm{diag}}=\operatorname{diag}\bigl(A'/2,(2A')^{-1}\bigr),
+\]
+the off-diagonal
+$(u_{\mathrm{petals}},u_{\mathrm{petals}})$ block equals the exact rank-$a$ complete
+clique $4H_{p,0}(2A_0')^{-1}H_{0,p}$. Eliminating $k_0$ alone from $M$ (or
+$u_0$ alone from $M^{-1}$) zeroes every petal-petal block identically, whereas
+eliminating the full hub $(u_0,k_0)$ leaves dense petal coupling.
+\item[(ii)] \emph{Square-root nonlinearity and bent sign spectrum:} Inside
+\cite{paper04}'s mass doubling $M_\tau=\sqrt{\cdots}$, linear adjoint
+contraction fails to commute past $\sqrt{\cdot}$, and the final parity sign
+$\chi(\alpha_u,\alpha_k)=(-1)^{\alpha_u^t\alpha_k}$ is a bent function with
+flat Walsh\textendash Hadamard spectrum $|\widehat\chi(\xi)|=2^s$ on all
+$4^s$ modes.
+\item[(iii)] \emph{1D petal $\SL_2(\Z)$ and APR-CL wall:} Adding $J_{\mathrm{ball}}$
+phase breaks $1$-term Gauss-sum collapse on 1D ordinary petals and creates a
+two-horn $\SL_2(\Z)$ dilemma: forcing $Q\mid c_1$ caps
+$\operatorname{Im}\tau'\le 1/(Q^2 A)$, while Euclidean $\Gamma_\theta$
+reduction ($Q\nmid c_1$) leaves a non-affine fractional saddle shift
+$\{c_1 L_j(x)/Q\}$ whose omission destroys accuracy. Replacing $J_{\mathrm{ball}}$
+by a period-aligned box across CRT primes $\prod\ell_r>2U_Z$ hits the APR-CL
+bound $\log_2\operatorname{lcm}(p-1:p\le X)=\Theta(\log_2\prod_{p\le X}p)$
+($340$ vs $1{,}379$ bits across the $167$ odd primes $p\le 1{,}000$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Expanding $F_1^t G_{\mathrm{diag}}F_1$ directly gives
+\[
+ M_{u_p,u_p}=A_p'/2+4H_{p,p}(2A_p')^{-1}H_{p,p}+4H_{p,0}(2A_0')^{-1}H_{0,p}.
+\]
+Because $k_0$ couples only to $2H_{0,0}u_0+2H_{0,p}u_p$ with diagonal block
+$(2A_0')^{-1}$, taking the Schur complement of $k_0$ alone cancels the
+rank-$a$ petal clique identically. Eliminating $(u_0,k_0)$ subtracts an extra
+rank-$a$ term via $A_0'/2$ and restores dense coupling. Part~(ii) follows
+from the Walsh\textendash\hspace{0pt}Hadamard identity
+\[
+ \sum_{\alpha_u,\alpha_k\in\F_2^s}(-1)^{\alpha_u^t\alpha_k+\xi_u^t\alpha_u+\xi_k^t\alpha_k}
+ =2^s(-1)^{\xi_u^t\xi_k},
+\]
+and (iii) is verified directly on $\Gamma_\theta$ reduction at
+$A=0.002$, $C=7/23$, and $Q=17$ (relative error $2.54\times 10^{-13}$ versus
+$>0.5$ when dropping $\{c_1 z\}$) together with exact prime sieving.
+\end{proof}
+
+\section{Parity dichotomy, Morse-cone split, and logistic-matroid conservation}\label{sec:koszulwall}
+
+\begin{theorem}[Genus-$2$ Koszul parity split and logistic-matroid conservation]\label{thm:koszulwall}
+Consider the genus-$2$ $b=3$ theta-division Koszul complex
+$0\to K(49)\to V(128)\xrightarrow{A} W(81)\to H^0(\mathcal O_Z)(2)\to 0$
+under the universal involution $\iota(z)=-z$ ($|D_6\cap\operatorname{stab}|=2$).
+\begin{enumerate}
+\item[(i)] \emph{$\ell_1\not\Rightarrow\ell_0$ correction and orbit-counting criterion:}
+Minimum-$\ell_1$ support does not lower-bound $\ell_0$ support (witnessed in
+$\R^3$ by five unit vectors with dual-certified unique $\ell_1$ optimum
+$5/4$ on $3$ columns versus an exact $2$-column representation of norm $5/3$,
+and at $t=0$ by the $3$-column witness $e_0+e_8+e_{56}$). For any
+$x=(x_{11},x_{12})\in\C^{128}$, orbit averaging $x_+=(x+\iota x)/2$ gives
+$\|x_{12}\|_0\ge\|y_{12,+}\|_0$ and $\|x_{11}\|_0\ge\|y_{11,+}\|_0$, while
+Eckart\textendash Young excludes a $k$-subset $S$ whenever
+$\sigma_{k+1}([\widehat A_S\mid\widehat r])>\|B^{\mathrm{true}}-\widehat B\|_2$
+(exhaustive float64 scanning on $\Omega_{\mathrm{simple}}$ across all
+$\binom{32}{6}+\binom{34}{5}=1{,}184{,}448$ subsets supports
+$\|\alpha\|_0\ge 13$ arbitrary and $\ge 22$ $\iota$-even, pending interval
+certification of the entries).
+\item[(ii)] \emph{Morse-cone $\iota$-split:} At $t=e^{-\pi}$, the cross blocks
+$A_{eo},A_{oe}$ vanish identically, splitting the Poincar\'e polynomial
+$P(t)=49+128t+81t^2=2t^2+(1+t)(49+79t)$ into an acyclic even subcomplex
+$P_+(t)=25+66t+41t^2=(1+t)(25+41t)$ ($\operatorname{coker}_+=0$, containing
+the right-hand side) and an odd subcomplex
+$P_-(t)=24+62t+40t^2=2t^2+(1+t)(24+38t)$ carrying both cokernel classes.
+\item[(iii)] \emph{Exact logistic-matroid Koszul conservation:} On the exact
+short sequence $0\to K(49)\to V(128)\to\operatorname{im}(A_0)(79)\to 0$ with
+Mumford scores $t_j=-e_c[j]/144$ and random logistic tilts $w(Z)=t+x\cdot Z$
+($\mathbb E[Z]=0$), matroid basis-cobasis duality enforces pointwise and in
+expectation
+\begin{equation}\label{eq:matroidcons}
+ \Phi(W,x,t)-\Phi(K^*,x,-t)=\sum_{j=1}^{128}t_j,
+\end{equation}
+whereas omitting $h_1=2$ syzygy classes ($\dim K_{\mathrm{sub}}=47$) breaks
+\eqref{eq:matroidcons} by a nonzero homology defect (mean $+0.71$ across $200$
+Barndorff-Nielsen logistic draws).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), the dual vector $w=(0,0,5/4)^t$ satisfies $|w^t c_{1,2}|=3/4<1$ and
+$w^t c_{3,4,5}=1$, certifying unique $\ell_1$ optimality of
+$(0,0,5/12,5/12,5/12)^t$ while $\frac 56(c_1+c_2)=(0,0,1)^t$. Parts (ii) and
+(iii) follow from $\iota$-equivariance of the $b=3$ theta multiplication map
+and the identity $\max_{B\in\mathcal B(M)}\sum_{j\in B}w_j
+-\max_{B^*\in\mathcal B(M^*)}\sum_{j\in B^*}(-w_j)=\sum_{j\in E}w_j$ because
+$B\mapsto E\setminus B$ bijects bases of $M(A_0)$ with bases of $M^*(A_0)=M(K^t)$.
+\end{proof}
+
+\section{Ordered-gap filtration duality and sign-versus-positivity synthesis}\label{sec:homological}
+
+Paper~13 \cite[Theorem~3.1]{paper13} showed that Appendix~A's $4^s\to 16^s$
+barrier is a pure sign-versus-positivity phenomenon: unconjugated rank-$s$
+doubling $Z_\tau^2$ closes in $2^s$ cosets, yet resolving $\pi$-radian sign
+flips via nonnegative $|Z_\tau|^2$ or off-diagonal products expands
+$(\Z/2\Z)^s$ to $(\Z/4\Z)^s$ and squares the table. The same gap separates
+positivity-only spectral bounds from signed homological invariants. The
+following linear-algebra duality theorem shows how arbitrary ordered filtration
+gaps (including $2$-adic Bockstein pages) reduce to pure positive linear-label
+birth weights.
+
+\begin{theorem}[Ordered-gap filtration duality and $2$-adic Bockstein pages]\label{thm:gap}
+Let $U$ and $V$ over a field have spanning lists of $p$ and $q$ columns
+($s=p+q$) with real weights $u_i$ and $v_j$, inducing decreasing-threshold
+filtrations on an isomorphism $\delta:S/N\xrightarrow{\sim}T/P$
+($N\subset S\subset U$, $P\subset T\subset V$) with intrinsic adapted birth
+pairs $(a_i,c_i)$ ($1\le i\le\dim(S/N)$). Put $Q=(U\oplus V)/R$ where $R$ is
+the preimage of $\operatorname{graph}(\delta)$.
+\begin{enumerate}
+\item[(i)] \emph{Greedy count and Legendre\textendash Fenchel weight:} Adding
+bonus $h$ to all target weights and running decreasing greedy on $Q$ (breaking
+cross-ties source-first) selects exactly
+$\dim U-\dim S+\#\{i:a_i-c_i\ge h\}$ sources and achieves optimal basis weight
+\[
+ W_{\max}(U/N)+W_{\max}(V/P+h)-\sum_i\min(a_i,c_i+h).
+\]
+\item[(ii)] \emph{Two-anchor linear-label realization:} For each
+$1\le k\le\dim(S/N)$, let $G_k$ be the $k$-th largest gap $a_i-c_i$. With a
+fixed input-independent offset matrix $a_{l,i}\in[0,K)$ ($M=8K$) separating
+every real $p$-vector modulo $K$, the central-probe birth $Y_{C,B,l}$ on
+$u'_i=u_i+a_{l,i}(C-B)/M$ recovers $G_k$ identically for every weight
+assignment via
+\begin{equation}\label{eq:twoanchor}
+ G_k=\max_C\min\Bigl(C,\ \min_{B,l}\max(B,2Y_{C,B,l}-C)\Bigr)
+\end{equation}
+using $O(s^7)$ labels (or $O(s^7\log(s+1))$ with $O(s^2)$ coefficients),
+realizing $G_k=W_{\max}(W)-W_{\max}(W/L)$ on one distinguished line $L$.
+\item[(iii)] \emph{$2$-adic Bockstein application:} For any map $D:E\to F$ of
+finite free $\Z_2$-modules with $Z_j=\{v\in E/2E:\exists\tilde v,\,D\tilde v\in 2^j F\}$
+and $I_j=2^{-j}D(\widetilde Z_j)\bmod 2$ ($I_{-1}=0$), division by $2^j$ gives
+$Z_j/Z_{j+1}\simeq I_j/I_{j-1}$, bringing every Bockstein page into the scope
+of (i)\textendash (ii).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+At threshold $t$, the visible images of $U$ and $V$ in $Q$ intersect in
+dimension $\#\{i:a_i\ge t,\ c_i+h\ge t\}$, yielding the basis-weight formula
+and (by left differentiation in $h$) the source count in (i). For (ii), at
+$C=G_k$ and $B<C$ the shifted gap stays at least $C$, forcing $Y_{C,B,l}\ge C$.
+For $C>G_k$, choosing $B=G_k$ ($D=C-G_k$) and a row $l$ with
+$M|u'_i-u'_j|>D$ separates all same-side source ties at threshold $h=C-D/2$,
+so $Y_{C,B,l}<h$ caps $2Y_{C,B,l}-C<G_k$ and establishes \eqref{eq:twoanchor}.
+Part (iii) holds because altering a $2^j$-lift by $2\tilde w$
+($D\tilde w\in 2^{j-1}F$) shifts $2^{-j}D\tilde v\bmod 2$ by precisely
+$I_{j-1}$. All parts (including tied source weights and $D=\operatorname{diag}(1,2,4)\bmod 16$)
+are verified in \texttt{verify\_paper\_14.py {-}{-}red}.
+\end{proof}
+
+\begingroup\raggedright
+\begin{thebibliography}{10}
+
+\bibitem{base}
+K.~Zhang, \emph{Elliptic Curve Discrete Logarithms in $L[1/2]$ Time}, preprint,
+16 December 2026, commit \texttt{50ed6776ed8af0c3823a7fe0f94edb66f8f244a2}
+(\texttt{hexagon:2612.02490v1}).
+
+\bibitem{paper04}
+\emph{Binary coordinate splitting and unphased mass reduction for
+quadratic-phase Gaussian sums}, preprint, December 2026.
+
+\bibitem{paper07}
+\emph{Modular-form-free subexponential elliptic curve discrete logarithms,
+small-characteristic zero-CRT reconstruction, and physical-space window
+enumeration}, preprint, December 2026.
+
+\bibitem{paper09}
+\emph{Outer search collapse, split-nodal rational pencils, balanced slope
+wedges, and finite-scale practicality bounds for subexponential elliptic curve
+discrete logarithms}, preprint, December 2026.
+
+\bibitem{paper10}
+\emph{Adjoint scalar projection, Smolyak sparse-grid windows, and
+constant-depth coarse-shell interpolation for subexponential elliptic curve
+discrete logarithms}, preprint, December 2026.
+
+\bibitem{paper11}
+\emph{Jacobi parity-squared theta collapse and exact single-side slope
+counting for subexponential elliptic curve discrete logarithms}, preprint,
+December 2026.
+
+\bibitem{paper12}
+\emph{Abelian-root extension-field evaluation, automorphism-stabilizer shells,
+Smolyak shell-continuum hybrids, and explicit-$B$ finite-scale auditing},
+preprint, December 2026.
+
+\bibitem{paper13}
+\emph{Structural mirror barriers for subexponential elliptic curve discrete
+logarithms: metaplectic enumeration, complex doubling, Walsh\textendash
+Hadamard convolution, real-lifted Jacobi locks, and modular field-degree
+conservation}, preprint, December 2026.
+
+\end{thebibliography}
+\endgroup
+
+\end{document}

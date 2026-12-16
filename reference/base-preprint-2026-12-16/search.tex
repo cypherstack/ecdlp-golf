@@ -1,0 +1,109 @@
+\section{Finding the order and the least representative}\label{sec:search}
+
+\subsection{Removing two primary components}
+
+Compute $N_E=\#E(k)$ in polynomial bit time by Schoof's method~\cite{schoof}. The fixed family of smooth projective Weierstrass cubics also fits the polynomial point-counting result of~\cite[Theorem F]{pila}. Field operations take polynomial bit time by reduction modulo $f$ and polynomial Euclidean inversion. By Hasse's bound $N_E\le(\sqrt q+1)^2\le4q<2^n$. One implementation works for odd primes $\ell\ne p$ with the algebra
+\[
+ k[x,y]/(\psi_\ell(x),y^2+L(x)y-N(x)).
+\]
+It is finite \'etale of dimension $\ell^2-1$ by separability of $[\ell]$ and the distinct pairs of nonzero geometric $\ell$-torsion points. For each $j\bmod\ell$ test
+$\pi^2 R+[q]R=[j]\pi R$ for the generic point $R$, with $\pi$ the $q$-power Frobenius. Only the trace class works on all components. If a denominator or equality test separates components, split by the kernel and image of multiplication by the element in question. Over the product of fields these are complementary ideals. Their dimensions add, and linear algebra suffices. Small primes of polynomial size whose product exceeds $4\sqrt q$ determine the trace by Hasse's bound. Taking primes by trial division suffices, as in the elementary counting estimate of Section~\ref{sec:arithmetic}. Successive squaring for Frobenius and arithmetic on the quotient algebras take polynomial bit time. This procedure works also in small characteristic.
+
+Remove the exact powers of $2$ and $p$ from $N_E$, counting the prime $2$ only once if $p=2$. The remaining divisor $M$ is odd and prime to $p$. For each nontrivial block $N_j$ multiply both points by $N_E/N_j$. These multipliers have gcd one. Solve each projected problem, retaining its actual base order $r_j$. A failure excludes a global solution. For the joint output continue to compute the order in every block even if the logarithm is already known to be absent. Otherwise the classes combine by CRT modulo $\prod r_j=\ord(P)$, because $r_j\mid N_j$ and the blocks are pairwise coprime. This remains valid for a noncyclic point group. The trivial group and zero points are handled directly. If the base is zero its order is one. Otherwise a zero target has logarithm zero but the order computation still proceeds.
+
+For a block $\ell^a$ with $\ell=2$ or $p$, use the digit recovery of Pohlig and Hellman~\cite[Section~IV]{pohlig} in additive notation. Find the base order $\ell^b$ by repeated multiplication, and check $[\ell^b]Q=O$ in this block. If $b>0$, starting with $x_0=0$ solve successively
+\[
+ [\ell^{b-1-j}](Q-[x_j]P)=[c_j]([\ell^{b-1}]P),\qquad
+ x_{j+1}=x_j+\ell^j c_j,\quad 0\le c_j<\ell.
+\]
+At each step the left side is $\ell$-torsion. Reject if the digit does not exist and verify the final equation. For $\ell=2,3$ direct comparison suffices.
+
+For $\ell=p>3$ pass to short form $y^2=x^3+Ax+B_0$. Use the logarithmic differential of Semaev~\cite{semaev}. For a nonzero $p$-torsion point $R$ take $f_R$ with divisor $p[R]-p[O]$. Since all multiplicities vanish in $k$, $df_R/f_R=c(R)\omega$ is regular, where $\omega=-dx/(2y)$. Put $c(O)=0$. The map $c$ is additive because $f_R f_{R'}/f_{R+R'}$ is a constant times the $p$th power of the ratio of a line to a vertical line, with the usual vertical and identity conventions. Its kernel is trivial. Indeed $df_R=0$ implies $f_R\in k(E)^p$ by separability of $x$ and $[k(E):k(E)^p]=p$. This would make $[R]-[O]$ principal.
+
+For a deterministic evaluation use $w=x/y$ at $O$. Then $x=w^{-2}(1+O(w^4))$, $y=w^{-3}(1+O(w^4))$, $\omega=(1+O(w^4))dw$. In Miller's addition chain~\cite[Algorithm~1]{miller} for the divisor $j[R]-[jR]-(j-1)[O]$, record the linear coefficient after factoring out the leading monomial of each function in $w$. Multiplication adds the coefficients. A nonvertical chord or tangent of slope $\lambda$ contributes $-\lambda$, and a vertical line contributes zero. The final coefficient at $j=p$ is $c(R)$. This needs $O(\log p)$ field operations. Divide the two nonzero differential coordinates as appropriate, taking zero directly for a zero target, then test for a prime-field digit and verify the point equation.
+
+\subsection{A query on a sphere}
+
+Choose the following integers, computed by exact comparisons,
+\begin{equation}\label{eq:parameters}
+\begin{gathered}
+ a=\lceil\sqrt n\rceil,\quad
+ d=\left\lceil\sqrt{12n/\lceil\log_2 n\rceil}\right\rceil,\quad
+ g=\lceil a/d\rceil,\quad
+ A_{\rm rad}=2^{\lceil n/(2a)\rceil},\\
+ B=A_{\rm rad}^2+1,\qquad Y=B^g.
+\end{gathered}
+\end{equation}
+In particular $B$ is odd, $B^a>2^n$ and $Y^d\ge B^a$. We have $\log_2 B=n/a+O(1)$ and $gd\le a+d$. These give \eqref{eq:scalesintro}. The choice does not depend on the characteristic. Bounded input sizes can always be handled by repeated point addition.
+
+From now on use the remaining odd block and write $P,Q$ for its points. Both are killed by $M<2^n$. The actual order $r$ of $P$ is unknown. We need only sums of \eqref{eq:weight} with
+\begin{equation}\label{eq:sphere}
+\begin{gathered}
+ i=C+\val(x),\qquad \val(x)=\sum_{j=0}^{k_0-1} B^j x_j,\\
+ x\in\Z^{k_0},\quad \norm{x}^2=J\le J_*=\frac{a(B-1)^2}{4},
+ \qquad 0\le k_0\le a .
+\end{gathered}
+\end{equation}
+We use $v=i$ on $P$ for the order and $v=(i,-1)$ on $P,Q$ for search. In the latter case test $Q=O,\pm P$ first. All other input columns satisfy the hypotheses of Section~\ref{sec:nets}.
+
+\begin{lemma}[Isolation]\label{lemma:isolation}
+If $|i-C|\le(B^{k_0}-1)/2$, among all representations in \eqref{eq:sphere} with unrestricted squared norm the unique shortest one is the balanced expansion, with $|x_j|\le (B-1)/2$. Every other one has squared norm larger by at least two.
+\end{lemma}
+\begin{proof}
+Adding $(B-1)/2$ to each digit gives the usual complete expansion. A difference of two representations has the form $u_j=B t_{j+1}-t_j$ with $t_0=t_{k_0}=0$ and integer carries, by successive reduction modulo $B$. Writing $\Delta_j=t_{j+1}-t_j$ gives
+\[
+ \sum_j u_j^2=(B-1)^2\sum_j t_{j+1}^2+B\sum_j\Delta_j^2,\qquad
+ \sum_j|u_j|\le(B-1)\sum_j|t_{j+1}|+\sum_j|\Delta_j|.
+\]
+Thus $\|x+u\|^2-\|x\|^2\ge\sum_j (u_j^2-(B-1)|u_j|)\ge\sum_j|\Delta_j|$. A nonzero carry sequence starts and ends at zero and has total variation at least two.
+\end{proof}
+
+A nonzero sum on a sphere yields a witness. Try all $|x_{k_0-1}|\le\sqrt{J}$ and fix one with a nonzero subsum. Update $J,C,k_0$ and continue to dimension zero. This costs at most $a(2\lfloor\sqrt{J_*}\rfloor+1)$ more queries. There may be cancellation on other spheres.
+
+\head{Order}
+Test positive multiples up to $8aB$ directly, solving the whole component by enumeration if a return occurs. Otherwise try
+\[
+  1\le k_0<a,\quad 4a\le A\le 8aB+1,\quad C=A B^{k_0},\quad 0\le J\le J_*.
+\]
+Every represented integer is positive, since $|\val(x)|\le\sqrt a(B^{k_0}-1)/2$. Take the least witness extracted from all nonzero sums. To see that it is $r$, take the largest $k_0$ such that $8aB^{k_0}\le r$. It exists and is less than $a$. Round $r/B^{k_0}$ to the nearest integer $A$. Then $|r-C|\le(B^{k_0}-1)/2$ by oddness of $B$. This entire family of spheres lies in $(0,2r)$. Only $r$ can contribute and its shortest representation is unique. Proposition~\ref{proposition:gate} therefore supplies a nonzero sum.
+
+\head{Logarithm}
+Keep that $k_0$, now known. Try $C=A B^{k_0}$ for $0\le A\le\lceil r/B^{k_0}\rceil$ and the same range of $J$. Each family at one center spans an interval of width at most $\sqrt a(B^{k_0}-1)<r$. Every solution in $[0,r)$ has a nearby center with a balanced representation. Its shortest sphere has exactly one nonzero term. Thus all sums vanish exactly in the no-solution case. Reduce any witness modulo $r$ to the least nonnegative representative and check it. There are at most $\SM$ queries including recovery.
+
+\subsection{Large multiples with short coefficients}
+
+In the base-$Y$ expansion of $M$, split each nonzero even digit $c$ as $(c-1)+1$. Add the resulting positive odd digits times their place values to form the chain of \eqref{eq:weight}. There are at most $2d$ steps. Each term contains at most $4d-1$ ordinary nets and, by \eqref{eq:composition}, at most $d$ small quotients, since
+\begin{equation}\label{eq:chain}
+ C_{cY^h,v}=C_{c,Y^h v}\prod_{j<h} C_{Y,Y^jv}.
+\end{equation}
+A factor with $c=1$ costs nothing.
+
+Use integer columns $B^j e_1$ and, if needed, $Y^j e_2$ in the original index lattice. For each ordinary index multiply the base-$Y$ coefficients of the fixed endpoint by the base-$B$ coefficients of the unknown integer, retaining the convolution without carries. Coefficients of an endpoint are $O(Y)$, and each digit of the input or of a fixed center is at most $\SM$. The fixed centers after extraction have $O(a)$ base-$B$ digits since their absolute values are at most $(10aB+2)B^a$. Hence $O(a+gd)=O(\sqrt n)$ columns suffice. For quotient indices only a shift by $Y^j$ is needed.
+
+Keep the first column $e_1$. Shift each other column by a small multiple of $e_1$ to avoid $O$ and all previous points and their negatives, and subtract the corresponding multiple from the coefficient of the first column. For column $j$ there are at most $2j-1$ exclusions. Try shifts $0,1,\ldots,2j-1$. They give distinct points when $r>2j-1$, which holds eventually since $r>8aB$ and $j=O(a)$. In the odd block every nonidentity point automatically has $Z_j\ne0$. Bounded input sizes throughout the proof can be handled by enumeration.
+
+For column matrix $T$ with columns $t_j$, put $\widetilde W$ for the new net. The change of variables~\cite[Proposition~4.3]{stange} is
+\begin{align}
+ W_{Tv}&=\mathcal J(v)\widetilde W_v,&
+ \mathcal J(v)&=\prod_j W_{t_j}^{A_j(v)}
+                  \prod_{i<j} W_{t_i+t_j}^{v_i v_j}, \label{eq:change}\\
+ C_{b,Tv}&=\mathcal J(v)^{b^2-1}\widetilde C_{b,v}. \label{eq:changeq}
+\end{align}
+The first line follows directly by cancelling the sigma factors in \eqref{eq:sigma}. Both sides are regular where the new points are admissible, so the equality specializes. The second follows from \eqref{eq:regular} because $\mathcal J(e_1)=1$ and $\mathcal J(v+e_1)\mathcal J(v-e_1)=\mathcal J(v)^2$. Thus $X$ and $W^2$ acquire the same factor before the homogeneous substitution. All fixed bases here are nonzero.
+
+For a net of rank at most two evaluate a fixed large index $v$ by choosing $b$ to be its vector of residues modulo two if any entry is odd, and $2e_1$ otherwise. Then $W_b$ is $1$ or $Z_1$. Set $u=(v+b)/2$, $w=(v-b)/2$. By \eqref{eq:ward},
+\[
+ W_vW_b=W_{u+e}W_{u-e}W_w^2-W_{w+e}W_{w-e}W_u^2 .
+\]
+All indices at depth $j$ are within distance four in maximum norm of $v/2^j$. Memoization leaves a bounded number per level. Use \eqref{eq:conf} for the bounded base cases. In particular the precomputation takes polynomial bit time in $n$.
+
+Dropping tildes, each query is a sum of $\SM$ expressions of the form
+\begin{equation}\label{eq:normal}
+ \sum_{\norm{x}^2=J}
+ \prod_{\mu=1}^{h_0} W_{v_\mu(x)}
+ \prod_{\nu=1}^{h_1} C_{b_\nu,w_\nu(x)}
+ \prod_\rho c_\rho^{Q_\rho(x)} .
+\end{equation}
+The indices are integral affine functions, $h_0\le4d-1$, $h_1\le d$, $b_\nu\le Y$ are positive odd, and $c_\rho\in k^\times$. The $Q_\rho$ are integer-valued of degree at most two, with polynomial bit length. On the sphere the two index norms have respective bounds $H_W\le Y\SM$ and $H_C\le\SM$. These different bounds will be used before expanding a quotient.
+
+Here and below the bounds can be formed without iterating through a sphere. For example for $v=v_0+\sum x_j v_j'$ take $\|v_0\|_1+\lceil\sqrt J\rceil\sum_j\|v_j'\|_1$, and increase to at least one. For quotient indices the convolution in \eqref{eq:chain} shifts positions without multiplying the digit sizes by $b_\nu$. That multiplication is charged later, only once.

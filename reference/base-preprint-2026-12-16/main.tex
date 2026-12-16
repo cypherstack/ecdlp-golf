@@ -1,0 +1,126 @@
+% Research manuscript by Kaiyi Zhang, 16 December 2026.
+% Compile main.tex with pdfLaTeX. All inputs are in the same directory.
+\documentclass[11pt,a4paper]{article}
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\usepackage[T1]{fontenc}
+\usepackage[margin=27mm,top=26mm,bottom=27mm,headheight=23pt,headsep=13pt,footskip=28pt]{geometry}
+\usepackage{amsmath,amsthm,amssymb,mathtools}
+\usepackage[sc]{mathpazo}
+\usepackage[scaled=.90]{helvet}
+\renewcommand{\ttdefault}{lmtt}
+\usepackage{microtype,booktabs,array,enumitem,xcolor,fancyhdr,needspace}
+\usepackage{titlesec}
+\definecolor{ink}{HTML}{17304A}
+\definecolor{accent}{HTML}{006659}
+\definecolor{quiet}{HTML}{455C70}
+\usepackage[pdfencoding=auto,colorlinks=true,linkcolor=ink,citecolor=accent,urlcolor=accent,
+ bookmarksnumbered=true,pdfdisplaydoctitle=true,
+ pdftitle={Elliptic Curve Discrete Logarithms in L[1/2] Time},
+ pdfauthor={Kaiyi Zhang},pdfsubject={Discrete logarithms on elliptic curves over explicit finite fields},
+ pdfkeywords={elliptic curves, elliptic nets, discrete logarithms, theta functions, lattice Gaussian sums}]{hyperref}
+\usepackage{bookmark}
+\bookmarksetup{open,openlevel=1}
+\titleformat{\section}{\large\bfseries\sffamily\color{ink}}{\color{accent}\thesection}{.72em}{}
+\titleformat{\subsection}{\normalsize\bfseries\sffamily\color{accent}}{\thesubsection}{.7em}{}
+\titlespacing{\section}{0pt}{2.2ex plus .4ex minus .3ex}{.8ex}
+\titlespacing{\subsection}{0pt}{1.55ex plus .35ex minus .25ex}{.65ex}
+\setlist{nosep,topsep=3.5pt,leftmargin=1.65em}
+\setlist[enumerate]{label=\textup{(\roman*)}}
+\setlength{\parindent}{1.14em}
+\setlength{\parskip}{1.1pt plus .3pt}
+\setlength{\emergencystretch}{1.9em}
+\linespread{1.042}
+\allowdisplaybreaks[1]
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{quiet}Elliptic curve discrete logarithms}
+\fancyhead[R]{\small\sffamily\color{accent}Kaiyi Zhang}
+\fancyfoot[C]{\small\sffamily\color{quiet}\thepage}
+\renewcommand{\headrulewidth}{.38pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{quiet!48}\leaders\hrule height \headrulewidth\hfill}}
+\fancypagestyle{opening}{\fancyhf{}\renewcommand{\headrule}{}\fancyfoot[C]{\small\sffamily\color{quiet}\thepage}}
+\widowpenalty=9000 \clubpenalty=9000
+\raggedbottom
+\setcounter{tocdepth}{2}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+\numberwithin{equation}{section}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\N}{\mathbb N}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\ee}{\mathrm e}
+\newcommand{\ii}{\mathrm i}
+\newcommand{\OO}{\mathcal O}
+\newcommand{\LL}{\mathcal L}
+\newcommand{\HH}{\mathcal H}
+\newcommand{\cA}{\mathcal A}
+\newcommand{\cB}{\mathcal B}
+\newcommand{\cD}{\mathcal D}
+\newcommand{\cT}{\mathcal T}
+\newcommand{\cS}{\mathcal S}
+\newcommand{\cR}{\mathcal R}
+\newcommand{\ord}{\operatorname{ord}}
+\newcommand{\divi}{\operatorname{div}}
+\newcommand{\val}{\operatorname{val}}
+\newcommand{\poly}{\operatorname{poly}}
+\newcommand{\SL}{\operatorname{SL}}
+\newcommand{\SM}{D_*}
+\newcommand{\code}[1]{\textnormal{\texttt{\small #1}}}
+\newcommand{\scale}{\sqrt{\ln q\,\ln\ln q}}
+\newcommand{\tagref}{\href{https://github.com/kzoacn/math/releases/tag/ec-dlog-lean-v1}{\code{ec-dlog-lean-v1}}}
+\newcommand{\formalurl}[2]{\href{https://github.com/kzoacn/math/blob/ec-dlog-lean-v1/lean/ec-dlog-lean/certified/ECSolve/#1.lean}{\code{#2}}}
+\newcommand{\wt}{\operatorname{wt}}
+\newcommand{\ev}{\operatorname{ev}}
+\newcommand{\head}[1]{\par\smallskip\noindent{\sffamily\bfseries\color{ink}#1.}\enspace}
+\newcommand{\Th}{\Theta}
+\newcommand{\Gm}{\mathbb G_m}
+\newcommand{\bfv}{\boldsymbol v}
+\newcommand{\bfu}{\boldsymbol u}
+\newcommand{\bfz}{\boldsymbol z}
+\newcommand{\abs}[1]{\lvert#1\rvert}
+\newcommand{\norm}[1]{\lVert#1\rVert}
+\title{Elliptic Curve Discrete Logarithms in~$L[1/2]$~Time}
+\author{Kaiyi Zhang}
+\newcommand{\affiliation}{Tsinghua University}
+\date{16 December 2026}
+\makeatletter
+\renewcommand{\maketitle}{%
+\thispagestyle{opening}
+\noindent{\small\sffamily\bfseries\color{accent}RESEARCH PREPRINT}\hfill{\small\sffamily\color{quiet}\@date}\par
+\vspace{.9em}
+\noindent\parbox[t]{\linewidth}{\raggedright\sffamily\fontsize{22.6pt}{26.8pt}\selectfont\bfseries\color{ink}\@title}\par
+\vspace{.68em}
+\noindent{\large\@author}\par
+\noindent{\normalsize\color{quiet}\affiliation}\par
+\vspace{.25em}\noindent\textcolor{accent}{\rule{\linewidth}{.7pt}}\par}
+\makeatother
+\renewenvironment{abstract}{\smallskip\noindent\begin{minipage}{\linewidth}\small\setlength{\parskip}{3pt}\textbf{Abstract.}\enspace}{\end{minipage}\par\medskip}
+\begin{document}
+\maketitle
+\input{abstract}
+\input{introduction}
+\input{formal}
+\input{nets}
+\input{search}
+\input{tate}
+\input{shells}
+\input{lifting}
+\input{arithmetic}
+\input{windows}
+\input{cost}
+\clearpage
+\appendix
+\linespread{1.012}\selectfont
+\input{gaussian}
+\input{references}
+\end{document}

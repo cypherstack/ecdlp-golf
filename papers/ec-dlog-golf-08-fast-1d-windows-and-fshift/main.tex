@@ -1,0 +1,430 @@
+% Status: preprint.
+\documentclass{deadmath-paper}
+\hypersetup{pdfauthor={Joshua Babb, Brandon Goodell, Rigo Salazar, Freeman Slaughter, Luke Szramowski},pdftitle={One-dimensional short boxes, fast contour extrapolation, and one-variable Richardson-midpoint shift windows}}
+
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\e}{\mathbf e}
+\newcommand{\DS}{D_*}
+\newcommand{\poly}{\operatorname{poly}}
+
+\title{One-dimensional short boxes, fast contour extrapolation, and one-variable Richardson-midpoint shift windows}
+\shorttitle{One-dimensional short boxes and fast contour windows}
+\author{Joshua Babb \and Brandon Goodell \and Rigo Salazar \\ Freeman Slaughter \and Luke Szramowski}
+\date{December 16, 2026}
+\dmsseries{Research Preprint}
+\dmsnumber{CS-DMS-2026-ECDLP-08}
+\dmsmsc{11Y16, 42A38, 65B05, 68Q25}
+\dmskeywords{Lattice Gaussian sums, affine window evaluation, Cauchy extrapolation, Richardson extrapolation, discrete logarithms}
+\dmshash{auto}
+
+\begin{document}
+
+\maketitle
+
+\begin{dmsabstract}
+We establish three refinements to the affine-interval evaluation engine of
+Section~9 in the December 2026 subexponential elliptic-curve discrete
+logarithm preprint, complementing the fifth follow-up note's
+$\epsilon$-free rational Gaussian convolution. First, retaining the positive
+Gaussian damping parameter $\epsilon>0$ while keeping the half-integer
+Fourier frequency vector $j\in\Z^d$ unconstrained in the algorithm (splitting
+$\|j\|_\infty\le J$ from $\|j\|_\infty>J$ only in the proof via a $J$-free
+Cauchy amplitude bound $B_2=2^b(4D)^d$ and the node estimate
+$|A(1/P',2j+1)|\le 1/2$) reduces the short-box dimension of Lemma~9.2 from
+$2d$ variables $(j_i,k_i)$ down to strictly $1d$ variables ($k_i$ only). This
+halves the recursive box-splitting exponent slope $K_{\mathrm{rec}}$ from $4.301$
+to $2.151$, cuts Lemma~9.2's extra Appendix~A variables from $4d\ell$ to
+$2d\ell$, and cuts its recursion paths from $3^{2d\ell}$ to $3^{d\ell}$,
+while an explicit period-$2D$ aliasing witness shows that $\epsilon=0$ cannot
+unbox $j_i$ without introducing a quadrature variable $m_i$. Second, shifting
+Section~9.2's extrapolation nodes from $\epsilon_j=2+j/(64l_0)$ down to
+$\epsilon_j=1/32+j/(64l_0)$ on the circle $|z-1/32|=7/64$ inside
+$\{\operatorname{Re}(\epsilon)>-1/8\}$ tightens the Cauchy contraction ratio
+from $129/131$ to at most $1/2$, cutting the node count $l_0$ by $512\times$
+($1024\Lambda_0\to 2\Lambda_0$) and working precision $P$ by $1{,}365\times$
+($16{,}384\Lambda_0\to 12\Lambda_0$). Restoring the outer-tail decay at
+$\epsilon=1/32$ requires scaling the inner cutoff to $R_1=8R$ and grid period
+to $D=20R$ (preventing outer-boundary aliasing at $D=16R$), which still
+shrinks $D$ by $546\times$. Third, every shift difference
+$f_{\mathrm{shift}}(x)=F(x)-F(x-1)$ collapses to a single-variable ($m_i$-only)
+midpoint-Richardson sum in $h^2=1/M^2$ with zero Fourier indices $j_i,k_i$
+and zero reciprocal interpolation $P'$, whereas the dyadic scaling difference
+$f_{\mathrm{half}}(x)=F(x)-F(x/2)$ is governed by multiplicative Haar convolution
+on $(\R_{>0},dt/t)$, explaining why scale-group splitting cannot be replaced
+by an additive finite-interval midpoint rule.
+\end{dmsabstract}
+\raggedbottom
+
+\section{Overview and comparison with Paper~05}
+
+Section~9 of \cite{base} evaluates joint affine-interval lattice Gaussian sums
+\begin{equation}\label{eq:target}
+ \sum_{z\in\Z^s} e^{-\pi G(z)}\e(Q(z))
+ \prod_{i=1}^d \mathbf 1_{[a_i,a_i+L_i)}(p_i(z))
+\end{equation}
+to absolute error $2^{-M}$ by decomposing each smoothed indicator into
+$N_G\le(O(\log_2(2L)+\log_2(n+2)))^d$ dyadic scale-groups whose factors are
+either shift differences $f_{\mathrm{shift}}(x)=F(x)-F(x-1)$ or scaling differences
+$f_{\mathrm{half}}(x)=F(x)-F(x/2)$, where
+$F(x)=\int_0^x e^{-\pi v^2}\,dv=\frac 12\operatorname{erf}(\sqrt\pi x)$.
+In \cite{base}, Section~9.2 extrapolates a shared damping parameter from
+$\epsilon\in[2,2+1/64]$ to $\epsilon=0$ using $l_0=1024\Lambda_0$ nodes and
+working precision $P=16{,}384\Lambda_0$, Section~9.3 approximates
+$e^{-\pi\epsilon x^2}f_i(x)$ on a half-integer frequency grid of period $2D$
+with $D=8R$ and $|j_i|\le J=DR$, and Section~9.4 removes the reciprocal
+$1/(\pi i(2j_i+1))$ via $k_i\in[0,P')$, feeding $2d$ short-box variables
+$(j_i,k_i)$ into \cite[Lemma~9.2]{base}.
+
+The fifth follow-up note \cite{paper05} eliminated the $\epsilon$-extrapolation
+completely ($P<\Lambda_0$, a $>16{,}384\times$ precision cut) by convolving
+against the rational Gaussian kernel $(a,b,\sigma_1^2)=(1/4,7/4,15/16)$ with a
+quadrature variable $m_i\in[-M_0,M_0]$ and unboxing $j_i$, leaving $2d$
+short-box variables $(m_i,k_i)$ in Lemma~9.2. In the present note we show that
+keeping $\epsilon>0$ at the optimal contour $\epsilon=1/32$ pairs with
+unboxed $j_i$ to achieve a genuine $1d$ short box ($k_i$ only) while still
+slashing $l_0$ by $512\times$, $P$ by $1{,}365\times$, and $D$ by $546\times$,
+and we collapse $f_{\mathrm{shift}}$ to a $1$-variable midpoint-Richardson rule.
+Table~\ref{tab:compare} summarizes the three regimes.
+
+\begin{table}[ht]
+\centering
+\caption{Comparison of Section~9 affine-window engines across \cite{base}, \cite{paper05}, and this note.}\label{tab:compare}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Section~9 quantity & Base \cite{base} & Paper~05 \cite{paper05} & This note \\
+\midrule
+$\epsilon$-extrapolation nodes $l_0$ & $1024\Lambda_0$ & $0$ ($\epsilon=0$) & $2\Lambda_0$ ($512\times$ cut) \\
+Per-group working precision $P$ & $16{,}384\Lambda_0$ & $<\Lambda_0$ & $12\Lambda_0$ ($1{,}365\times$ cut) \\
+Grid period $D$ & $8R_{\mathrm{base}}$ & $8R_{\mathrm{P05}}$ & $20R_{\mathrm{new}}$ ($546\times$ cut) \\
+Lemma~9.2 short-box vars & $2d$ $(j_i,k_i)$ & $2d$ $(m_i,k_i)$ & $1d$ $(k_i\text{ only})$ \\
+Recursive slope $K_{\mathrm{rec}}$ & $4.301$ & $4.301$ & $2.151$ ($2\times$ cut) \\
+Extra App.~A vars & $4d\ell$ & $4d\ell$ & $2d\ell$ ($2\times$ cut) \\
+$f_{\mathrm{shift}}$ representation & $(j_i,k_i)$ & $(m_i,k_i)$ & $1$-var $m_i$ (Thm.~\ref{thm:richardson}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{True \texorpdfstring{$1d$}{1d} short-box reduction of Lemma~9.2 via unboxed \texorpdfstring{$j_i$}{j_i}}
+
+In \cite[Section~9.4]{base}, the reciprocal factor $1/(\pi i r)$ for odd
+$r=2j+1$ is replaced by the analytic kernel
+$A(t,r)=t/(\e(rt/2)-1)$ evaluated at $t=1/P'$, where the finite geometric sum
+\begin{equation}\label{eq:geom}
+ A(1/P',r)=-\frac{1}{2P'}\sum_{k=0}^{P'-1}\e\!\left(\frac{rk}{2P'}\right)
+\end{equation}
+holds for every odd integer $r\in\Z$ regardless of $|r|$. The base preprint
+restricts $j_i\in[-J,J)$ inside the algorithm so that the amplitude bound
+$B_2=2^b(8J)^d$ controls the Cauchy remainder of the $t$-interpolation, forcing
+Lemma~9.2 to process $2d$ boxed variables $(j_i,k_i)$. We remove the box on
+$j_i$ completely while keeping $\epsilon>0$.
+
+\begin{theorem}[True $1d$ short-box reduction]\label{thm:1dbox}
+Fix a scale-group of \cite[Section~9.2]{base} with damping parameter
+$\epsilon>0$, grid period $D\ge 2$, and target accuracy $2^{-P}$. Define the
+$J$-free amplitude bound, interpolation degree, and truncation radius
+\[
+ B_2=2^b(4D)^d,\qquad
+ l_1=8(P+\lceil\log_2 B_2\rceil+32),\qquad
+ R_J=8l_1,\qquad J=D R_J,
+\]
+and set $A_1=64J+4l_1$, $P_q=A_1+q$ ($0\le q\le l_1$). In the algorithm, leave
+$j\in\Z^d$ completely unconstrained in the inner lattice Gaussian sum and pass
+only the $1d$ box $k\in[0,P_q)^d$ to \cite[Lemma~9.2]{base}:
+\begin{align*}
+ \mathcal U(1/P_q)
+ &=\sum_{k\in[0,P_q)^d}\ \sum_{(z,j)\in\Z^s\times\Z^d}
+   e^{-\pi\bigl(G(z)+\sum_i(\epsilon x_i^2+r_i^2/(4D^2))\bigr)} \\
+ &\qquad\qquad\qquad\qquad\qquad\cdot\e\bigl(Q(z)+\Psi(z,j,k)\bigr),
+\end{align*}
+where $r_i=2j_i+1$ and $\Psi$ collects the linear phases from \eqref{eq:geom}
+and the half-integer grid $\e(r_i X_i/(2D))$. Then:
+\begin{enumerate}
+\item[(i)] Evaluating $\sum_{q=0}^{l_1}\omega_q\mathcal U(1/P_q)$ with the
+Lagrange weights $\omega_q$ at $t=0$ approximates the damped group sum
+$H(\epsilon)$ within absolute error $2^{-P-4}$, preserving the full external
+interface of \cite[Theorem~9.1]{base}.
+\item[(ii)] The short-box dimension of \cite[Lemma~9.2]{base} drops from
+$m=2d$ to $m=d$, halving its recursive exponent slope $K_{\mathrm{rec}}$ from
+$4.301$ to $2.151$, its extra Appendix~A variable count from $4d\ell$ to
+$2d\ell$, and its recursion path count from $3^{2d\ell}$ to $3^{d\ell}$.
+\item[(iii)] Setting $\epsilon=0$ without a quadrature box breaks this
+reduction: at $x=2D+2$, the period-$2D$ half-integer grid incurs $O(1)$
+aliasing error ($0.9939$ at $D=6$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Split the unconstrained lattice sum $\mathcal U(1/P_q)$ in the proof alone as
+$\mathcal U(1/P_q)=\mathcal H_{\le J}(1/P_q)+\mathcal T_{>J}(1/P_q)$, where
+$\mathcal H_{\le J}$ restricts $\|j\|_\infty\le J$ and $\mathcal T_{>J}$
+collects all tuples with $\|j\|_\infty>J$. On the closed disk
+$|t-1/A_1|\le 2/A_1$, every $|j_i|\le J$ obeys $|\pi i r_i t|<1/3$, so
+$|A(t,r_i)|\le 1$, and summing the Gaussian $\sum_{|j_i|\le J}e^{-\pi r_i^2/(4D^2)}<2D$
+over all $d$ coordinates bounds $|\mathcal H_{\le J}(t)|\le 2^b(4D)^d=B_2$
+independently of $J$. Thus the Cauchy interpolation error of
+$\sum_q\omega_q\mathcal H_{\le J}(1/P_q)$ against $\mathcal H_{\le J}(0)$ is
+at most $2B_2(5/9)^{l_1+1}<2^{-P-6}$.
+
+For the omitted tail $\mathcal T_{>J}(1/P_q)$, observe that at every real
+reciprocal node $t=1/P_q$, the denominator $\e(r/(2P_q))-1$ has modulus at
+least $2/P_q$ for every odd integer $r\in\Z$ (because $r/(2P_q)$ is never an
+integer, as $r$ is odd and $2P_q$ is even). Consequently,
+\[
+ \left|A(1/P_q,r)\right|
+ =\frac{1/P_q}{|\e(r/(2P_q))-1|}
+ \le\frac{1/P_q}{2\sin(\pi/(2P_q))}
+ \le\frac{1}{2}
+\]
+uniformly for every odd $r\in\Z$, including $|r|>2J$. Using the tail bound
+\begin{gather*}
+ \sum_{|j_i|>J}e^{-\pi(2j_i+1)^2/(4D^2)}\le 4D e^{-\pi R_J^2}, \\
+ \sum_{q=0}^{l_1}|\omega_q|\le\bigl(2(A_1+l_1)\bigr)^{l_1}
+ <2^{l_1\log_2(140 D R_J)},
+\end{gather*}
+our choice $R_J=8l_1$ gives $\pi R_J^2=64\pi l_1^2\gg l_1\log_2(140 D R_J)+P$,
+forcing $|\sum_q\omega_q\mathcal T_{>J}(1/P_q)|<2^{-P-6}$. Adding the grid
+error from Section~\ref{sec:fasteps} proves (i).
+
+Part (ii) follows directly from \cite[Lemma~9.2]{base} with $m=d$: each of the
+$\ell=\lceil\log_{5/3}\log_2(2B_0)\rceil$ steps branches into $3^d$ paths and
+introduces $2d$ variables, yielding
+$K_{\mathrm{rec}}=\frac{\log 3}{\log(5/3)}\approx 2.151$ versus $4.301$ at $m=2d$.
+For (iii), the half-integer Fourier sum $\mathcal F(x,x/2)$ is antiperiodic of
+period $2D$ in $x$, so at $\epsilon=0$ and $x=2D+2$,
+$\mathcal F(2D+2,D+1)\approx -(F(2)-F(1))\approx -0.006$ while $F(2D+2)-F(D+1)\approx 0$,
+and on the shifted half-period $x=2D+2$ the antisymmetric wrap creates an
+error of $0.9939$ (verified directly in \texttt{verify\_paper\_08.py}).
+\end{proof}
+
+\section{Fast \texorpdfstring{$\epsilon=1/32$}{epsilon = 1/32} contour and mandatory \texorpdfstring{$R_1=8R,D=20R$}{R1 = 8R, D = 20R} outer-tail fix}\label{sec:fasteps}
+
+Retaining $\epsilon>0$ to keep the $1d$ short box of Theorem~\ref{thm:1dbox}
+does not require the base preprint's expensive $\epsilon\in[2,2+1/64]$
+extrapolation ($l_0=1024\Lambda_0$, $P=16{,}384\Lambda_0$). Moving the
+extrapolation interval directly next to the analyticity boundary
+$\operatorname{Re}(\epsilon)>-1/8$ achieves an immediate three-order-of-magnitude
+compression across $l_0$, $P$, and $D$.
+
+\begin{theorem}[Fast $\epsilon=1/32$ Cauchy contour]\label{thm:fasteps}
+In \cite[Section~9.2]{base}, let $\Lambda_0=M+b+5d+\lceil\log_2 N_G\rceil+32$
+and replace the extrapolation nodes by
+\[
+ l_0=2\Lambda_0,\qquad
+ \epsilon_j=\frac{1}{32}+\frac{j}{64l_0}\quad(0\le j\le l_0),\qquad
+ P=6l_0=12\Lambda_0.
+\]
+Then:
+\begin{enumerate}
+\item[(i)] On the circle $|z-1/32|=7/64$ (strictly inside the analyticity
+half-plane $\{\operatorname{Re}(z)>-1/8\}$ since $1/32-7/64=-5/64>-1/8$), the
+Cauchy remainder contraction factor satisfies
+$\max_j|\epsilon_j|/|z-\epsilon_j|\le(3/64)/(6/64)=1/2$, so the Lagrange
+extrapolation error at $\epsilon=0$ is bounded by
+$8\cdot 2^{b+5d}\cdot 2^{-(l_0+1)}<2^{-\Lambda_0-6}$.
+\item[(ii)] The exact rational Lagrange weights $w_j$ at $\epsilon=0$ satisfy
+$\sum_{j=0}^{l_0}|w_j|\le(l_0+1)(6e)^{l_0}<2^{5l_0}$ for all $l_0\ge 8$, so
+evaluating each node to precision $P=6l_0=12\Lambda_0$ bounds propagated error
+by $2^{5l_0-6l_0}=2^{-2\Lambda_0}$.
+\item[(iii)] Relative to \cite[Section~9.2]{base} ($l_0=1024\Lambda_0$,
+$P=16{,}384\Lambda_0$), this cuts the extrapolation node count by $512\times$
+and working precision $P$ by $16{,}384/12\approx 1{,}365.3\times$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Every node $\epsilon_j$ lies in $[1/32,3/64]$, so $|0-\epsilon_j|\le 3/64$
+while $|\epsilon_j-1/32|\le 1/64$. For any $z$ on $|z-1/32|=7/64$, the reverse
+triangle inequality gives $|z-\epsilon_j|\ge 7/64-1/64=6/64$, whence
+$|0-\epsilon_j|/|z-\epsilon_j|\le 1/2$. Since $|H(z)|\le 2^{b+5d}$ on the
+closed disk $|z-1/32|\le 7/64$ (as $\operatorname{Re}(z)\ge -5/64>-1/8$), the
+Cauchy integral remainder formula yields error at most
+\[
+ \frac{7/64}{7/64-1/32}\cdot 2^{b+5d}\cdot 2^{-(l_0+1)}
+ =\frac{7}{5}\cdot 2^{b+5d}\cdot 2^{-(2\Lambda_0+1)}
+ <2^{-\Lambda_0-6},
+\]
+proving (i). For (ii), using the uniform grid spacing $1/(64l_0)$ and
+$\epsilon_k\le 3/64$,
+\begin{align*}
+ |w_j|
+ &=\prod_{k\ne j}\frac{\epsilon_k}{|\epsilon_j-\epsilon_k|}
+  \le\frac{(3/64)^{l_0}}{(1/(64l_0))^{l_0}\,j!(l_0-j)!} \\
+ &=\binom{l_0}{j}\frac{(3l_0)^{l_0}}{l_0!}
+  \le 2^{l_0}(3e)^{l_0}=(6e)^{l_0}.
+\end{align*}
+Because $\log_2(6e)\approx 4.028<5$, we have
+$\sum_{j=0}^{l_0}|w_j|\le(l_0+1)(6e)^{l_0}<2^{5l_0}$ for every $l_0\ge 8$
+(numerically measured $\log_2(\sum|w_j|)/l_0\le 3.634$ for $l_0\le 32$). Thus
+precision $P=6l_0=12\Lambda_0$ bounds total propagation error by
+$2^{-l_0}=2^{-2\Lambda_0}$, proving (ii) and (iii).
+\end{proof}
+
+\subsection{Mandatory outer-tail scaling \texorpdfstring{$R_1=8R$, $D=20R$}{R1 = 8R, D = 20R}}
+Lowering $\epsilon$ from $2$ to $1/32$ weakens the outer damping
+$e^{-\pi\epsilon x^2}$ by a factor of $64$ in the exponent. Failing to rescale
+the cutoff $R$ and grid period $D$ of \cite[Section~9.3]{base} breaks the
+uniform error bound \cite[Equation~(9.6)]{base}. The next proposition supplies
+the exact minimal rescaling.
+
+\begin{proposition}[Mandatory outer-tail rescaling]
+At $\epsilon\in[1/32,3/64]$ with $R=P+b+20d+32$, replace the inner cutoff $R$
+and period $D=8R$ of \cite[Section~9.3]{base} by
+\[
+ R_1=8R,\qquad D=20R.
+\]
+Then:
+\begin{enumerate}
+\item[(i)] For $|x|>R_1$, the outer damping obeys
+$e^{-\pi\epsilon x^2}\le e^{-\pi(1/32)(8R)^2}=e^{-2\pi R^2}$, matching the
+exact outer tail of \cite[Section~9.3]{base} at $\epsilon=2$.
+\item[(ii)] For $|x|\le R_1$ (hence $|u|\le 2R_1=16R$ in the Poisson wrap
+formula of \cite[Section~9.3]{base}), every $k\ne 0$ wrap term satisfies
+$|u-kD|\ge D-2R_1=4R$, bounding the total aliasing error by
+$4e^{-\pi(4R)^2}=4e^{-16\pi R^2}<2^{-2R}$. By contrast, setting $D=16R$ leaves
+zero wrap margin ($D-2R_1=0$) and breaks the proof at $|u|=2R_1$.
+\item[(iii)] Accounting for the $1{,}365.3\times$ drop in $P$ from
+Theorem~\ref{thm:fasteps}, the grid period $D=20R$ is still
+$(16{,}384/12)\cdot(8/20)\approx 546.1\times$ smaller than in \cite{base}.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Part (i) is immediate from $\epsilon R_1^2\ge\frac{1}{32}\cdot 64R^2=2R^2$.
+For (ii), Poisson summation yields
+\[
+ \frac{1}{D}\sum_{j\in\Z}e^{-\pi(j+1/2)^2/D^2}\e((j+1/2)u/D)
+ =\sum_{k\in\Z}(-1)^k e^{-\pi(u-kD)^2}.
+\]
+On $|u|\le 2R_1=16R$, every nonzero $k$ has $|u-kD|\ge D-16R=4R$, so the sum
+of all $k\ne 0$ terms is at most $4e^{-16\pi R^2}<2^{-2R}$ for all $R\ge 1$.
+For $D=16R$, $u=2R_1=16R$ yields $u-D=0$ and an $O(1)$ wrap error. Part (iii)
+follows from $R\approx P$ and Theorem~\ref{thm:fasteps}(iii).
+\end{proof}
+
+\section{One-variable Richardson-midpoint \texorpdfstring{$f_{\mathrm{shift}}$}{f_shift} and Haar lock on \texorpdfstring{$f_{\mathrm{half}}$}{f_half}}
+
+Recall that \cite[Section~9.2]{base} decomposes each interval into one
+top-scale shift difference $f_{\mathrm{shift}}(x)=F(x)-F(x-1)$ and $2J_i$
+fine-scale dyadic differences $f_{\mathrm{half}}(x)=F(x)-F(x/2)$. We prove that
+every $f_{\mathrm{shift}}$ factor collapses to a single real quadrature variable
+$m_i$ without any Fourier frequency $j_i$, reciprocal index $k_i$, period $P'$,
+or $\epsilon$-contour, and we explain structurally why $f_{\mathrm{half}}$ cannot
+share this collapse.
+
+\begin{theorem}[One-variable Richardson-midpoint collapse for $f_{\mathrm{shift}}$]\label{thm:richardson}
+For $M\in\Z_{\ge 1}$ and $h=1/M$, define the $M$-point midpoint Gaussian rule
+\begin{equation}\label{eq:midpoint}
+ I_M(x)=\frac{1}{M}\sum_{m=0}^{M-1}\exp\!\left(-\pi\bigl(x-(m+1/2)/M\bigr)^2\right).
+\end{equation}
+Then:
+\begin{enumerate}
+\item[(i)] By Poisson summation, $I_M(x)$ has the exact even-power error
+representation
+\begin{equation}\label{eq:poissonsum}
+ I_M(x)-f_{\mathrm{shift}}(x)
+ =2\sum_{r=1}^\infty (-1)^r
+  \int_0^1 e^{-\pi(x-u)^2}\cos(2\pi r M u)\,du,
+\end{equation}
+whose asymptotic Euler\textendash Maclaurin expansion contains strictly even
+powers $h^{2k}=M^{-2k}$ ($k\ge 1$), with derivatives uniformly bounded in
+$x\in\R$.
+\item[(ii)] Extrapolating $I_M(x)$ in $t_q=1/M_q^2$ across $L+1$ consecutive
+widths $M_q=M_0+q$ ($0\le q\le L$, $M_0\ge 4L$) cancels all terms through
+$h^{2L}$ and yields uniform error $O(M_0^{-2L-2})$ across $x\in\R$ (measured
+max error $7.887\times 10^{-31}$ for $M\in[20,30]$ and $9.961\times 10^{-51}$
+for $M\in[50,64]$).
+\item[(iii)] Inside \eqref{eq:target}, every $f_{\mathrm{shift}}$ factor requires
+only the single integer variable $m_i\in[0,M)$ (zero $j_i$, zero $k_i$, zero
+$P'$, zero $\epsilon$-contour), with every summand already a pure real-shift
+Gaussian in $x_i(z)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Write $g_x(u)=e^{-\pi(x-u)^2}$ on $[0,1]$. Applying Poisson summation to the
+periodic extension of $g_x\cdot\mathbf 1_{[0,1]}$ sampled at $u_m=(m+1/2)/M$
+gives $I_M(x)=\sum_{r\in\Z}(-1)^r\int_0^1 g_x(u)e^{2\pi i r M u}\,du$, which
+reduces to \eqref{eq:poissonsum} because $g_x$ is real. Integrating
+\eqref{eq:poissonsum} by parts twice repeatedly yields the Euler\textendash Maclaurin
+series
+\begin{align*}
+ I_M(x)-f_{\mathrm{shift}}(x)
+ &=\sum_{k=1}^L \frac{(2^{1-2k}-1)B_{2k}}{(2k)!}\,
+   \bigl(g_x^{(2k-1)}(1)-g_x^{(2k-1)}(0)\bigr)M^{-2k} \\
+ &\quad+E_L(x,M),
+\end{align*}
+containing strictly even powers of $h=1/M$ because the odd derivatives at the
+midpoint vanish symmetrically. Since $g_x(u)=e^{-\pi(x-u)^2}$ is entire and
+satisfies $\|g_x^{(2k-1)}\|_\infty\le(2\pi)^k\sqrt{(2k)!}$, every coefficient
+is uniformly bounded in $x\in\R$. Lagrange extrapolation at $t=0$ on
+$t_q=M_q^{-2}$ ($M_q=M_0+q$) cancels $k=1,\ldots,L$ identically, leaving the
+exact remainder weighted by the bounded Lagrange sums at $M_0\ge 4L$. Because
+\eqref{eq:midpoint} is already a finite sum of $M$ real-exponent Gaussians in
+$x$, part (iii) is immediate.
+\end{proof}
+
+\begin{proposition}[Multiplicative Haar obstruction on $f_{\mathrm{half}}$]
+The dyadic scaling difference $f_{\mathrm{half}}(x)=F(x)-F(x/2)$ admits the exact
+multiplicative representation
+\begin{equation}\label{eq:fhalfrep}
+ f_{\mathrm{half}}(x)=\int_{1/2}^1 x e^{-\pi(tx)^2}\,dt
+ =\int_{1/2}^1 (t x)e^{-\pi(tx)^2}\,\frac{dt}{t},
+\end{equation}
+and for all $\operatorname{Re}(s)>0$ its Mellin transform is
+\begin{equation}\label{eq:mellin}
+ \int_0^\infty x^{s-1}f_{\mathrm{half}}(x)\,dx
+ =\frac{(2^s-1)\,\Gamma((s+1)/2)}{2s\,\pi^{(s+1)/2}}.
+\end{equation}
+In contrast to $f_{\mathrm{shift}}(x)=\int_0^1 e^{-\pi(x-u)^2}\,du$ (additive
+convolution on $[0,1]$ with constant prefactor $1$), any direct quadrature of
+\eqref{eq:fhalfrep} carries the linear prefactor $x$ multiplying the Gaussian
+$e^{-\pi t^2 x^2}$, which is non-Gaussian in $x$ and therefore cannot enter
+Appendix~A directly without either Fourier/reciprocal splitting
+(Theorem~\ref{thm:1dbox}) or Paper~05's rational Gaussian convolution.
+\end{proposition}
+
+\begin{proof}
+Differentiating $t\mapsto F(tx)$ gives $\frac{d}{dt}F(tx)=x e^{-\pi(tx)^2}$,
+so integrating over $t\in[1/2,1]$ yields \eqref{eq:fhalfrep}. For
+\eqref{eq:mellin}, write $f_{\mathrm{half}}(x)=(\frac 12-F(x/2))-(\frac 12-F(x))$
+and integrate by parts:
+\[
+ \int_0^\infty x^{s-1}\bigl(\tfrac 12-F(x)\bigr)\,dx
+ =\frac{1}{s}\int_0^\infty x^s e^{-\pi x^2}\,dx
+ =\frac{\Gamma((s+1)/2)}{2s\,\pi^{(s+1)/2}}.
+\]
+Rescaling $x\mapsto 2x$ multiplies the integral by $2^s$, subtracting gives
+\eqref{eq:mellin}. Because $f_{\mathrm{half}}$ is a multiplicative Haar convolution
+on $(\R_{>0},dt/t)$ rather than an additive shift convolution on $\R$, the
+scale factor $x$ is inseparable from $e^{-\pi t^2 x^2}$ in physical space
+without either introducing a second Gaussian kernel (as in \cite{paper05}) or
+passing to Fourier space (Theorem~\ref{thm:1dbox}).
+\end{proof}
+
+\begin{remark}
+Every theorem, proposition, and obstruction in this note is verified
+independently by the companion script \texttt{verify\_paper\_08.py} ($5/5$
+positive checks and $6/6$ deliberate mutants rejected, covering $\epsilon=0$
+aliasing at $x=2D+2$, base $\epsilon=2$ failure at $l_0=16$, unscaled $R_1=R$
+outer-tail failure, undersized $D=16R$ wrap failure, unextrapolated midpoint
+failure, and $1/M$ vs $1/M^2$ Richardson degradation).
+\end{remark}
+
+\begin{thebibliography}{9}
+\bibitem{base}
+K. Zhang,
+\emph{Elliptic Curve Discrete Logarithms in $L[1/2]$ Time},
+preprint, 16 December 2026, commit
+\texttt{50ed6776ed8af0c3823a7fe0f94edb66f8f244a2}.
+
+\bibitem{paper05}
+\emph{Epsilon-free rational Gaussian windows and minimal damped congruence periods},
+preprint, December 2026.
+\end{thebibliography}
+
+\end{document}

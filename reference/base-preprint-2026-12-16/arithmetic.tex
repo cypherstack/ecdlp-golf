@@ -1,0 +1,95 @@
+\section{From a scalar value to Gaussian sums}\label{sec:arithmetic}
+
+\subsection{Integer reconstruction}
+
+Fix a separated sum at one unit node of Section~\ref{sec:lifting}. All powers are nonnegative and their total exponent is bounded by an explicit $W\le\SM$. For instance use $3J_0$ times the total number of pairs in \eqref{eq:positives}, including those from $\lambda^E$. Write $s$ for the number of integer variables and $h$ for the number of quadratic restrictions. Use the scalar sphere, the low-level tables with cleared weights, and the top ball. All remain in force on both sides of a signed difference.
+
+Represent each remaining nonzero base as a polynomial of degree $<m$ over $\Z$ in an indeterminate $X$, using coordinates in $[0,M_0)$. This also works for a nonunit of $R$. Use the same representatives for the scalar integer weights modulo $M_0$ and keep the signs separate. The sum of these ordinary polynomial products is a polynomial $Z$ satisfying
+\[
+ \deg Z\le D_Z=(m-1)W,\qquad
+ \|Z\|_1\le U_Z=(2C+1)^s M_0^h(mM_0)^W.
+\]
+The base coefficient norm is at most $mM_0$, and at most $(2C+1)^s$ tuples can contribute. Both $D_Z$ and the bit length of $U_Z$ are at most $\SM$. Reducing the recovered coefficients modulo $M_0$ and then modulo $\widetilde f$ gives the exact separated sum in $R$.
+
+Use odd auxiliary primes $\ell>D_Z+\sum_j\deg V_j+2$, where $V_j$ now range over the polynomial representatives of bases at this node. Skip primes killing an entire $V_j$. A bound $b_0$ on the number skipped is the bit length of the product of the absolute values of one nonzero coefficient from each $V_j$. Take primes until their product exceeds $2U_Z$. At each prime, at least $D_Z+1$ field elements avoid all roots of these polynomials, so interpolation and signed CRT suffice.
+
+For a deterministic size bound, let $T$ be the sum of the prime threshold, $b_0$, the bit length of $2U_Z$ and four. Trial division up to $J=16T^2$ suffices. Indeed
+\[
+                 2^J/(J+1)\le\binom J{J/2}\le J^{\pi(J)},
+\]
+where $\pi(J)$ counts primes, since the multiplicity at each prime $l$ in the middle binomial coefficient is at most $\lfloor\log_l J\rfloor$. These inequalities and $\log_2 J\le4T$ give $\pi(J)\ge2T$. Hence all primes, the total number of auxiliary interpolation points, and the cost of the arithmetic apart from the sums are bounded by $\SM$.
+
+At an auxiliary point find a primitive root $\rho$ of $\F_\ell$ and the table of its powers by enumeration. Taking the table indices of the nonzero base values combines all their exponents into an integer-valued quadratic $P(z)$. For a cleared weight at level $i$ use the table entry
+\[
+    a_{i,j}=\big((D_i c_{i,j})\bmod M_0\big)\bmod\ell ,
+\]
+where $D_i$ is the denominator for that level. This includes negative weights. The remaining sign $(-1)^{\sigma(z)}$ has integral affine exponent, the sum of the theta indices $l$, the indices $\nu$ and the number of negative choices when expanding the differences. Keep it as an integer sign even in characteristic two. It contributes $(\ell-1)\sigma(z)/2$ to $P(z)$. In particular $\binom{z_i}{2}$ is formed as an integer before reduction modulo the even number $\ell-1$. Let $f_j$ be the least nonnegative representative of $\rho^j\bmod\ell$. We must recover the integer
+\begin{equation}\label{eq:integer}
+ \sum_{z\in\Z^s} f_{P(z)\bmod(\ell-1)}
+       \prod_{\nu}\ind_{I_\nu}(p_\nu(z))
+       \prod_{i=1}^{h} a_{i,J_i(z)}\ind_{J_i(z)\le m_i}.
+\end{equation}
+The $p_\nu$ are integral affine and the $I_\nu$ are integer intervals. Read a weight beyond its table as zero. The scalar sphere uses a point mass, the top ball uses constant one and the cleared weights use their chosen representatives reduced modulo $\ell$. All entries are in $[0,\ell)$. The answer has at most $\log_2((2C+1)^s\ell^{h+1})+1$ bits. An approximation within $1/4$ suffices to round and then reduce modulo $\ell$. The modulus $M_0$ and entire weight tables may occupy $\SM$ bits. After scanning the tables separately, only rational phase and Gaussian data, affine constraints and precision requests of polynomial bit length in $n$ pass to a single interval sum.
+
+\subsection{Damped congruences for multiple constraints}
+
+We give the precision details in a slightly more general form to allow a second use in Section~\ref{sec:windows}. Suppose $J_i$ are nonnegative on real space and integer-valued on the integer lattice. They are quadratic or of lower degree. Allow rational weights of either sign with $|a_{i,j}|\le A_*$, $A_*\ge1$. Put
+\[
+              V=\sum_{i=1}^h J_i/(m_i+1).
+\]
+Allow an initial Gaussian $\exp(-\pi G_0)$ and a rational quadratic phase $\ee(Q)$. Suppose the quadratic part of $G_0+V/2$ is positive definite and
+\begin{equation}\label{eq:mass}
+             \sum_{z\in\Z^s}e^{-\pi(G_0(z)+V(z)/2)}\le B_* .
+\end{equation}
+For \eqref{eq:integer} take $G_0=0$ and $A_*=\ell$. This last choice uses the reduction of each individual table entry modulo $M_0$ and then modulo $\ell$ before the transform. Positive definiteness follows from the squared norms $R_j$ of all low digits, the scalar sphere and top ball, and invertibility of the parity substitution over $\R$. If the real minimum in \eqref{eq:mass} is at least $-\delta$ for $\delta\ge0$, take
+\[
+ B_*=2^{5\lceil\delta\rceil}(1+\lceil\sqrt U\rceil)^s,
+\]
+where $U\ge1$ bounds the largest absolute row sum of the inverse quadratic matrix. Complete the square and bound a translated one-dimensional Gaussian sum by one plus the integral. Rational elimination and determinant bounds show that $\log_2 B_*$ is polynomial in $n$ in our applications. Zero-dimensional sums are direct.
+
+For now omit $f$ and let the target absolute error be $2^{-P_0}$. For $h>0$ set
+\[
+ P_f=P_0+\lceil\log_2 B_*\rceil+h\lceil\log_2 A_*\rceil+12,\qquad
+ L_i'=8h(m_i+1).
+\]
+Replace the $i$th table by
+\begin{equation}\label{eq:filter}
+ e^{-\pi P_f J_i/(m_i+1)}\sum_{j=0}^{m_i}
+ a_{i,j}e^{\pi P_f j/(m_i+1)}\ind_{J_i\equiv j\bmod L_i'} .
+\end{equation}
+Inside the constraints this is exact. Elsewhere a nonzero product requires $V\ge8h$. At most one entry per axis contributes, so the total extra absolute mass is bounded by
+\[
+ B_*A_*^h\exp(\pi P_f h-4\pi P_f h)<2^{-P_0-5}.
+\]
+For $h=0$ we omit this operation. This choice puts the precision in the damping and keeps the periods independent of it.
+
+Finite Fourier inversion replaces the congruences by quadratic phases $b_iJ_i/L_i'$ and outer factors
+\[
+        \frac{1}{L_i'}\sum_{j=0}^{m_i}
+        a_{i,j} e^{\pi P_f j/(m_i+1)}\ee(-b_i j/L_i').
+\]
+The sum of absolute values of the product weights is at most
+$W_f=\prod_i[(m_i+1)2^{5P_f}A_*]$. There are $N_f=\prod_i L_i'$ choices. When $f$ is present expand it first by finite Fourier inversion of period $\ell-1$, giving phases $bP/(\ell-1)$ and total absolute weight at most $\ell^2$. Take $P_0=8+2\lceil\log_2\ell\rceil$ for each such frequency. The new Gaussian has exponent $G=G_0+P_f V$ and total mass at most $B_*$. For clarity, take $B_*\ge1$ and approximate the combined coefficient and the remaining sum for each tuple to absolute error
+\[
+        \eta=\frac{2^{-P_0-8}}{N_f(1+B_*)(1+W_f)} .
+\]
+For $h>0$ it suffices to approximate each table factor within $\theta=\eta/(4hW_f)$. Each exact factor is bounded by its contribution to $W_f$, a number at least one. The product error is at most $W_f((1+\theta)^h-1)\le\eta/2$. Compute each weighted term by argument reduction and Taylor series, then round to a common dyadic grid to total error $\theta/2$ per term. Sum exactly before dividing by $L_i'$ and rounding to $\theta/2$ again. This suffices since $m_i+1\le L_i'$. More explicitly, reduce phases modulo one and write an exponential argument as $w=\pi(\gamma+2\ii\alpha)$ with $0\le\gamma\le P_f$ and $|\alpha|\le1$. To multiply by a weight of modulus at most $A_*$ use
+\[
+ q_*=\lceil\log_2(1/\theta)\rceil+\lceil\log_2 A_*\rceil+
+      5P_f+\lceil\log_2(P_f+2)\rceil+16
+\]
+bits for $\pi$. This perturbs $w$ by at most $(P_f+2)2^{-q_*}$. Along the perturbation the derivative of the exponential has modulus at most $2^{5P_f+2}$. For the resulting rational complex argument $\widehat w$, take Taylor terms through degree $j-1$ with $j\ge\max(6|\widehat w|,q_*)$. The integral remainder on the segment has modulus at most $2^{5P_f+2}|\widehat w|^j/j!\le2^{5P_f+2-j}$. These bounds leave room to round each weighted term with total error at most $\theta/2$. All requested precisions are polynomial in $n$. Ceilings in precision budgets can always use integer upper bounds obtained from binary lengths.
+
+Use common dyadic denominators for the products and sums over frequency tuples. The error is bounded by $N_f\eta(B_*+W_f+1)\le2^{-P_0-8}$, apart from the already bounded mass outside the constraints. For the additional transform of $f$ compute each of its $\ell-1$ coefficients within $2^{-P_0-8}/[(\ell+1)(1+B_*W_f)]$. Each inner result has magnitude at most $B_*W_f+1$ after the preceding approximation. The sum of the absolute outer weights is at most $\ell^2$, so the propagated error including final dyadic rounding to $2^{-P_0-4}$ is less than $1/4$. Increasing the number of integer bits by the logarithm of the number of summands suffices for the accumulators. The cost of forming one frequency coefficient uses the sum of the table lengths. Their Cartesian product occurs only in the frequency count.
+
+\begin{proposition}\label{proposition:frequencies}
+For each scalar node the number of calls, including auxiliary primes and interpolation, is at most $\SM Y^4$. Each is a sum
+\begin{equation}\label{eq:window}
+ \sum_{z\in\Z^s} e^{-\pi G(z)}\ee(Q(z))
+      \prod_{i=1}^{d'}\ind_{[a_i,a_i+L_i)}(p_i(z))
+\end{equation}
+with $s=O(\sqrt n)$, $d'\le d$, $\log_2(2\max_i L_i)=O(X_n)$ for nonempty lists, and rational quadratic data of polynomial bit length. The quadratic part of $G$ is positive definite. The required absolute precision in bits, the negative part of the real minimum and the logarithm of a mass bound are polynomial in $n$.
+\end{proposition}
+\begin{proof}
+There are at most $2g$ low levels with $m_i+1\le B^2 n^{O(1)}$. The scalar and top constraints have $m_i+1\le\SM$. The number of tables $h$ is at most $2g+2$. Since $g=O(\sqrt{\log n})$, we have $(8h)^h n^{O(g)}\le\SM$. Thus $N_f\le\SM(B^2 n^{O(1)})^{2g}\le\SM Y^4$. All remaining loops and the work of forming the data of any one call cost $\SM$. The support and interval bounds follow from Lemma~\ref{lemma:finite}. Only the current frequency tuple is needed.
+\end{proof}

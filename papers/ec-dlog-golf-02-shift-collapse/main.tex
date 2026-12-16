@@ -1,0 +1,714 @@
+% Status: preprint.
+\documentclass{deadmath-paper}
+\hypersetup{pdfauthor={Joshua Babb, Brandon Goodell, Rigo Salazar, Freeman Slaughter, Luke Szramowski},pdftitle={Universal shift collapse and real-signed doubling for lattice Gaussian sums}}
+
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\T}{\mathcal T}
+\newcommand{\A}{\mathcal A}
+\newcommand{\e}{\mathbf e}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\poly}{\operatorname{poly}}
+
+\title{Universal shift collapse and real-signed doubling for lattice Gaussian sums}
+\shorttitle{Universal shift collapse and real-signed doubling}
+\author{Joshua Babb \and Brandon Goodell \and Rigo Salazar \\ Freeman Slaughter \and Luke Szramowski}
+\date{December 16, 2026}
+\dmsseries{Research Preprint}
+\dmsnumber{CS-DMS-2026-ECDLP-02}
+\dmsmsc{11Y16, 11H06, 68Q25}
+\dmskeywords{Lattice Gaussian sums, Poisson summation, Walsh-Hadamard transform, Voronoi cell}
+\dmshash{auto}
+
+\begin{document}
+
+\maketitle
+
+\begin{dmsabstract}
+At each depth of the quadratic-phase lattice Gaussian sum recursion in the
+December 2026 preprint, up to $2\cdot 2^s$ Gram entries are formed by
+averaging $2^s$ linear-phase Gaussian sums of rank $2s$ across distinct
+Poisson-dual shifts. We show that all $8^s$ shift cosets at a given depth
+collapse modulo the lattice onto the $4^s$ half translates of a single base
+shift. Every continuous parameter cancels identically between the outside
+scalar phase and the half-translate reference point, leaving an exact fourth
+root of unity multiplying $4^s$ purely real $\pm 1$-signed lattice Gaussian
+sums. Each real sum is evaluated by a carry-signed real specialization of
+the doubling recursion initialized from exact signed integers, with zero
+trigonometric evaluations and at most $4^s$ closest-vector queries per
+depth. Combined with parallelogram tie-recovery, this reduces the dimension
+factor per depth from $2304^s$ in the base preprint and $576^s$ in the first
+follow-up note to $288^s$ for a single target, and to $144^s$ for each
+additional target sharing the quadratic matrices, while preserving every
+precision, error, and space bound.
+\end{dmsabstract}
+\raggedbottom
+
+\section{The quadratic-phase shift bottleneck}\label{sec:intro}
+
+This note gives the second incremental refinement to \cite{base}, building
+directly on the parallelogram tie-recovery algorithm of \cite{paper01}. We
+modify only the Gram-matrix evaluation in \cite[Section~A.4]{base}, together
+with a purely real carry-signed specialization of the doubling pass in
+\cite[Section~A.3]{base} when invoked from \cite[Section~A.4]{base}.
+Sections~1 through~10 of \cite{base} and Theorems~3.1 and~3.2 of
+\cite{paper01} remain unchanged. As in \cite{paper01}, we count
+deterministic bit operations with sequential list scans, and all polynomial
+factors carry absolute exponents independent of dimension.
+
+Recall the quadratic-phase problem of \cite[Theorem~A.1]{base}. Given a
+rational symmetric positive definite matrix $A\in\Q^{s\times s}$, a center
+$a\in\Q^s$, and a rational quadratic polynomial
+$Q(z)=z^tCz+b_0^tz+c_0$ with $C=C^t\in\Q^{s\times s}$, $b_0\in\Q^s$, and
+$c_0\in\Q$, of total input bit length $N$, we seek an approximation to
+\begin{equation}\label{eq:quadsum}
+ \sum_{z\in\Z^s}\exp(-\pi\|z-a\|_A^2)\e(Q(z)),\qquad
+ \|x\|_A^2=x^tAx,\qquad \e(t)=\exp(2\pi it),
+\end{equation}
+within complex absolute error $2^{-P}$. Dimension $s=0$ returns the single
+term $\e(c_0)$ directly.
+
+At a nonterminal stage of \cite[Section~A.4]{base} with current data
+$(A,a,Q)$ and target accuracy $\delta=2^{-m}$, splitting $z=2x+\epsilon$
+over $\epsilon\in\{0,1\}^s$ decomposes \eqref{eq:quadsum} into $J_0=2^s$
+child sums $A_\epsilon$ with matrix $4A$, centers $a_\epsilon=(a-\epsilon)/2$,
+and phases
+\begin{equation}\label{eq:childphase}
+ Q(2x+\epsilon)=4x^tCx+b_\epsilon^tx+c_\epsilon,\qquad
+ b_\epsilon=4C\epsilon+2b_0,\qquad
+ c_\epsilon=\epsilon^tC\epsilon+b_0^t\epsilon+c_0.
+\end{equation}
+To isolate a dominant child without branching into multiple recursive calls,
+\cite[Section~A.4]{base} evaluates the diagonal and one pivot column of the
+Gram matrix $G_{\epsilon,\eta}=A_\epsilon\overline{A_\eta}$ to absolute error
+$2^{-p_G}=\tau_0^2/4$, where $\tau_0=\delta/(16J_0)$ and $p_G=2m+2s+10$.
+Substituting $u=x+y$ and $v=x-y$ in $A_\epsilon\overline{A_\eta}$, isolating
+the parity constraint $u\equiv v\bmod 2$ by averaging $\e(\rho^t(u-v)/2)$
+over $\rho\in\{0,1\}^s$, and applying Poisson summation in $v$
+\cite[pp.~2\textendash4]{elkies} expresses each Gram entry in rank $r=2s$ as
+\begin{equation}\label{eq:basegram}
+ G_{\epsilon,\eta}=\frac{(\det B)^{-1/2}}{2^s}
+ \sum_{\rho\in\{0,1\}^s}\e(c'+f^ta')\,
+ \T\bigl(G,F,c(\epsilon,\eta,\rho),\xi(\epsilon,\eta,\rho)\bigr),
+\end{equation}
+where $\T(G,F,c,\xi)=\sum_{x\in F\Z^{2s}+c}\exp(-\pi\|x\|_G^2)\e(\xi^tx)$
+and
+\begin{gather}
+ B=2A,\qquad G=\operatorname{diag}(B,B^{-1}),\qquad
+ F=\begin{pmatrix}I&0\\-4C&I\end{pmatrix},\label{eq:levelgf}\\
+ a'=a_\epsilon+a_\eta,\qquad b'=a_\epsilon-a_\eta,\qquad
+ c'=c_\epsilon-c_\eta,\notag\\
+ f=\frac{b_\epsilon-b_\eta+\rho}{2},\qquad
+ g=\frac{b_\epsilon+b_\eta-\rho}{2},\label{eq:abfg}\\
+ c(\epsilon,\eta,\rho)=\begin{pmatrix}-a'\\-g\end{pmatrix},\qquad
+ \xi(\epsilon,\eta,\rho)=\begin{pmatrix}f\\-b'\end{pmatrix}.\label{eq:cxi}
+\end{gather}
+
+In \cite[Section~A.4]{base} and \cite[Corollary~4.1]{paper01}, the
+$2\cdot 4^s$ shifted calls to $\T$ in \eqref{eq:basegram}
+for the diagonal and selected column are initialized and doubled separately.
+Even after \cite{paper01} hoists Voronoi prefix construction once per depth
+at cost $O(288^s\poly(N+P))$, running \cite[Theorem~3.2]{paper01} separately
+on $2\cdot 4^s$ target shifts still performs up to $2^{4s+1}$ closest-vector
+queries and $O(576^s\poly(N+P))$ bit operations per depth. As noted in
+\cite[Remark~4.2]{paper01}, collapsing those shifts to $O(1)$ base
+translates is the exact step required to expose the $288^s$ prefix bound for
+a single target and the $144^s$ target bound across multiple targets. We
+prove that a single base shift suffices for the entire $2^s\times 2^s$ Gram
+matrix, and that the resulting phase cancellation reduces all doubling
+tables to purely real arithmetic.
+
+\section{Universal shift collapse and fourth-root phase cancellation}\label{sec:collapse}
+
+Keep the half-translate notation of \cite[Section~1]{paper01} in rank
+$r=2s$. For $\Lambda=F\Z^{2s}$, a shift $h\in\R^{2s}$, and
+$\alpha\in\{0,1\}^{2s}$, write
+\begin{gather*}
+ S_{h,\alpha}=\Lambda+h+F\alpha/2,\qquad
+ d_{h,\alpha}=\min_{x\in S_{h,\alpha}}\|x\|_G^2,\\
+ T(h,\alpha)=\{x\in S_{h,\alpha}:\|x\|_G^2=d_{h,\alpha}\}.
+\end{gather*}
+Denote by $\oplus$ componentwise addition modulo two and by $\wedge$
+componentwise conjunction ($u\wedge v=(u_1v_1,\ldots,u_mv_m)^t$) on binary
+vectors. For $(\sigma,\rho)\in(\{0,1\}^s)^2$, write $(\sigma,\rho)$ for the
+concatenated vector $\binom{\sigma}{\rho}\in\{0,1\}^{2s}$.
+
+\begin{lemma}[Universal shift collapse]\label{lem:collapse}
+At a nonterminal stage of \cite[Section~A.4]{base} with data
+$(A,a,C,b_0,c_0)$ and $(B,G,F)$ given by \eqref{eq:levelgf}, define the base
+shift
+\begin{equation}\label{eq:cbase}
+ c_{\mathrm{base}}=\begin{pmatrix}-a\\-2b_0\end{pmatrix}\in\Q^{2s}.
+\end{equation}
+For every $(\epsilon,\eta,\rho)\in(\{0,1\}^s)^3$, set
+$\sigma=\epsilon\oplus\eta\in\{0,1\}^s$ and
+$w=\epsilon\wedge\eta\in\{0,1\}^s$, so that $\epsilon+\eta=2w+\sigma$. Then
+the shift $c(\epsilon,\eta,\rho)$ of \eqref{eq:cxi} satisfies
+\begin{equation}\label{eq:collapse}
+ c(\epsilon,\eta,\rho)
+ =c_{\mathrm{base}}+F\begin{pmatrix}(\epsilon+\eta)/2\\\rho/2\end{pmatrix}
+ =c_{\mathrm{base}}+F\begin{pmatrix}\sigma/2\\\rho/2\end{pmatrix}
+  +F\begin{pmatrix}w\\0\end{pmatrix}.
+\end{equation}
+Because $F\binom{w}{0}\in\Lambda=F\Z^{2s}$, the coset
+$c(\epsilon,\eta,\rho)+\Lambda$ coincides as a set with the half translate
+$S_{c_{\mathrm{base}},(\sigma,\rho)}$. Consequently, one call to
+\cite[Theorem~3.1]{paper01} on $(G,F)$ in $O(288^s\poly(N+P))$ bit
+operations and one call to \cite[Theorem~3.2]{paper01} at $c_{\mathrm{base}}$
+using at most $4^s=2^{2s}$ closest-vector queries in $O(144^s\poly(N+P))$
+bit operations produce all minimal squared distances $d_{h,\alpha}$ and tie
+lists $T(h,\alpha)$ for $h\in\{0,c_{\mathrm{base}}\}$ and $\alpha\in\{0,1\}^{2s}$.
+\end{lemma}
+
+\begin{proof}
+From $a_\epsilon=(a-\epsilon)/2$ and $b_\epsilon=4C\epsilon+2b_0$ in
+\eqref{eq:childphase}, equations \eqref{eq:abfg} give
+\[
+ -a'=-a+\frac{\epsilon+\eta}{2},\qquad
+ -g=-2b_0-4C\frac{\epsilon+\eta}{2}+\frac{\rho}{2}.
+\]
+Comparing with $F=\begin{pmatrix}I&0\\-4C&I\end{pmatrix}$ and
+$c_{\mathrm{base}}=\binom{-a}{-2b_0}$ yields the first equality in
+\eqref{eq:collapse}. For binary vectors $\epsilon,\eta\in\{0,1\}^s$, each
+coordinate satisfies $\epsilon_j+\eta_j=2\epsilon_j\eta_j+(\epsilon_j\oplus\eta_j)$,
+so $(\epsilon+\eta)/2=w+\sigma/2$, giving the second equality in
+\eqref{eq:collapse}. Since $\binom{w}{0}\in\Z^{2s}$, adding $F\binom{w}{0}$
+permutes $\Lambda$ without changing the affine coset:
+\[
+ c(\epsilon,\eta,\rho)+\Lambda
+ =c_{\mathrm{base}}+F\begin{pmatrix}\sigma/2\\\rho/2\end{pmatrix}+\Lambda
+ =S_{c_{\mathrm{base}},(\sigma,\rho)}.
+\]
+
+By \cite[Section~A.4]{base}, the rational data $(G,F,c_{\mathrm{base}})$ at every
+visited depth have bit length $L=\poly(N+P)$. Applying
+\cite[Theorem~3.1]{paper01} in rank $r=2s$ computes the Voronoi list
+$\A(q_F\Lambda)$, the unshifted distances $d_{0,\alpha}$, and the unshifted
+tie sets $T(0,\alpha)$ for all $\alpha\in\{0,1\}^{2s}$ in
+$O((12\sqrt2)^{2s}\poly(L))=O(288^s\poly(N+P))$ bit operations with zero
+post-prefix queries. Applying \cite[Theorem~3.2]{paper01} once to the single
+shift $c_{\mathrm{base}}$ (with zero queries if $c_{\mathrm{base}}=0$, and $2^{2s}=4^s$
+Voronoi queries and at most $6^{2s}=36^s$ inner-product tests otherwise)
+recovers $d_{c_{\mathrm{base}},\alpha}$ and $T(c_{\mathrm{base}},\alpha)$ for all
+$\alpha\in\{0,1\}^{2s}$ in $O(12^{2s}\poly(L))=O(144^s\poly(N+P))$ bit
+operations.
+\end{proof}
+
+\begin{theorem}[Fourth-root phase cancellation and Gram transform]\label{thm:gram}
+For $(\sigma,\rho)\in(\{0,1\}^s)^2$, define the half-translate reference
+point
+\begin{equation}\label{eq:xref}
+ x_{\mathrm{ref}}(\sigma,\rho)
+ =c_{\mathrm{base}}+F\begin{pmatrix}\sigma/2\\\rho/2\end{pmatrix},
+\end{equation}
+so that every $x\in S_{c_{\mathrm{base}},(\sigma,\rho)}$ is uniquely written as
+$x=x_{\mathrm{ref}}(\sigma,\rho)+F\binom{z_1}{z_2}$ with $(z_1,z_2)\in\Z^{2s}$.
+Let $(\epsilon,\eta,\rho)\in(\{0,1\}^s)^3$, $\sigma=\epsilon\oplus\eta$, and
+$w=\epsilon\wedge\eta$.
+\begin{enumerate}
+\item[(i)] The dual frequency satisfies
+\begin{equation}\label{eq:ftxi}
+\begin{aligned}
+ F^t\xi(\epsilon,\eta,\rho)
+ &=\begin{pmatrix}\rho/2\\(\epsilon-\eta)/2\end{pmatrix},\\
+ \e\Bigl(\xi(\epsilon,\eta,\rho)^tF\begin{pmatrix}z_1\\z_2\end{pmatrix}\Bigr)
+ &=(-1)^{\rho^tz_1+\sigma^tz_2}\in\{+1,-1\}
+\end{aligned}
+\end{equation}
+for all $(z_1,z_2)\in\Z^{2s}$.
+\item[(ii)] Every continuous parameter $(C,b_0,c_0,a)$ cancels identically
+out of the combined outside and reference phase:
+\begin{equation}\label{eq:phasecancel}
+\begin{aligned}
+ c'+f^ta'+\xi(\epsilon,\eta,\rho)^tx_{\mathrm{ref}}(\sigma,\rho)
+ &=\frac{\rho^t(\epsilon-\eta-2w)}{4},\\
+ \e\Bigl(\frac{\rho^t(\epsilon-\eta-2w)}{4}\Bigr)
+ &=(-1)^{\rho^t\eta}i^{\rho^t(\epsilon\oplus\eta)}.
+\end{aligned}
+\end{equation}
+\item[(iii)] Define the $4^s$ purely real signed lattice Gaussian sums
+\begin{equation}\label{eq:Rdef}
+\begin{aligned}
+ R(\sigma,\rho)
+ =\sum_{(z_1,z_2)\in\Z^{2s}}&(-1)^{\rho^tz_1+\sigma^tz_2}\\
+ &\cdot\exp\Bigl(-\pi\Bigl\|x_{\mathrm{ref}}(\sigma,\rho)
+  +F\begin{pmatrix}z_1\\z_2\end{pmatrix}\Bigr\|_G^2\Bigr)\in\R.
+\end{aligned}
+\end{equation}
+Then every Gram entry $G_{\epsilon,\eta}=A_\epsilon\overline{A_\eta}$ is
+given by
+\begin{equation}\label{eq:whtgram}
+ G_{\epsilon,\eta}
+ =\frac{(\det B)^{-1/2}}{2^s}\sum_{\rho\in\{0,1\}^s}
+  (-1)^{\rho^t\eta}i^{\rho^t(\epsilon\oplus\eta)}R(\epsilon\oplus\eta,\rho).
+\end{equation}
+In particular, on the diagonal ($\eta=\epsilon$, $\sigma=0$), all $2^s$
+squared magnitudes $|A_\epsilon|^2=G_{\epsilon,\epsilon}$ come from a single
+$s$-dimensional real Walsh-Hadamard transform of $(R(0,\rho))_{\rho\in\{0,1\}^s}$
+scaled by $2^{-s}(\det B)^{-1/2}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+From \eqref{eq:childphase} and \eqref{eq:abfg}, we have
+$-b'=(\epsilon-\eta)/2$ and $f=2C(\epsilon-\eta)+\rho/2$. Since $C=C^t$,
+multiplying $\xi(\epsilon,\eta,\rho)=\binom{f}{-b'}$ by
+$F^t=\begin{pmatrix}I&-4C\\0&I\end{pmatrix}$ gives
+\[
+ F^t\xi(\epsilon,\eta,\rho)
+ =\begin{pmatrix}2C(\epsilon-\eta)+\rho/2-4C(\epsilon-\eta)/2\\
+  (\epsilon-\eta)/2\end{pmatrix}
+ =\begin{pmatrix}\rho/2\\(\epsilon-\eta)/2\end{pmatrix}.
+\]
+For $(z_1,z_2)\in\Z^{2s}$, it follows that
+$\xi(\epsilon,\eta,\rho)^tF\binom{z_1}{z_2}=(\rho^tz_1+(\epsilon-\eta)^tz_2)/2$.
+Because $\epsilon_j-\eta_j\equiv\epsilon_j\oplus\eta_j=\sigma_j\bmod 2$ and
+$z_{2,j}\in\Z$, the inner product $(\epsilon-\eta)^tz_2/2$ differs from
+$\sigma^tz_2/2$ by an integer, proving \eqref{eq:ftxi}.
+
+For (ii), expand $c'=c_\epsilon-c_\eta$ using $C=C^t$:
+\[
+ c'=\epsilon^tC\epsilon-\eta^tC\eta+b_0^t(\epsilon-\eta)
+   =(\epsilon+\eta)^tC(\epsilon-\eta)+b_0^t(\epsilon-\eta).
+\]
+Next expand $f^ta'$ using $a'=a-(\epsilon+\eta)/2$ and
+$f=2C(\epsilon-\eta)+\rho/2$:
+\[
+ f^ta'=f^ta-(\epsilon+\eta)^tC(\epsilon-\eta)-\frac{\rho^t(\epsilon+\eta)}{4}.
+\]
+Adding the two lines already cancels $C$ and $c_0$:
+\[
+ c'+f^ta'=f^ta+b_0^t(\epsilon-\eta)-\frac{\rho^t(\epsilon+\eta)}{4}.
+\]
+On the other hand, using \eqref{eq:xref} and \eqref{eq:ftxi},
+\begin{align*}
+ \xi(\epsilon,\eta,\rho)^tx_{\mathrm{ref}}(\sigma,\rho)
+ &=\xi(\epsilon,\eta,\rho)^tc_{\mathrm{base}}
+  +\bigl(F^t\xi(\epsilon,\eta,\rho)\bigr)^t
+   \begin{pmatrix}\sigma/2\\\rho/2\end{pmatrix}\\
+ &=-f^ta-b_0^t(\epsilon-\eta)+\frac{\rho^t\sigma+\rho^t(\epsilon-\eta)}{4}.
+\end{align*}
+Summing with $c'+f^ta'$ cancels $f^ta$ and $b_0^t(\epsilon-\eta)$
+identically. Substituting $\epsilon+\eta=2w+\sigma$ leaves
+\begin{align*}
+ c'+f^ta'+\xi(\epsilon,\eta,\rho)^tx_{\mathrm{ref}}(\sigma,\rho)
+ &=\frac{-\rho^t(2w+\sigma)+\rho^t\sigma+\rho^t(\epsilon-\eta)}{4}\\
+ &=\frac{\rho^t(\epsilon-\eta-2w)}{4}.
+\end{align*}
+Furthermore, $\epsilon+\eta=2w+\sigma$ implies
+$\epsilon-\eta-2w=\sigma-2\eta$, so
+\[
+ \e\Bigl(\frac{\rho^t(\epsilon-\eta-2w)}{4}\Bigr)
+ =\e\Bigl(-\frac{\rho^t\eta}{2}+\frac{\rho^t\sigma}{4}\Bigr)
+ =(-1)^{\rho^t\eta}i^{\rho^t(\epsilon\oplus\eta)},
+\]
+proving \eqref{eq:phasecancel}.
+
+For (iii), by Lemma~\ref{lem:collapse} the summation domain
+$F\Z^{2s}+c(\epsilon,\eta,\rho)$ in \eqref{eq:basegram}
+equals $S_{c_{\mathrm{base}},(\sigma,\rho)}=x_{\mathrm{ref}}(\sigma,\rho)+F\Z^{2s}$.
+Parameterizing $x=x_{\mathrm{ref}}(\sigma,\rho)+F\binom{z_1}{z_2}$ over
+$(z_1,z_2)\in\Z^{2s}$ and combining \eqref{eq:ftxi} and
+\eqref{eq:phasecancel} gives
+\[
+ \e(c'+f^ta')\,\T\bigl(G,F,c(\epsilon,\eta,\rho),\xi(\epsilon,\eta,\rho)\bigr)
+ =(-1)^{\rho^t\eta}i^{\rho^t\sigma}R(\sigma,\rho).
+\]
+Substituting into \eqref{eq:basegram} yields \eqref{eq:whtgram}. When
+$\eta=\epsilon$, we have $\sigma=0$ and $i^{\rho^t0}=1$, reducing
+\eqref{eq:whtgram} to
+$|A_\epsilon|^2=2^{-s}(\det B)^{-1/2}\sum_{\rho\in\{0,1\}^s}(-1)^{\rho^t\epsilon}R(0,\rho)$.
+\end{proof}
+
+\section{Purely real carry-signed doubling}\label{sec:doubling}
+
+To evaluate the real sums $R(\sigma,\rho)$ without complex phases, fix rank
+$r=2s$, metric $G$, basis $F$, and base shift $c_{\mathrm{base}}$ as above. Every
+point $x\in S_{h,\alpha}$ ($h\in\{0,c_{\mathrm{base}}\}$, $\alpha\in\{0,1\}^{2s}$)
+has a unique integer coordinate vector $z(x)\in\Z^{2s}$ defined by
+$x=h+F(\alpha/2+z(x))$. Because $F=\begin{pmatrix}I&0\\-4C&I\end{pmatrix}$ is
+unit lower-triangular with inverse $F^{-1}=\begin{pmatrix}I&0\\4C&I\end{pmatrix}$,
+each tie point $x\in T(h,\alpha)$ determines $z(x)=F^{-1}(x-h)-\alpha/2\in\Z^{2s}$
+by one multiplication by $4C$ and exact subtraction.
+
+For any scale $\tau\ge 1$, shift $h\in\{0,c_{\mathrm{base}}\}$, translate parity
+$\alpha\in\{0,1\}^{2s}$, and sign vector $\gamma\in\{0,1\}^{2s}$, let
+$M_\tau(h,\alpha)$ sum $\exp(-\pi\tau(\|x\|_G^2-d_{h,\alpha}))$ over
+$x\in S_{h,\alpha}$ as in \cite[Section~A.1]{base}, and define the
+normalized real signed sum
+\begin{equation}\label{eq:zreal}
+\begin{aligned}
+ Z^{\mathrm{real}}_\tau(h,\alpha,\gamma)
+ =\sum_{z\in\Z^{2s}}&(-1)^{\gamma^tz}\\
+ &\cdot\exp\Bigl(-\pi\tau\bigl(\|h+F(\alpha/2+z)\|_G^2-d_{h,\alpha}\bigr)\Bigr)\in\R.
+\end{aligned}
+\end{equation}
+Then $M_\tau(h,\alpha)\ge|T(h,\alpha)|\ge 1$ and
+$|Z^{\mathrm{real}}_\tau(h,\alpha,\gamma)|\le M_\tau(h,\alpha)$. Comparing
+\eqref{eq:Rdef} and \eqref{eq:zreal} at $\tau=1$, $h=c_{\mathrm{base}}$,
+$\alpha=(\sigma,\rho)$, and swapped sign vector $\gamma=(\rho,\sigma)$ gives
+\begin{equation}\label{eq:RfromZ}
+ R(\sigma,\rho)
+ =\exp(-\pi d_{c_{\mathrm{base}},(\sigma,\rho)})\,
+  Z^{\mathrm{real}}_1\bigl(c_{\mathrm{base}},(\sigma,\rho),(\rho,\sigma)\bigr).
+\end{equation}
+
+\begin{theorem}[Purely real carry-signed doubling]\label{thm:doubling}
+Write $\one=(1,\ldots,1)^t\in\{0,1\}^{2s}$ and
+$w_b=\exp(-2\pi\tau(d_{h,\alpha\oplus b}+d_{0,b}-d_{h,\alpha}))\in(0,1]$.
+For every $\tau\ge 1$, $h\in\{0,c_{\mathrm{base}}\}$, $\alpha\in\{0,1\}^{2s}$, and
+$\gamma\in\{0,1\}^{2s}$,
+\begin{equation}\label{eq:realdouble}
+\begin{aligned}
+ M_\tau(h,\alpha)Z^{\mathrm{real}}_\tau(h,\alpha,\gamma)
+ =\sum_{b\in\{0,1\}^{2s}}&(-1)^{\gamma^t((\one-\alpha)\wedge b)}w_b\\
+ &\cdot Z^{\mathrm{real}}_{2\tau}(h,\alpha\oplus b,\gamma)Z^{\mathrm{real}}_{2\tau}(0,b,\gamma).
+\end{aligned}
+\end{equation}
+At the top scale $\tau=2^J$ of \cite[Section~A.3]{base}, the initial tables
+\begin{equation}\label{eq:realinit}
+ M^{\mathrm{init}}_{2^J}(h,\alpha)=|T(h,\alpha)|,\qquad
+ Z^{\mathrm{real,init}}_{2^J}(h,\alpha,\gamma)=\sum_{x\in T(h,\alpha)}(-1)^{\gamma^tz(x)}
+\end{equation}
+are exact integers with zero phase-rounding error. Executing the precision
+schedule of \cite[Section~A.3]{base} in purely real dyadic arithmetic
+evaluates only real exponentials $e^{-\pi z}$ for $z\ge 0$, performs zero
+complex or trigonometric operations, and approximates $R(\sigma,\rho)$ via
+\eqref{eq:RfromZ} to absolute error below $2^{-t}$ in $O(16^s\poly(L+t))$
+bit operations and $O(4^s\poly(L+t))$ bits of working table space per pair
+$(\sigma,\rho)$, where $L$ is the bit length of $(G,F,c_{\mathrm{base}})$.
+\end{theorem}
+
+\begin{proof}
+Consider the pair bijection $(x,y)\mapsto(u,v)=((x+y)/2,(x-y)/2)$ from
+$S_{h,\alpha}\times S_{h,\alpha}$ onto the disjoint union
+$\bigsqcup_{b\in\{0,1\}^{2s}}S_{h,\alpha\oplus b}\times S_{0,b}$, with
+inverse $(u+v,u-v)$. Write $x=h+F(\alpha/2+z_x)$ and $y=h+F(\alpha/2+z_y)$
+with $z_x,z_y\in\Z^{2s}$, and let $b\in\{0,1\}^{2s}$ be the common parity
+modulo two of $z_x+z_y$ and $z_x-z_y$. Comparing
+\begin{gather*}
+ u=h+F\Bigl(\frac{\alpha}{2}+\frac{z_x+z_y}{2}\Bigr)
+  =h+F\Bigl(\frac{\alpha\oplus b}{2}+z_u\Bigr),\\
+ v=F\Bigl(\frac{z_x-z_y}{2}\Bigr)=F\Bigl(\frac{b}{2}+z_v\Bigr)
+\end{gather*}
+for $z_u,z_v\in\Z^{2s}$ and using invertibility of $F$ gives
+\[
+ z_x+z_y=2z_u+(\alpha\oplus b)-\alpha,\qquad
+ z_x-z_y=2z_v+b.
+\]
+On binary coordinates $\alpha_j,b_j\in\{0,1\}$ we have
+$\alpha_j\oplus b_j=\alpha_j+b_j-2\alpha_jb_j$, whence
+$((\alpha_j\oplus b_j)-\alpha_j+b_j)/2=b_j(1-\alpha_j)$. Adding the two
+coordinate relations and dividing by two yields the exact carry formula
+\begin{equation}\label{eq:carry}
+ z_x=z_u+z_v+((\one-\alpha)\wedge b),
+\end{equation}
+while subtracting gives $z_y=z_u-z_v-(\alpha\wedge b)\in\Z^{2s}$.
+Inserting $(-1)^{\gamma^tz_x}=(-1)^{\gamma^t((\one-\alpha)\wedge b)}(-1)^{\gamma^tz_u}(-1)^{\gamma^tz_v}$
+together with the parallelogram decomposition
+\[
+ \|x\|_G^2+\|y\|_G^2-2d_{h,\alpha}
+ =2(\|u\|_G^2-d_{h,\alpha\oplus b})+2(\|v\|_G^2-d_{0,b})
+  +2(d_{h,\alpha\oplus b}+d_{0,b}-d_{h,\alpha})
+\]
+into the product $M_\tau(h,\alpha)Z^{\mathrm{real}}_\tau(h,\alpha,\gamma)$ gives
+\eqref{eq:realdouble}, paired with the unchanged mass recursion
+$M_\tau(h,\alpha)^2=\sum_{b\in\{0,1\}^{2s}}w_b M_{2\tau}(h,\alpha\oplus b)M_{2\tau}(0,b)$
+of \cite[Section~A.1]{base}.
+
+For precision and error propagation, let $q_F$, $q_c$, and $g_0$ be the
+products of the positive entry denominators of $F/2$, $c_{\mathrm{base}}$ (taking
+$q_c=1$ when $c_{\mathrm{base}}=0$), and $G$, respectively. Put $q_0=q_Fq_c$ and
+$R=g_0q_0^2$. Every point $x\in S_{h,\alpha}$ satisfies $q_0x\in\Z^{2s}$ and
+$\|x\|_G^2\in R^{-1}\Z$, so the shell bound $[2(k+1)]^{2s}$ and uniform mass
+bound $1\le M_\tau(h,\alpha)<U=2^u$ (the least power of two above
+$2^{2s}(2s)!(1+R)^{2s+1}$) of \cite[Section~A.1]{base} hold uniformly across
+all $h\in\{0,c_{\mathrm{base}}\}$ and $\alpha\in\{0,1\}^{2s}$. Choose the exact
+parameters of \cite[Section~A.3]{base} in rank $r=2s$:
+\begin{align*}
+ v&=2s+3u+12,& B_0&=1+R(t+u+5v+16),\\
+ J&=\max(6,2\lceil\log_2 B_0\rceil),&
+ p_0&=t+(J+5)v,
+\end{align*}
+and set $\eta_0=2^{-p_0}$. At $\tau=2^J$, the nonminimal tail in both
+$M_{2^J}(h,\alpha)$ and $Z^{\mathrm{real}}_{2^J}(h,\alpha,\gamma)$ is bounded by
+$U\exp(-\pi(2^J-1)/R)<\eta_0/16$. Because both initial tables
+\eqref{eq:realinit} are exact integers, they lie on $2^{-p_0}\Z$ with zero
+rounding error, giving initial absolute error below $\eta_0/16<\eta_0$.
+
+Suppose at scale $2\tau$ the approximate real tables satisfy
+$\widehat M_{2\tau}\in[1,U]$, $|\widehat M_{2\tau}-M_{2\tau}|\le E$, and
+$|\widehat Z^{\mathrm{real}}_{2\tau}-Z^{\mathrm{real}}_{2\tau}|\le E$ with
+$E\in[\eta_0,1]$. Each weight $w_b\in(0,1]$ has rational exponent argument
+$2\tau(d_{h,\alpha\oplus b}+d_{0,b}-d_{h,\alpha})\ge 0$, so the real Taylor
+series of \cite[Section~A.3]{base} approximates $w_b$ to error at most
+$\eta_0$, rounded to $p_0$ fractional bits and clipped to $[0,1]$. Since the
+carry sign $s_b=(-1)^{\gamma^t((\one-\alpha)\wedge b)}\in\{+1,-1\}$ is exact
+and of unit modulus, each product term in \eqref{eq:realdouble} has absolute
+error
+\[
+ \bigl|s_b\widehat w_b\widehat Z_1\widehat Z_2-s_bw_bZ_1Z_2\bigr|
+ =\bigl|\widehat w_b\widehat Z_1\widehat Z_2-w_bZ_1Z_2\bigr|
+ \le(3U+U^2)E\le 4U^2E.
+\]
+Accumulating over $b\in\{0,1\}^{2s}$ at exact denominator $2^{3p_0}$ bounds
+both right-hand side errors by $4\cdot 4^s U^2E$. Taking the integer square
+root for $\widehat M_\tau(h,\alpha)$ within $\eta_0$ and clipping to $[1,U]$
+does not increase the bound $4\cdot 4^s U^2E+\eta_0$. Dividing the signed
+real sum by $\widehat M_\tau(h,\alpha)\ge 1$ and rounding to $p_0$
+fractional bits (real rounding error at most $\eta_0/2<\eta_0$) gives
+\[
+ \bigl|\widehat Z^{\mathrm{real}}_\tau-Z^{\mathrm{real}}_\tau\bigr|
+ \le 4\cdot 4^s U^2E+U|\widehat M_\tau-M_\tau|+\eta_0
+ \le 10\cdot 4^s U^3E\le 2^vE,
+\]
+inductively yielding error at most $2^{Jv}\eta_0=2^{-t-5v}$ at $\tau=1$.
+Multiplying $\widehat Z^{\mathrm{real}}_1(c_{\mathrm{base}},(\sigma,\rho),(\rho,\sigma))$
+by $\exp(-\pi d_{c_{\mathrm{base}},(\sigma,\rho)})\in(0,1]$ approximated to error
+$\eta_0$ and rounding to $t+2$ fractional bits gives
+$\widehat R(\sigma,\rho)\in 2^{-t-2}\Z$ with
+$|\widehat R(\sigma,\rho)-R(\sigma,\rho)|<2^{-t}$ and
+$|\widehat R(\sigma,\rho)|\le U$.
+
+By \cite[Proposition~2.1]{paper01}, $\sum_{\alpha}|T(h,\alpha)|\le 3^{2s}=9^s$,
+so forming the exact integer table \eqref{eq:realinit} from the stored
+parities $z(x)\bmod 2$ takes $O(9^s\poly(L))$ bit operations. At each of the
+$J=\poly(L+t)$ doubling scales, stepping $b\in\{0,1\}^{2s}$ sequentially
+reads the scalar record at $(0,b)$ and aligns the $4^s$-entry table
+$\alpha\mapsto(d_{h,\alpha\oplus b},\widehat M_{2\tau}(h,\alpha\oplus b),\widehat Z^{\mathrm{real}}_{2\tau}(h,\alpha\oplus b,\gamma))$
+with $\alpha$ in at most $2s$ sequential block-swap passes of length $4^s$
+(one pass swapping adjacent blocks of $2^k$ records for each bit $b_k=1$).
+One aligned linear pass over $\alpha\in\{0,1\}^{2s}$ then evaluates $w_b$
+and accumulates into $\alpha$. Thus each scale takes
+$4^s\cdot O(s\cdot 4^s\poly(L+t))=O(16^s\poly(L+t))$ bit operations even
+with strict sequential scans, and only two adjacent real tables of $2\cdot 4^s$
+entries are live at once.
+\end{proof}
+
+\subsection*{Gram assembly, early zero-test exit, and streaming space}
+We check that replacing \eqref{eq:basegram} by \eqref{eq:whtgram} and
+Theorem~\ref{thm:doubling} preserves every precision and space bound of
+\cite[Section~A.4 and Section~10]{base}. Let $2^h\ge\|A_0^{-1}\|_\infty$ as
+in \cite[Section~A.4]{base}. At depth $k\ge 0$, $B=2\cdot 4^kA_0\succeq 2^{1-h}I$,
+so $\beta=(\det B)^{-1/2}\le 2^V$ with $V=s(h+1)$. Using the common mass
+exponent $u=\log_2 U$ of $(G,F,c_{\mathrm{base}})$ and $p_G=2m+2s+10$, set
+$l=p_G+u+V+12$ exactly as in \cite[Section~A.4]{base}. Approximate $\beta$
+once for the entire depth by a scaled integer square root $\widehat\beta$ to
+$l+4$ fractional bits, so $|\widehat\beta-\beta|\le 2^{-l-4}$, and evaluate
+each requested $\widehat R(\sigma,\rho)$ via Theorem~\ref{thm:doubling} at
+precision $t=l$.
+
+For any $(\epsilon,\eta)$ with $\sigma=\epsilon\oplus\eta$, every factor
+$(-1)^{\rho^t\eta}i^{\rho^t\sigma}\in\{\pm 1,\pm i\}$ in \eqref{eq:whtgram}
+is an exact Gaussian unit: multiplying $\widehat R(\sigma,\rho)$ by it
+routes $\pm\widehat R(\sigma,\rho)$ into the real or imaginary component
+with zero rounding error and zero multiplications. Consequently, the exact
+dyadic average
+\[
+ S_{\epsilon,\eta}
+ =2^{-s}\sum_{\rho\in\{0,1\}^s}(-1)^{\rho^t\eta}i^{\rho^t\sigma}
+  \widehat R(\sigma,\rho)
+\]
+satisfies $|S_{\epsilon,\eta}-2^{-s}\sum_\rho(-1)^{\rho^t\eta}i^{\rho^t\sigma}R(\sigma,\rho)|<2^{-l}$
+and $|S_{\epsilon,\eta}|\le 2^u+2^{-l}$. Multiplying the real and imaginary
+parts of $S_{\epsilon,\eta}$ by the real dyadic $\widehat\beta$ gives error
+at most
+\[
+ \beta\cdot 2^{-l}+(2^u+2^{-l})2^{-l-4}<(2^V+2^u+1)2^{-l}<2^{-p_G-6},
+\]
+and rounding each component to $p_G+4$ fractional bits yields
+$\widehat G_{\epsilon,\eta}$ with complex absolute error below
+$2^{-p_G-6}+\sqrt2\cdot 2^{-p_G-5}<2^{-p_G}=\tau_0^2/4$.
+
+Stream the pairs $(\sigma,\rho)$ in two phases:
+\begin{enumerate}
+\item[(1)] \emph{Diagonal first and early zero-test exit.} Stream the $2^s$
+pairs $(0,\rho)$ ($\rho\in\{0,1\}^s$), retaining the $2^s$ real scalars
+$\widehat R(0,\rho)$. Apply the $s$-dimensional real Walsh-Hadamard
+transform in $O(s2^s\poly(N+P))$ bit operations, multiply by
+$2^{-s}\widehat\beta$, and round to $p_G+4$ fractional bits to obtain all
+$2^s$ real diagonal approximations $\widehat G_{\epsilon,\epsilon}$. Select
+the deterministic pivot index $*\in\{0,1\}^s$ of largest
+$\widehat G_{\epsilon,\epsilon}$. If $\widehat G_{*,*}\le 4\tau_0^2$, then
+every $|A_\epsilon|<3\tau_0$ as in \cite[Section~A.4]{base}: return zero
+immediately without evaluating any of the $4^s-2^s$ off-diagonal sums
+$R(\sigma,\rho)$ ($\sigma\ne 0$).
+\item[(2)] \emph{Streamed pivot-column accumulation.} Otherwise
+$\widehat G_{*,*}>4\tau_0^2$. Initialize the running column sum
+$C_*=\widehat G_{*,*}$ and release $(\widehat R(0,\rho))_{\rho}$. For each
+nonzero $\sigma\in\{0,1\}^s\setminus\{0\}$ (corresponding to row
+$\epsilon=*\oplus\sigma$), initialize a two-component dyadic accumulator
+$S_{\epsilon,*}=0$, stream $\rho\in\{0,1\}^s$ one at a time using the same
+two adjacent real doubling buffers to form $\widehat R(\sigma,\rho)$, add
+$(-1)^{\rho^t*}i^{\rho^t\sigma}\widehat R(\sigma,\rho)$ into $S_{\epsilon,*}$,
+and discard $\widehat R(\sigma,\rho)$. After the $2^s$ steps in $\rho$,
+scale $2^{-s}S_{\epsilon,*}$ by $\widehat\beta$, round to $p_G+4$ fractional
+bits to obtain $\widehat G_{\epsilon,*}$, and add $\widehat G_{\epsilon,*}$
+into $C_*$. Once all $\sigma\ne 0$ are processed, release the lattice and
+doubling tables before recursing on $A_*$ at accuracy $\tau_0/4$, and divide
+$C_*$ by $\overline{\widehat A_*}$ on return with total stage error below
+$J_0\tau_0+\delta/4<\delta$.
+\end{enumerate}
+At every point in this schedule, the live memory at the active depth holds
+one shared lattice table $(\A(q_F\Lambda),d_{h,\alpha},T(h,\alpha))$ (at
+most $2\cdot 4^s$ Voronoi vectors and $2\cdot 9^s$ tie vectors of polynomial
+bit length), two adjacent real doubling tables of $2\cdot 4^s$ entries, and
+at most $2^s$ real scalars during Phase~(1). Suspended recursion frames
+hold only polynomial-bit data $(C_*,*)$. In \cite[Section~10]{base}, where
+$s=O(\sqrt n)$ and $N,P=n^{O(1)}$, total live storage stays
+$2^{O(\sqrt n)}n^{O(1)}\le S_0\le D_*$.
+
+\section{Complexity and multi-target amortization}\label{sec:amort}
+
+\begin{theorem}[Quadratic-phase complexity and multi-target amortization]\label{thm:complexity}
+Let $s\ge 0$, and let $(A_0,C_0)$ be rational $s\times s$ symmetric matrices
+with $A_0$ positive definite.
+\begin{enumerate}
+\item[(i)] \emph{Single-target evaluation.} Given $(A_0,a,Q)$ of total bit
+length $N$ and target error $2^{-P}$, the single-child recursion of
+\cite[Section~A.4]{base} using Lemma~\ref{lem:collapse},
+Theorem~\ref{thm:gram}, and Theorem~\ref{thm:doubling} evaluates each
+nonterminal depth using at most $4^s=2^{2s}$ post-prefix closest-vector
+queries and
+\begin{equation}\label{eq:singlecost}
+ (12\sqrt2)^{2s}+12^{2s}+4^s\cdot 16^s
+ =288^s+144^s+64^s
+ =O\bigl(288^s\poly(N+P)\bigr)
+\end{equation}
+bit operations ($\log_2 288=5+2\log_2 3\approx 8.170$). Across all depths,
+\eqref{eq:quadsum} is approximated within $2^{-P}$ in
+$O(288^s\poly(N+P))$ bit operations and $2^{O(s)}\poly(N+P)$ bits of space,
+preserving every precision, error, and Section~10 space bound of
+\cite{base}.
+\item[(ii)] \emph{Multi-target amortization.} Suppose $M\ge 1$ quadratic-phase
+sums \eqref{eq:quadsum} share $(A_0,C_0)$ and have individual rational
+parameters $(a^{(j)},b_0^{(j)},c_0^{(j)})$ ($1\le j\le M$), with each
+instance of bit length at most $N$ and requested error $2^{-P}$. At every
+recursion depth $k\ge 0$, every unstopped target has active quadratic
+matrices $(A_k,C_k)=(4^kA_0,4^kC_0)$, independent of that target's
+adaptive pivot path $*_0^{(j)},\ldots,*_{k-1}^{(j)}$ and linear parameters.
+Hoisting \cite[Theorem~3.1]{paper01} once per active depth evaluates all $M$
+sums in
+\begin{equation}\label{eq:batchcost}
+ O\bigl((288^s+M\cdot 144^s)\poly(N+P)\bigr)
+\end{equation}
+bit operations and $2^{O(s)}\poly(N+P)+M\poly(N+P)$ bits of space, using at
+most $4^s$ post-prefix closest-vector queries and
+$144^s+64^s=O(144^s\poly(N+P))$ ($\log_2 144=4+2\log_2 3\approx 7.170$) bit
+operations per active depth for each additional target.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+At any nonterminal depth, Lemma~\ref{lem:collapse} invokes
+\cite[Theorem~3.1]{paper01} once ($O(288^s\poly(N+P))$ bit operations, zero
+post-prefix queries) and \cite[Theorem~3.2]{paper01} once at $c_{\mathrm{base}}$
+($O(144^s\poly(N+P))$ bit operations, at most $4^s$ Voronoi queries).
+Extracting $z(x)=F^{-1}(x-h)-\alpha/2$ across the at most $2\cdot 9^s$ tie
+vectors takes $O(9^s\poly(N+P))$ bit operations. Phase~(1) and Phase~(2) invoke
+Theorem~\ref{thm:doubling} on at most $4^s$ pairs $(\sigma,\rho)$ (or only
+$2^s$ pairs on an early zero-test exit) at $O(16^s\poly(N+P))$ bit
+operations each, for $O(64^s\poly(N+P))$ doubling work plus
+$O(4^s\poly(N+P))$ Gram assembly work. Summing gives \eqref{eq:singlecost}
+per depth. By \cite[Section~A.4]{base}, the recursion depth $K_{\max}$ and
+all intermediate bit lengths are bounded by $\poly(N+P)$ with a single
+recursive child per depth, yielding (i).
+
+For (ii), induction on $k\ge 0$ along any child substitution
+$z=2x+*_k^{(j)}$ of \eqref{eq:childphase} multiplies both the Gaussian
+matrix $A$ and the quadratic phase matrix $C$ by $4$, regardless of the
+chosen child $*_k^{(j)}\in\{0,1\}^s$ or the linear data
+$(a^{(j)},b_0^{(j)},c_0^{(j)})$. Hence every target still active at depth
+$k$ shares the exact same triple $(B_k,G_k,F_k)$ in \eqref{eq:levelgf}, with
+$B_k=2\cdot 4^kA_0$ and $F_k=\begin{pmatrix}I&0\\-4^{k+1}C_0&I\end{pmatrix}$.
+Process the batch breadth-first by depth $k=0,1,\ldots,K_{\max}$. At each
+depth $k$ with at least one unstopped target:
+\begin{enumerate}
+\item[(a)] Check the stopping rule $\mu_k\ge 64(s+m_k+1)^2$ of
+\cite[Section~A.4]{base}. Because $\mu_k=2^{2k-h}$ and $m_k=P+(s+6)k$ depend
+only on $(A_0,s,P,k)$, when the stopping rule holds every remaining active
+target terminates at depth $k$ by direct rounded-center evaluation in
+$\poly(N+P)$ bit operations per target.
+\item[(b)] Otherwise run \cite[Theorem~3.1]{paper01} once on $(G_k,F_k)$ in
+$O(288^s\poly(N+P))$ bit operations to form the shared unshifted tables
+$\A(q_{F_k}\Lambda_k)$, $d_{0,\alpha}$, and $T(0,\alpha)$.
+\item[(c)] For each active target $j$ in turn, form its current base shift
+$c_{\mathrm{base}}^{(j)}$ from its current substitution $2^kx+d_k^{(j)}$, run
+\cite[Theorem~3.2]{paper01} once at $c_{\mathrm{base}}^{(j)}$ ($O(144^s\poly(N+P))$
+bit operations, at most $4^s$ queries), and run Phases~(1) and~(2) via
+Theorem~\ref{thm:doubling} ($O(64^s\poly(N+P))$ bit operations). If
+Phase~(1) triggers the zero-test, mark target $j$ stopped with leaf value
+$0$. Otherwise store only its polynomial-bit frame $(C_{*,k}^{(j)},*_k^{(j)})$,
+update $d_{k+1}^{(j)}=d_k^{(j)}+2^k*_k^{(j)}$, and reuse the target and
+doubling buffers for target $j+1$.
+\item[(d)] Release $\A(q_{F_k}\Lambda_k)$, $d_{0,\alpha}$, and
+$T(0,\alpha)$ before advancing to depth $k+1$.
+\end{enumerate}
+Once all targets stop, unwind each target's saved column-sum stack
+$(C_{*,k}^{(j)})_{k}$ from its stopping depth down to $k=0$ by one complex
+division per level in $O(M\poly(N+P))$ bit operations. Summing the depth bound
+$O((288^s+M(144^s+64^s))\poly(N+P))$ over the $\poly(N+P)$ depths gives
+\eqref{eq:batchcost}, while retaining one shared lattice table, one
+target's doubling buffers, and $M$ polynomial-bit stacks uses
+$2^{O(s)}\poly(N+P)+M\poly(N+P)$ bits.
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\caption{Comparison per nonterminal depth of Section~A.4 in dimension $s$ ($r=2s$, polynomial factors omitted).}
+\label{tab:comparison}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Quantity per depth & Preprint \cite{base} & Paper~01 \cite{paper01} & This note \\
+\midrule
+Single-target time factor & $2304^s$ ($2^{11.170 s}$) & $576^s$ ($2^{9.170 s}$) & $288^s$ ($2^{8.170 s}$) \\
+Additional shared-$(A_0,C_0)$ target & $2304^s$ ($2^{11.170 s}$) & $576^s$ ($2^{9.170 s}$) & $144^s$ ($2^{7.170 s}$) \\
+Post-prefix CVP queries & $2^{6s+2}$ & $2^{4s+1}$ & $4^s = 2^{2s}$ \\
+Doubling passes invoked & $\le 2\cdot 4^s$ & $\le 2\cdot 4^s$ & $\le 4^s$ ($2^s$ zero-exit) \\
+Doubling arithmetic and init & Complex, trig & Complex, trig & Real, integer init \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}\label{rem:bottleneck}
+Table~\ref{tab:comparison} shows why multi-target hoisting could not lower
+the asymptotic base in \cite{paper01} alone: at $2\cdot 4^s$ separate target
+shifts per depth, target initialization cost $2\cdot 4^s\cdot 144^s=2\cdot 576^s$
+dominated prefix preprocessing ($288^s$). Collapsing all shifts to
+$c_{\mathrm{base}}$ drops per-target work below prefix preprocessing ($144^s+64^s<288^s$),
+making $(G_k,F_k)$ prefix construction the sole $288^s$ term for a single
+target and exposing the $144^s$ target bound across batches. Within
+single-target or batched runs alike, doubling stays subordinate at
+$64^s=2^{6s}$, leaving the $O(6^r)$ Voronoi descent of \cite{mv} inside
+\cite[Theorems~3.1 and~3.2]{paper01} as the sole remaining exponential
+bottleneck.
+\end{remark}
+
+\begin{thebibliography}{9}
+\bibitem{base}
+K. Zhang,
+\emph{Elliptic Curve Discrete Logarithms in $L[1/2]$ Time},
+preprint, 16 December 2026, commit
+\texttt{50ed6776ed8af0c3823a7fe0f94edb66f8f244a2}.
+
+\bibitem{paper01}
+\emph{Parallelogram tie-recovery for lattice Gaussian sums},
+preprint, December 2026.
+
+\bibitem{elkies}
+N.~D. Elkies,
+\emph{Introduction to theta functions of lattices},
+Math 272y, Harvard University, 16 September 2019, pp.~2\textendash4.
+
+\bibitem{mv}
+D. Micciancio and P. Voulgaris,
+\emph{A deterministic single exponential time algorithm for most lattice
+problems based on Voronoi cell computations},
+SIAM J. Comput. \textbf{42} (2013), 1364\textendash1391.
+\end{thebibliography}
+
+\end{document}
