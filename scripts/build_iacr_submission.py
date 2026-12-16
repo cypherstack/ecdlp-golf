@@ -45,6 +45,12 @@ LUA_MODULES = [
 
 README_BUILD = """Standalone LuaLaTeX build instructions (Dead Math Society class):
 
+Attribution: Released by Cypher Stack in collaboration with Freeman Slaughter.
+Authors: Joshua Babb (Cypher Stack), Brandon Goodell (Cypher Stack and
+Metropolitan State University of Denver), Rigo Salazar (Cypher Stack and New
+Mexico State University, Las Cruces, NM), Freeman Slaughter (University of
+South Florida), and Luke Szramowski (Cypher Stack).
+
 1. Ensure TeX Live with LuaLaTeX and latexmk is installed.
 2. Compile from this directory:
 

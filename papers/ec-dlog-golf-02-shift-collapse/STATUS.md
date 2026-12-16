@@ -1,5 +1,7 @@
 Status: complete.
 
+Attribution: Released by Cypher Stack in collaboration with Freeman Slaughter. Authors: Joshua Babb (Cypher Stack), Brandon Goodell (Cypher Stack and Metropolitan State University of Denver), Rigo Salazar (Cypher Stack and New Mexico State University, Las Cruces, NM), Freeman Slaughter (University of South Florida), and Luke Szramowski (Cypher Stack).
+
 This twelve-page follow-up note is the second incremental refinement to the
 December 16, 2026 preprint (commit 50ed6776ed8af0c3823a7fe0f94edb66f8f244a2),
 building directly on Paper 01 (ec-dlog-golf-01-parallelogram-ties) and
@@ -60,6 +62,6 @@ or citations, zero multiply-defined labels, and zero overfull or underfull boxes
 
 - Document class: `deadmath-paper.cls` (LuaLaTeX via local `.latexmkrc`, series number `CS-DMS-2026-ECDLP-02`).
 - Build command: `cd papers/ec-dlog-golf-02-shift-collapse && latexmk -pdflua -interaction=nonstopmode -file-line-error -g main.tex`
-- Measured output: `9` pages (`145371` bytes), `0` hard errors, `0` undefined or multiply-defined labels/citations, `0` hyperref warnings, `0` overfull boxes, `100%` embedded non-Type-3 fonts, all cross-references closed.
-- Source `main.tex`: `36115` bytes, SHA-256 `ecc6ff26f6e8874466d48bf2d8483ab19bdccecbcc2ad8d324483cdaaebefd22`.
-- Compiled `main.pdf`: SHA-256 `bb5658374da6f590d72a6ec4b49dd522c40ae3d4af7a7a3c437bc373520905d5`.
+- Measured output: `9` pages (`146,201` bytes), `0` hard errors, `0` undefined or multiply-defined labels/citations, `0` hyperref warnings, `0` overfull boxes, `100%` embedded non-Type-3 fonts, all cross-references closed.
+- Source `main.tex`: `36,450` bytes, SHA-256 `ca8d3a96b35e7b8bdd42266feeff644038bc938ad1cca5cf34e6bb7ddaf9f27e`.
+- Compiled `main.pdf`: SHA-256 `d4c589f7c8a4a8dd33d1c4689d1f8cf2da9523a0d04f58c771bbb17319431d5f`.

@@ -2,6 +2,8 @@
 
 Status: verified and compiled (13 pages, zero errors, zero warnings, zero overfull/underfull boxes).
 
+Attribution: Released by Cypher Stack in collaboration with Freeman Slaughter. Authors: Joshua Babb (Cypher Stack), Brandon Goodell (Cypher Stack and Metropolitan State University of Denver), Rigo Salazar (Cypher Stack and New Mexico State University, Las Cruces, NM), Freeman Slaughter (University of South Florida), and Luke Szramowski (Cypher Stack).
+
 ## Deliverables
 
 - Manuscript source: `main.tex` (`0` non-ASCII bytes, `0` semicolons, `0` `--`/`---`).
@@ -29,6 +31,6 @@ Status: verified and compiled (13 pages, zero errors, zero warnings, zero overfu
 
 - Document class: `deadmath-paper.cls` (LuaLaTeX via local `.latexmkrc`, series number `CS-DMS-2026-ECDLP-04`).
 - Build command: `cd papers/ec-dlog-golf-04-unphased-binary-recursion && latexmk -pdflua -interaction=nonstopmode -file-line-error -g main.tex`
-- Measured output: `10` pages (`162580` bytes), `0` hard errors, `0` undefined or multiply-defined labels/citations, `0` hyperref warnings, `0` overfull boxes, `100%` embedded non-Type-3 fonts, all cross-references closed.
-- Source `main.tex`: `39508` bytes, SHA-256 `3b312c2823bc84742ebf2c1ef7b2972ee048eba62e67b21ac0830d231cd70560`.
-- Compiled `main.pdf`: SHA-256 `f9130d8ac55227d6d1803ebee4e63b636e8b04e78f2b3f21b2e33c647cc28d0c`.
+- Measured output: `10` pages (`163,384` bytes), `0` hard errors, `0` undefined or multiply-defined labels/citations, `0` hyperref warnings, `0` overfull boxes, `100%` embedded non-Type-3 fonts, all cross-references closed.
+- Source `main.tex`: `39,843` bytes, SHA-256 `a2edc328a79be6fc06e01bc9ccd975c07cf73f4a92c5df6e8d8a6e77606abaa4`.
+- Compiled `main.pdf`: SHA-256 `0a88849adec86b74888a940161100c0a1e79b603eaa73fd1c0e3c843d88d91bd`.

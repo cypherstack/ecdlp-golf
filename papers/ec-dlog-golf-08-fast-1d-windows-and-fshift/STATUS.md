@@ -2,6 +2,8 @@
 
 Status: verified and compiled (`6` pages, zero errors, zero warnings, zero overfull/underfull boxes).
 
+Attribution: Released by Cypher Stack in collaboration with Freeman Slaughter. Authors: Joshua Babb (Cypher Stack), Brandon Goodell (Cypher Stack and Metropolitan State University of Denver), Rigo Salazar (Cypher Stack and New Mexico State University, Las Cruces, NM), Freeman Slaughter (University of South Florida), and Luke Szramowski (Cypher Stack).
+
 ## Deliverables
 
 - Manuscript source: `main.tex` (`21,841` bytes, `0` non-ASCII bytes, `0` prose semicolons, `0` prose em-dashes, SHA-256 `fe3c640609422de403d09bb1c082955a7e37922e9f076a1d0af0f58b96e4f13e`).
@@ -25,6 +27,6 @@ Status: verified and compiled (`6` pages, zero errors, zero warnings, zero overf
 
 - Document class: `deadmath-paper.cls` (LuaLaTeX via local `.latexmkrc`, series number `CS-DMS-2026-ECDLP-08`).
 - Build command: `cd papers/ec-dlog-golf-08-fast-1d-windows-and-fshift && latexmk -pdflua -interaction=nonstopmode -file-line-error -g main.tex`
-- Measured output: `6` pages (`116,579` bytes), `0` hard errors, `0` undefined or multiply-defined labels/citations, `0` hyperref warnings, `0` overfull boxes, `100%` embedded non-Type-3 fonts (`11/11`), all cross-references closed.
-- Source `main.tex`: `21,841` bytes, SHA-256 `fe3c640609422de403d09bb1c082955a7e37922e9f076a1d0af0f58b96e4f13e`.
-- Compiled `main.pdf`: SHA-256 `cfa5b3778efb5c54b031dc396e0f0acd105be6becf8efd95b09a938ef5047bf9`.
+- Measured output: `6` pages (`117,507` bytes), `0` hard errors, `0` undefined or multiply-defined labels/citations, `0` hyperref warnings, `0` overfull boxes, `100%` embedded non-Type-3 fonts (`11/11`), all cross-references closed.
+- Source `main.tex`: `22,176` bytes, SHA-256 `0d15504c0d564bf004285242592bb56a9bc444dc18612b788a4fdea7b9cbb68c`.
+- Compiled `main.pdf`: SHA-256 `803eb14c2cb0cd8d7b6d72781a8e2d100a316b4ba6e7ef4e3ba6642e3b5d4ce3`.

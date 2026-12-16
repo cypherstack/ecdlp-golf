@@ -2,6 +2,8 @@
 
 Status: verified and compiled (9 pages, zero errors, zero warnings, zero overfull/underfull boxes).
 
+Attribution: Released by Cypher Stack in collaboration with Freeman Slaughter. Authors: Joshua Babb (Cypher Stack), Brandon Goodell (Cypher Stack and Metropolitan State University of Denver), Rigo Salazar (Cypher Stack and New Mexico State University, Las Cruces, NM), Freeman Slaughter (University of South Florida), and Luke Szramowski (Cypher Stack).
+
 ## Deliverables
 
 - Manuscript source: `main.tex` (`24058` bytes, `0` non-ASCII bytes, `0` semicolons, `0` `--`/`---`).
@@ -30,6 +32,6 @@ Status: verified and compiled (9 pages, zero errors, zero warnings, zero overful
 
 - Document class: `deadmath-paper.cls` (LuaLaTeX via local `.latexmkrc`, series number `CS-DMS-2026-ECDLP-06`).
 - Build command: `cd papers/ec-dlog-golf-06-dual-lattice-modp-and-outer-newton && latexmk -pdflua -interaction=nonstopmode -file-line-error -g main.tex`
-- Measured output: `7` pages (`120341` bytes), `0` hard errors, `0` undefined or multiply-defined labels/citations, `0` hyperref warnings, `0` overfull boxes, `100%` embedded non-Type-3 fonts, all cross-references closed.
-- Source `main.tex`: `24345` bytes, SHA-256 `bc702fb1474318dce7e0b34b8876dc45a40e5ba7e7b8c774ed9d5db0c99c81ab`.
-- Compiled `main.pdf`: SHA-256 `8739dd8ec3a65ac2bea5c9a4323afdf74455c0d167c9bfb837444e9f25e1060a`.
+- Measured output: `7` pages (`121,646` bytes), `0` hard errors, `0` undefined or multiply-defined labels/citations, `0` hyperref warnings, `0` overfull boxes, `100%` embedded non-Type-3 fonts, all cross-references closed.
+- Source `main.tex`: `24,680` bytes, SHA-256 `c613e05360fd4971465c107c7a35798dc5fa18522d3646d3a11a47b9595dcc7b`.
+- Compiled `main.pdf`: SHA-256 `1a56fef6ce98ca206ffa6adc0f5aecd5057620103865e15eed96a23fe4fd8cb1`.

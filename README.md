@@ -2,6 +2,8 @@
 
 Status: preprint release candidate.
 
+Released by **Cypher Stack in collaboration with Freeman Slaughter**.
+
 We release [Algorithmic Reductions, Structural Barriers, and Open Conjectures for Subexponential Elliptic Curve Discrete Logarithms](whitepaper/main.pdf) (`CS-DMS-2026-ECDLP`), synthesizing [fourteen standalone follow-up studies](papers/) (`CS-DMS-2026-ECDLP-01` through `CS-DMS-2026-ECDLP-14`) of Kaiyi Zhang's December 16, 2026 deterministic `L_q[1/2, sqrt(12)]` algorithm (`reference/base-preprint-2026-12-16/`, pinned at commit `50ed6776ed8af0c3823a7fe0f94edb66f8f244a2`).
 
 At `256` bits our modeled operation counts range from `2^701.2` to `2^885.9` bit operations, compared with about `2^128` group operations for square-root search (`Pollard rho` or baby-step giant-step). At `16,384` bits even the larger full radix estimate, `2^7516.3`, falls below the `2^8192` square-root benchmark. These are operation-count model comparisons rather than elapsed-time forecasts.
@@ -9,6 +11,16 @@ At `256` bits our modeled operation counts range from `2^701.2` to `2^885.9` bit
 Zhang estimates a crossover at `122,080` bits without padding and `266,925` bits with padding. In odd characteristic and characteristic two, respectively, our multi-digit block model (omitting the separate `B^15` radix factor) first falls below the square-root benchmark at `8,800` and `8,608` bits on a `32`-bit grid. Counting the full `B^15 Y^12` algebraic factor and allowing single-digit blocks moves those thresholds to `13,728` and `13,472` bits.
 
 We prove a reduction in the rank-`s` lattice cost factor from `2304^s` to `16^s` by summing positive Gaussian masses, along with unconditional structural barriers covering sign recovery by products, linear integration over scales, and isogeny parametrization in single-relation methods. Faster sign recovery, direct vanishing tests in the original finite field, and efficient collection of short relations remain open conjectures.
+
+## Authors and Affiliations
+
+This research is released by **Cypher Stack in collaboration with Freeman Slaughter**:
+
+- **Joshua Babb** (Cypher Stack)
+- **Brandon Goodell** (Cypher Stack and Metropolitan State University of Denver)
+- **Rigo Salazar** (Cypher Stack and New Mexico State University, Las Cruces, NM)
+- **Freeman Slaughter** (University of South Florida)
+- **Luke Szramowski** (Cypher Stack)
 
 ## Quick Start: Verify All 15 Suites and Build the IACR ePrint Bundle
 

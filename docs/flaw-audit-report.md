@@ -2,6 +2,8 @@
 
 Status: complete.
 
+Attribution: Prepared by Cypher Stack in collaboration with Freeman Slaughter (University of South Florida).
+
 ## Ground-Truth Pinning and Scope
 
 - Repository: `https://github.com/kzoacn/math` at commit `50ed6776ed8af0c3823a7fe0f94edb66f8f244a2`
