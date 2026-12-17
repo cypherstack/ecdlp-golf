@@ -6,8 +6,8 @@ Attribution: Released by Cypher Stack in collaboration with Freeman Slaughter. A
 
 ## Deliverables
 
-- Manuscript source: `main.tex` (`36,568` bytes, `0` non-ASCII bytes, `0` prose semicolons, `0` prose em-dashes, SHA-256 `3cf29ac68c39af50a2b0200cc7b49ccf36ad86e393214b855e6f2b922e3e3bd4`).
-- Compiled PDF: `main.pdf` (`8` pages, `159,660` bytes, SHA-256 `306770e762cdbd2c390ef166b89184b0629185dfa15290dcdbee207c0b8603f2`).
+- Manuscript source: `main.tex` (`37,146` bytes, `0` non-ASCII bytes, `0` prose semicolons, `0` prose em-dashes, SHA-256 `8b1ca525555b309979034fe9004aeb4601b6ff22e3a0d510b67c6809861a189b`).
+- Compiled PDF: `main.pdf` (`8` pages, `160,881` bytes, SHA-256 `1bec207fa3ecb1d7ae5d2bfa278e76c85e14c6d45a7d45dd645128503066fafb`).
 - Standalone verification suite: `verify_paper_07.py` (`24,499` bytes, SHA-256 `f48b562e71523ea1dc9c059df3c674a8e936931a797f5ed4f91c2044c9d3ff7cf`).
 
 ## Verification Record
@@ -29,6 +29,6 @@ Attribution: Released by Cypher Stack in collaboration with Freeman Slaughter. A
 
 - Document class: `deadmath-paper.cls` (LuaLaTeX via local `.latexmkrc`, series number `CS-DMS-2026-ECDLP-07`).
 - Build command: `cd papers/ec-dlog-golf-07-modular-form-free-tiers && latexmk -pdflua -interaction=nonstopmode -file-line-error -g main.tex`
-- Measured output: `8` pages (`160,376` bytes), `0` hard errors, `0` undefined or multiply-defined labels/citations, `0` hyperref warnings, `0` overfull boxes, `100%` embedded non-Type-3 fonts (`11/11`), all cross-references closed.
-- Source `main.tex`: `36,903` bytes, SHA-256 `3acb061c61071a005ec4a89c8c08b9a9e551dc28f121ae269ae828d69e818871`.
-- Compiled `main.pdf`: SHA-256 `b1e09da65109ef78fa450667f7e3ca5e0490cfd446462332b5ac6eb0556bf638`.
+- Measured output: `8` pages (`160,881` bytes), `0` hard errors, `0` undefined or multiply-defined labels/citations, `0` hyperref warnings, `0` overfull boxes, `100%` embedded non-Type-3 fonts (`11/11`), all cross-references closed.
+- Source `main.tex`: `37,146` bytes, SHA-256 `8b1ca525555b309979034fe9004aeb4601b6ff22e3a0d510b67c6809861a189b`.
+- Compiled `main.pdf`: SHA-256 `1bec207fa3ecb1d7ae5d2bfa278e76c85e14c6d45a7d45dd645128503066fafb`.

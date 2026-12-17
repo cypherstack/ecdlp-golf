@@ -55,6 +55,6 @@ or citations, zero multiply-defined labels, and zero overfull or underfull boxes
 
 - Document class: `deadmath-paper.cls` (LuaLaTeX via local `.latexmkrc`, series number `CS-DMS-2026-ECDLP-01`).
 - Build command: `cd papers/ec-dlog-golf-01-parallelogram-ties && latexmk -pdflua -interaction=nonstopmode -file-line-error -g main.tex`
-- Measured output: `5` pages (`111,860` bytes), `0` hard errors, `0` undefined or multiply-defined labels/citations, `0` hyperref warnings, `0` overfull boxes, `100%` embedded non-Type-3 fonts, all cross-references closed.
-- Source `main.tex`: `22,008` bytes, SHA-256 `66de7f4e097583e1731dc99f2956d154b021064a051698d2a4ece1de97d2daab`.
-- Compiled `main.pdf`: SHA-256 `2820eb5283b4f4a9100df408cd4883ecc320eb766bc88a59125421eac5c06cee`.
+- Measured output: `5` pages (`112,647` bytes), `0` hard errors, `0` undefined or multiply-defined labels/citations, `0` hyperref warnings, `0` overfull boxes, `100%` embedded non-Type-3 fonts, all cross-references closed.
+- Source `main.tex`: `22,251` bytes, SHA-256 `06b6903e84b0b06cc66bb7e5c569a5449078a70f0dde60b6883a8efa736d2c2f`.
+- Compiled `main.pdf`: SHA-256 `0d37cc2ac1f50e877f063ca33fc0041505bb4265c060eeb00e58be8e93d33ded`.
