@@ -1,13 +1,13 @@
 # Status: Paper 06 (Dual-Lattice Mod-p Shell Weights, Signed-Odd Chains, and Theta-Difference Outer Collapse)
 
-Status: verified and compiled (9 pages, zero errors, zero warnings, zero overfull/underfull boxes).
+Status: verified and compiled (7 pages, zero errors, zero warnings, zero overfull/underfull boxes).
 
 Attribution: Released by Cypher Stack in collaboration with Freeman Slaughter. Authors: Joshua Babb (Cypher Stack), Brandon Goodell (Cypher Stack and Metropolitan State University of Denver), Rigo Salazar (Cypher Stack and New Mexico State University, Las Cruces, NM), Freeman Slaughter (University of South Florida), and Luke Szramowski (Cypher Stack).
 
 ## Deliverables
 
-- Manuscript source: `main.tex` (`24058` bytes, `0` non-ASCII bytes, `0` semicolons, `0` `--`/`---`).
-- Compiled PDF: `main.pdf` (9 pages, SHA-256 `3750b483a7667a79eb7657608f8ec2e3b17bbe8a85fd644e69c1f48c28009eb1`).
+- Manuscript source: `main.tex` (`24,923` bytes, `0` non-ASCII bytes, `0` semicolons, `0` `--`/`---`).
+- Compiled PDF: `main.pdf` (7 pages, SHA-256 `a0a68cdab7803e3f825c895769f6858fc00f010858213b3f8c38ca959aebee28`).
 - Standalone verification suite: `verify_paper_06.py` (SHA-256 `a6ccc0ed903a71ca5a14b151f0203ea69bbbdb510302b47478b977e153e34cae`).
 
 ## Verification Record
@@ -32,6 +32,6 @@ Attribution: Released by Cypher Stack in collaboration with Freeman Slaughter. A
 
 - Document class: `deadmath-paper.cls` (LuaLaTeX via local `.latexmkrc`, series number `CS-DMS-2026-ECDLP-06`).
 - Build command: `cd papers/ec-dlog-golf-06-dual-lattice-modp-and-outer-newton && latexmk -pdflua -interaction=nonstopmode -file-line-error -g main.tex`
-- Measured output: `7` pages (`121,646` bytes), `0` hard errors, `0` undefined or multiply-defined labels/citations, `0` hyperref warnings, `0` overfull boxes, `100%` embedded non-Type-3 fonts, all cross-references closed.
-- Source `main.tex`: `24,680` bytes, SHA-256 `c613e05360fd4971465c107c7a35798dc5fa18522d3646d3a11a47b9595dcc7b`.
-- Compiled `main.pdf`: SHA-256 `1a56fef6ce98ca206ffa6adc0f5aecd5057620103865e15eed96a23fe4fd8cb1`.
+- Measured output: `7` pages (`121,920` bytes), `0` hard errors, `0` undefined or multiply-defined labels/citations, `0` hyperref warnings, `0` overfull boxes, `100%` embedded non-Type-3 fonts, all cross-references closed.
+- Source `main.tex`: `24,923` bytes, SHA-256 `eb54733f4c384abc6c30e69e683ce58ae921ac4792b0ff44d2838af6a36a4f82`.
+- Compiled `main.pdf`: SHA-256 `a0a68cdab7803e3f825c895769f6858fc00f010858213b3f8c38ca959aebee28`.

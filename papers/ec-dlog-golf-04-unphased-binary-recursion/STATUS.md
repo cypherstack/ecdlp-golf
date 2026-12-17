@@ -1,13 +1,13 @@
 # Status: Paper 04 (Binary Coordinate Splitting and Unphased Mass Reduction for Quadratic-Phase Gaussian Sums)
 
-Status: verified and compiled (13 pages, zero errors, zero warnings, zero overfull/underfull boxes).
+Status: verified and compiled (10 pages, zero errors, zero warnings, zero overfull/underfull boxes).
 
 Attribution: Released by Cypher Stack in collaboration with Freeman Slaughter. Authors: Joshua Babb (Cypher Stack), Brandon Goodell (Cypher Stack and Metropolitan State University of Denver), Rigo Salazar (Cypher Stack and New Mexico State University, Las Cruces, NM), Freeman Slaughter (University of South Florida), and Luke Szramowski (Cypher Stack).
 
 ## Deliverables
 
 - Manuscript source: `main.tex` (`0` non-ASCII bytes, `0` semicolons, `0` `--`/`---`).
-- Compiled PDF: `main.pdf` (13 pages, SHA-256 `2d7156c70dd828009d8a1eefe7493d52ac296d10235f8a0681060836e49c4b25`).
+- Compiled PDF: `main.pdf` (10 pages, SHA-256 `536ed85e9f119bf03d7c5f6d8833799aeefc9911a4fd83b50f3d64ece1198234`).
 - Standalone verification suite: `verify_paper_04.py` (SHA-256 `5f4442da10b5f46baff58ce25102cb7d0ddf2d14862865b95dfdb43928f8d520`).
 
 ## Verification Record
@@ -31,6 +31,6 @@ Attribution: Released by Cypher Stack in collaboration with Freeman Slaughter. A
 
 - Document class: `deadmath-paper.cls` (LuaLaTeX via local `.latexmkrc`, series number `CS-DMS-2026-ECDLP-04`).
 - Build command: `cd papers/ec-dlog-golf-04-unphased-binary-recursion && latexmk -pdflua -interaction=nonstopmode -file-line-error -g main.tex`
-- Measured output: `10` pages (`163,384` bytes), `0` hard errors, `0` undefined or multiply-defined labels/citations, `0` hyperref warnings, `0` overfull boxes, `100%` embedded non-Type-3 fonts, all cross-references closed.
-- Source `main.tex`: `39,843` bytes, SHA-256 `a2edc328a79be6fc06e01bc9ccd975c07cf73f4a92c5df6e8d8a6e77606abaa4`.
-- Compiled `main.pdf`: SHA-256 `0a88849adec86b74888a940161100c0a1e79b603eaa73fd1c0e3c843d88d91bd`.
+- Measured output: `10` pages (`162,796` bytes), `0` hard errors, `0` undefined or multiply-defined labels/citations, `0` hyperref warnings, `0` overfull boxes, `100%` embedded non-Type-3 fonts, all cross-references closed.
+- Source `main.tex`: `40,086` bytes, SHA-256 `1b7b3d8614cbdf531ce11d1baa8f1027534a0c2a594cfeb3e2778df192f8d1d7`.
+- Compiled `main.pdf`: SHA-256 `536ed85e9f119bf03d7c5f6d8833799aeefc9911a4fd83b50f3d64ece1198234`.

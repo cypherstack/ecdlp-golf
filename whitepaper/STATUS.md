@@ -10,8 +10,8 @@ Standalone 28-page Dead Math Society synthesis whitepaper (`main.tex` -> `main.p
 
 ## Deliverables
 
-- `main.tex`: Dead Math Society LuaLaTeX class (`deadmath-paper.cls`, `10pt` TeX Gyre Pagella, `135,693` bytes, SHA-256 `621dfb52f9460b6f1d55e9aaf1af0a715214f09def696c9625af97e29f0b3f77`, plain ASCII, zero prose semicolons, zero prose em-dashes, pure mathematics, algorithms, and computational complexity terminology).
-- `main.pdf`: `28` pages (`367,667` bytes, US Letter `612 x 792 pts`, SHA-256 `d034a8a12002bf114c9b252c7e8080b24a42600cf55d3cc75a8bf47d6e381780`), `0` hard errors, `0` undefined or multiply-defined labels/citations, `0` hyperref warnings, `0` overfull boxes, `0` underfull boxes, `11/11` embedded subsetted non-Type-3 fonts, all cross-references closed (`77` labels, `265` refs, `129` cites, `20` bibitems), rendered pages visually inspected.
+- `main.tex`: Dead Math Society LuaLaTeX class (`deadmath-paper.cls`, `10pt` TeX Gyre Pagella, `135,936` bytes, SHA-256 `4a6d7a09b3c2451dfbd7d4bb116106731fed6269027fdc7035570423f7c8dc2c`, plain ASCII, zero prose semicolons, zero prose em-dashes, pure mathematics, algorithms, and computational complexity terminology).
+- `main.pdf`: `28` pages (`367,550` bytes, US Letter `612 x 792 pts`, SHA-256 `f9f0a9c5162e77ce1cc9a2d88e68e12b0076e0190bfb37a72f1a82d087895474`), `0` hard errors, `0` undefined or multiply-defined labels/citations, `0` hyperref warnings, `0` overfull boxes, `0` underfull boxes, `11/11` embedded subsetted non-Type-3 fonts, all cross-references closed (`77` labels, `265` refs, `129` cites, `20` bibitems), rendered pages visually inspected.
 - `.latexmkrc`: local LuaLaTeX configuration (`$pdf_mode = 4`) resolving `../templates/dead-math-paper//` so `latexmk -pdflua -interaction=nonstopmode -file-line-error -g main.tex` builds cleanly out of the box.
 - `verify_whitepaper.py`: Standalone Python 3 + `numpy` verification suite (`6/6` checks passing, `10/10` deliberate mutants rejected).
 

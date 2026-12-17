@@ -62,6 +62,6 @@ or citations, zero multiply-defined labels, and zero overfull or underfull boxes
 
 - Document class: `deadmath-paper.cls` (LuaLaTeX via local `.latexmkrc`, series number `CS-DMS-2026-ECDLP-02`).
 - Build command: `cd papers/ec-dlog-golf-02-shift-collapse && latexmk -pdflua -interaction=nonstopmode -file-line-error -g main.tex`
-- Measured output: `9` pages (`146,201` bytes), `0` hard errors, `0` undefined or multiply-defined labels/citations, `0` hyperref warnings, `0` overfull boxes, `100%` embedded non-Type-3 fonts, all cross-references closed.
-- Source `main.tex`: `36,450` bytes, SHA-256 `ca8d3a96b35e7b8bdd42266feeff644038bc938ad1cca5cf34e6bb7ddaf9f27e`.
-- Compiled `main.pdf`: SHA-256 `d4c589f7c8a4a8dd33d1c4689d1f8cf2da9523a0d04f58c771bbb17319431d5f`.
+- Measured output: `9` pages (`146,409` bytes), `0` hard errors, `0` undefined or multiply-defined labels/citations, `0` hyperref warnings, `0` overfull boxes, `100%` embedded non-Type-3 fonts, all cross-references closed.
+- Source `main.tex`: `36,693` bytes, SHA-256 `bdc0645b4cf9920d30f02ab8d5f5a303acf2ab52005f173f488f02e5922b1735`.
+- Compiled `main.pdf`: SHA-256 `c26fa4706fa2997346db19ee2c621cd0cd685bc043850691e0ddfd58a0085a7b`.
