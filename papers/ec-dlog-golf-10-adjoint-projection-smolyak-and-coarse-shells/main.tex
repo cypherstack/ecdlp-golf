@@ -455,8 +455,9 @@ overall reduction), while at $n=256$ bits the unified schedule runs in
 $2^{732.6}$ operations ($-20.0$ bits ops and $-52.5$ bits RAM below
 \cite[Proposition~4.2]{paper09}), saving $251.8$ bits of operations and
 $453.1$ bits of RAM at $n=16{,}384$ bits. Because $m=2$ coarse shells add
-$20d$ Appendix~A variables, $m=0$ Smolyak Tier~3 dominates below
-$n\approx 50{,}000$ bits, while $m\ge 2$ wins asymptotically ($c\le 6.000$).
+$20d$ Appendix~A variables ($80d$ bits per block at $16^s$), $m=0$ Smolyak
+Tier~3 dominates below $\log_2 n\approx 206.4$ ($n\approx 2^{206}$ bits),
+while $m\ge 2$ wins asymptotically ($c\le 6.000$).
 \end{proposition}
 
 \begin{table}[ht]

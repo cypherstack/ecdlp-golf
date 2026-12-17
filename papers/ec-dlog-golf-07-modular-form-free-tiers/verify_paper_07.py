@@ -132,11 +132,15 @@ def check_prop_2_3_theta_splits():
         r2 = math.ceil(2.0 / theta - 1e-12)
         n_int = 1 + 4 * (r1 - 1) + (r2 - 1)
         beta = 0.5 * n_int
-        c2_fp = 4.0 * (2.0 + 5.0 * theta) * beta
-        c2_ext = 4.0 * (2.0 + 6.0 * theta) * beta
+        alpha_fp = (6.0 + 3.0 * theta) if theta >= 1.0 else (2.0 + 5.0 * theta)
+        alpha_ext = (8.0 + 3.0 * theta) if theta >= 1.0 else (2.0 + 6.0 * theta)
+        c2_fp = 4.0 * alpha_fp * beta
+        c2_ext = 4.0 * alpha_ext * beta
         vals[theta] = (c2_fp, c2_ext)
     assert abs(vals[2.0][0] - 24.0) < 1e-12
     assert abs(vals[2.0][1] - 28.0) < 1e-12
+    assert abs(vals[1.0][0] - 36.0) < 1e-12
+    assert abs(vals[1.0][1] - 44.0) < 1e-12
     for theta, (c2_fp, c2_ext) in vals.items():
         if theta < 2.0:
             assert c2_fp > vals[2.0][0] and c2_ext > vals[2.0][1]

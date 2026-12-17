@@ -300,27 +300,38 @@ $(l_\nu,\nu_\nu,k_\nu)$ ($d$ triples of sizes $\DS Y$, $\DS Y$, $\DS Y^2$) in
 base $M=Y^\theta$ ($0<\theta\le 2$) with $r_1=\lceil 1/\theta\rceil$ digits for
 size-$Y$ variables and $r_2=\lceil 2/\theta\rceil$ digits for $k_\nu$, while
 constraining low digits by affine intervals, yields
-$N_{\mathrm{int}}=(1+4(r_1-1)+(r_2-1))d$ intervals with $\beta=N_{\mathrm{int}}/(2d)$ and
-$Y$-exponent $\alpha_{\F_p}(\theta)=2+5\theta$ (over $\F_p$ or $p\le\DS$) or
-$\alpha_{\mathrm{ext}}(\theta)=2+6\theta$ (over large-$p$ $\F_{p^m}$). Both
-$c_{\F_p}(\theta)=2\sqrt{\alpha_{\F_p}(\theta)\beta(\theta)}$ and
-$c_{\mathrm{ext}}(\theta)=2\sqrt{\alpha_{\mathrm{ext}}(\theta)\beta(\theta)}$ attain
-their unique minimum at unsplit $\theta=2$, giving $\sqrt{24}$ and $\sqrt{28}$
-respectively.
+$N_{\mathrm{int}}=(1+4(r_1-1)+(r_2-1))d$ intervals with $\beta=N_{\mathrm{int}}/(2d)$.
+Even under the optimistic linear-exponent lower bound
+$\alpha_{\F_p}^{\mathrm{lin}}(\theta)=2+5\theta$ (or
+$\alpha_{\mathrm{ext}}^{\mathrm{lin}}(\theta)=2+6\theta$), and a fortiori under
+the exact quadratic-$E(z)$ exponent $\alpha_{\F_p}(\theta)=6+3\theta$
+($\alpha_{\mathrm{ext}}(\theta)=8+3\theta$) on $\theta\in[1,2]$ where
+$T_{l_\mu}=\binom{l_\mu}{2}=\Theta(Y^2)$ keeps auxiliary work at $\DS Y^4$
+(or $\DS Y^6$), both $c_{\F_p}(\theta)=2\sqrt{\alpha_{\F_p}(\theta)\beta(\theta)}$
+and $c_{\mathrm{ext}}(\theta)=2\sqrt{\alpha_{\mathrm{ext}}(\theta)\beta(\theta)}$
+attain their unique minimum at unsplit $\theta=2$, giving $\sqrt{24}$ and
+$\sqrt{28}$ respectively.
 \end{proposition}
 
 \begin{proof}
-With digit size $M=Y^\theta$, we have $J_{0,r}\le\DS Y^\theta$,
-$N_0=K J_0\le\DS Y^{2+\theta}$, $L'_{\mathrm{ball}}\le\DS Y^{2\theta}$, and
-auxiliary prime/extension-field work $\DS Y^{2\theta}$ (for $\F_p$ or
-$p\le\DS$) or $\DS Y^{3\theta}$ (for large-$p$ $\F_{p^m}$), giving
-$\alpha_{\F_p}=2+5\theta$ and $\alpha_{\mathrm{ext}}=2+6\theta$. At $\theta=2$,
-$r_1=r_2=1$, $\beta=1/2$, and $4\alpha_{\F_p}\beta=24$,
-$4\alpha_{\mathrm{ext}}\beta=28$. At $\theta=1$ (splitting only $k_\nu=k_0+Yk_1$),
-$r_1=1$, $r_2=2$, $\beta=1$, and $4\alpha_{\F_p}\beta=28>24$,
-$4\alpha_{\mathrm{ext}}\beta=32>28$. For any $\theta<1$, $r_1\ge 2$ and $r_2\ge 3$,
-so $N_{\mathrm{int}}\ge 7d$ ($\beta\ge 7/2$) and $\alpha_{\F_p}>2$, whence
-$4\alpha_{\F_p}\beta>28>24$ and $4\alpha_{\mathrm{ext}}\beta>28$.
+With digit size $M=Y^\theta$, the linear unit powers satisfy
+$J_{0,r}\le\DS Y^\theta$, giving $N_0=K J_0\le\DS Y^{2+\theta}$ and ellipsoid
+period $L'_{\mathrm{ball}}\le\DS Y^{2\theta}$. On $\theta\in[1,2]$, the
+quadratic $t$-exponent $E(z)$ retains $T_{l_\mu}=\binom{l_\mu}{2}=\Theta(Y^2)$
+and $\nu_\nu k_0=\Theta(Y^2)$, so the scalar-node height/degree weight remains
+$W=\Theta(Y^2)$ and auxiliary prime/extension-field work remains $\DS Y^4$ (for
+$\F_p$ or $p\le\DS$) or $\DS Y^6$ (for large-$p$ $\F_{p^m}$), yielding
+$\alpha_{\F_p}(\theta)=6+3\theta$ and $\alpha_{\mathrm{ext}}(\theta)=8+3\theta$
+(strictly exceeding the linear-only lower bounds $2+5\theta$ and $2+6\theta$
+for every $\theta<2$). At $\theta=2$, $r_1=r_2=1$, $\beta=1/2$, and
+$4\alpha_{\F_p}\beta=24$, $4\alpha_{\mathrm{ext}}\beta=28$. At $\theta=1$
+(splitting $k_\nu=k_0+Yk_1$), $r_1=1$, $r_2=2$, $\beta=1$, and
+$\alpha_{\F_p}(1)=9$ gives $4\alpha_{\F_p}\beta=36>24$ (and
+$\alpha_{\mathrm{ext}}(1)=11$ gives $4\alpha_{\mathrm{ext}}\beta=44>28$, and even
+the optimistic linear lower bound $2+5\theta$ gives $28>24$ and $32>28$). For
+any $\theta<1$, $r_1\ge 2$ and $r_2\ge 3$, so $N_{\mathrm{int}}\ge 7d$
+($\beta\ge 7/2$) and $\alpha_{\F_p}>2$, whence $4\alpha_{\F_p}\beta>28>24$ and
+$4\alpha_{\mathrm{ext}}\beta>28$.
 \end{proof}
 
 \section{Small-characteristic \texorpdfstring{$\F_{p^r}$}{F_{p^r}} zero-CRT reconstruction}

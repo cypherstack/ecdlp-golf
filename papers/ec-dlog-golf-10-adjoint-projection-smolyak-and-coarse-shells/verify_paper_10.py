@@ -446,6 +446,8 @@ def best_ops_unified(n: int, alpha_y: float, beta_d: float, s_d_mult: float) -> 
 
 
 def find_rho_crossover(alpha_y: float, beta_d: float, s_d_mult: float, hi: int = 20000) -> int:
+    ops_hi, _ = best_ops_unified(hi, alpha_y, beta_d, s_d_mult)
+    assert ops_hi <= hi / 2.0, f"Upper bracket hi={hi} does not cross n/2: ops={ops_hi:.1f} > {hi/2.0:.1f}"
     lo = 64
     while hi - lo > 32:
         mid = ((lo + hi) // 2 // 32) * 32
@@ -460,11 +462,14 @@ def find_rho_crossover(alpha_y: float, beta_d: float, s_d_mult: float, hi: int =
 def check_6_scorecard():
     cross_p09 = find_rho_crossover(12.0, 1.25, 5.0)
     cross_p10_m0 = find_rho_crossover(12.0, 1.00, 5.0)
-    # m=2 coarse shell adds 2 levels on l,nu (4d*2? Wait: h_0<=2d+1 has m=2 levels of (v,w) -> 4*2d=8d,
-    # h_1<=d has (g_m=2) levels for l, (2m=4) levels for (nu,k) -> 2*(2+4)d = 12d => s_d_mult = 20d + 5d = 25d)
-    # Honest variable count for m=2 coarse shells on all angles (Paper 06 chain):
-    # h_0=2d ordinary l (2 levels * 2 vars = 4*2d = 8d) + h_1=d quotients (3*2 levels * 2 vars = 12d) + 5d top = 25d.
+    # m=2 coarse shells add 20d variables (80d bits at 16^s), so rho crossover sits above 20,000b
+    # and m=2 overtakes m=0 only when 9*(log2 n + 113.585) <= 12*(log2 n + 33.585), i.e., log2 n >= 206.4.
     cross_p10_m2 = find_rho_crossover(9.0, 1.00, 25.0, hi=25000)
+    ops_50k_m0, _ = best_ops_unified(50000, 12.0, 1.00, 5.0)
+    ops_50k_m2, _ = best_ops_unified(50000, 9.0, 1.00, 25.0)
+    assert ops_50k_m0 < ops_50k_m2, f"Expected m=0 < m=2 at n=50k: {ops_50k_m0:.1f} vs {ops_50k_m2:.1f}"
+    log2_n_m2_overtake = (9.0 * 113.585 - 12.0 * 33.585) / 3.0
+    assert 206.0 < log2_n_m2_overtake < 207.0
     ops_256_p09, _ = best_ops_unified(256, 12.0, 1.25, 5.0)
     ops_256_p10, _ = best_ops_unified(256, 12.0, 1.00, 5.0)
     ops_16k_p09, _ = best_ops_unified(16384, 12.0, 1.25, 5.0)
