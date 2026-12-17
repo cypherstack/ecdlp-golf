@@ -4,7 +4,7 @@ Algorithmic Reductions, Structural Barriers, and Open Conjectures for
 Subexponential Elliptic Curve Discrete Logarithms.
 
 Dependencies: Python 3 standard library and numpy only.
-Runs all 6 verification checks and rejects all 10 red-witness mutants by default
+Runs all 7 verification checks and rejects all 14 red-witness mutants by default
 (and accepts --red for uniform harness compatibility).
 """
 
@@ -233,6 +233,8 @@ def _eval_tier3_bits(
     char2: bool,
     safe_g2: bool,
     lat_bits: float,
+    beta_win: float = 1.0,
+    rank_mult: float = 4.0,
 ) -> float:
     b_log2 = math.pi / (2.0 * math.log(2.0))
     rho_2 = b_log2 + math.sqrt(b_log2 * b_log2 + 1.0)
@@ -256,8 +258,8 @@ def _eval_tier3_bits(
             q_outer = 2.0 * math.log2(a_n) + 2.0 * log2_b + math.log2(max(1.0, log2_b))
             br = max(0.0, a_n + d - 3.0)
             par = 0.0 if char2 else float(max(0, d - 2))
-            win = 1.0 * d * math.log2(n) - (glob_save + _y2k_binom_save(g_n, b_extra_k)) * d
-            tot = alpha_y * log2_y + b_exp * log2_b + win + q_outer + br + sl + par + lat_bits * (a_n + 4.0 * d)
+            win = beta_win * d * math.log2(n) - (beta_win * glob_save + _y2k_binom_save(g_n, b_extra_k)) * d
+            tot = alpha_y * log2_y + b_exp * log2_b + win + q_outer + br + sl + par + lat_bits * (a_n + rank_mult * d)
             if tot < best:
                 best = tot
     return best
@@ -345,8 +347,42 @@ def check_3_global_smolyak_and_scoreboard(mutant: str | None = None):
         max_err = max(max_err, abs(approx - truth))
     assert max_err < 1e-10, f"M6_undersized_smolyak_level: max_err={max_err:.3e}"
 
+    # Coupled multi-point lattice sum over z in {-1, 0, 1}^4 (non-separable 3-way target)
+    z_grid = np.array(
+        [[z0, z1, z2, z3] for z0 in (-1, 0, 1) for z1 in (-1, 0, 1) for z2 in (-1, 0, 1) for z3 in (-1, 0, 1)],
+        dtype=float,
+    )
+    wz = np.exp(-0.25 * np.sum(z_grid * z_grid, axis=1))
+    x1_z = 2.0 + 0.9 * z_grid[:, 0] + 0.7 * z_grid[:, 1]
+    x2_z = 5.0 + 2.2 * z_grid[:, 0] - 1.8 * z_grid[:, 2]
+    x3_z = 9.0 - 3.5 * z_grid[:, 1] + 3.2 * z_grid[:, 2] + 1.5 * z_grid[:, 3]
+    truth_lat = sum(
+        float(wz[k])
+        * (F_flt(float(x1_z[k])) - F_flt(float(x1_z[k]) / L_val))
+        * (F_flt(float(x2_z[k])) - F_flt(float(x2_z[k]) / L_val))
+        * (F_flt(float(x3_z[k])) - F_flt(float(x3_z[k]) / L_val))
+        for k in range(len(wz))
+    )
+    G1 = two_gauss(u_nodes[:, None] * x1_z[None, :])
+    G2 = two_gauss(u_nodes[:, None] * x2_z[None, :])
+    G3 = two_gauss(u_nodes[:, None] * x3_z[None, :])
+    idx_arr = np.array(list(W_map.keys()), dtype=int)
+    w_arr = np.array(list(W_map.values()), dtype=float)
+    node_vals = np.einsum("k,pk,pk,pk->p", wz, G1[idx_arr[:, 0]], G2[idx_arr[:, 1]], G3[idx_arr[:, 2]])
+    approx_lat = float(np.dot(w_arr, node_vals))
+    lat_err = abs(approx_lat - truth_lat)
+    assert lat_err < 1e-10, f"M6_undersized_smolyak_level: coupled lat_err={lat_err:.3e}"
+    max_err = max(max_err, lat_err)
+
     if mutant is not None:
         return M_unif, max_err, None
+
+    # Confirm non-separability of the coupled 3-way target tensor (rank-1 fit fails)
+    sub_idx = np.linspace(0, len(u_nodes) - 1, 12, dtype=int)
+    S_tensor = np.einsum("k,ak,bk,ck->abc", wz, G1[sub_idx], G2[sub_idx], G3[sub_idx])
+    sv_m1 = np.linalg.svd(S_tensor.reshape(len(sub_idx), -1), compute_uv=False)
+    rank1_rel_err = math.sqrt(max(0.0, 1.0 - (sv_m1[0] ** 2) / float(np.sum(sv_m1 ** 2))))
+    assert rank1_rel_err > 0.05, f"Expected non-separable coupled tensor, got rank1_rel_err={rank1_rel_err:.4f}"
 
     # Verified proved scoreboard (16^s, alpha=12)
     xo_g2_odd = _find_crossover(lambda n: _eval_tier3_bits(n, 12.0, 0.0, False, True, 4.0))
@@ -653,6 +689,419 @@ def check_6_document_hygiene_and_page_limit():
     return "CLEAN", pages
 
 
+# ---------------------------------------------------------------------------
+# Check 7: Revision 1.1 Refinements & Counterexamples (Pade, Hermite, theta=1,
+#          Annihilator Multiplier L(v), Siegel Saddle, and 256-bit Ceiling)
+# ---------------------------------------------------------------------------
+def _gf256_mul(a: int, b: int) -> int:
+    res = 0
+    while b:
+        if b & 1:
+            res ^= a
+        a <<= 1
+        if a & 0x100:
+            a ^= 0x11D
+        b >>= 1
+    return res
+
+
+def _gf256_pow(a: int, e: int) -> int:
+    res = 1
+    while e:
+        if e & 1:
+            res = _gf256_mul(res, a)
+        a = _gf256_mul(a, a)
+        e >>= 1
+    return res
+
+
+def _gf256_inv(a: int) -> int:
+    assert a != 0
+    return _gf256_pow(a, 254)
+
+
+def _poly_trim(p: list[int]) -> list[int]:
+    out = list(p)
+    while len(out) > 1 and out[-1] == 0:
+        out.pop()
+    return out
+
+
+def _poly_deg(p: list[int]) -> int:
+    t = _poly_trim(p)
+    return -1 if (len(t) == 1 and t[0] == 0) else (len(t) - 1)
+
+
+def _poly_mul_modp(a: list[int], b: list[int], p: int, trunc: int | None = None) -> list[int]:
+    n_out = (len(a) + len(b) - 1) if trunc is None else min(len(a) + len(b) - 1, trunc)
+    out = [0] * n_out
+    for i, ai in enumerate(a):
+        if ai == 0 or i >= n_out:
+            continue
+        lim = min(len(b), n_out - i)
+        for j in range(lim):
+            out[i + j] = (out[i + j] + ai * b[j]) % p
+    return out if trunc is not None else _poly_trim(out)
+
+
+def _poly_pow_modp(a: list[int], e: int, p: int, trunc: int | None = None) -> list[int]:
+    res = [1]
+    base = list(a)
+    while e > 0:
+        if e & 1:
+            res = _poly_mul_modp(res, base, p, trunc=trunc)
+        e >>= 1
+        if e:
+            base = _poly_mul_modp(base, base, p, trunc=trunc)
+    return res
+
+
+def _poly_mul_gf256(a: list[int], b: list[int], trunc: int | None = None) -> list[int]:
+    n_out = (len(a) + len(b) - 1) if trunc is None else min(len(a) + len(b) - 1, trunc)
+    out = [0] * n_out
+    for i, ai in enumerate(a):
+        if ai == 0 or i >= n_out:
+            continue
+        lim = min(len(b), n_out - i)
+        for j in range(lim):
+            out[i + j] ^= _gf256_mul(ai, b[j])
+    return out if trunc is not None else _poly_trim(out)
+
+
+def _poly_pow_gf256(a: list[int], e: int, trunc: int | None = None) -> list[int]:
+    res = [1]
+    base = list(a)
+    while e > 0:
+        if e & 1:
+            res = _poly_mul_gf256(res, base, trunc=trunc)
+        e >>= 1
+        if e:
+            base = _poly_mul_gf256(base, base, trunc=trunc)
+    return res
+
+
+def _solve_linear_modp(mat: list[list[int]], rhs: list[int], p: int) -> list[int] | None:
+    m = len(mat)
+    if m == 0:
+        return []
+    aug = [row[:] + [rhs[i] % p] for i, row in enumerate(mat)]
+    for col in range(m):
+        piv = None
+        for r in range(col, m):
+            if aug[r][col] % p != 0:
+                piv = r
+                break
+        if piv is None:
+            return None
+        aug[col], aug[piv] = aug[piv], aug[col]
+        inv_p = pow(aug[col][col], p - 2, p)
+        aug[col] = [(x * inv_p) % p for x in aug[col]]
+        for r in range(m):
+            if r != col and aug[r][col] != 0:
+                f = aug[r][col]
+                aug[r] = [(aug[r][c] - f * aug[col][c]) % p for c in range(m + 1)]
+    return [aug[i][m] for i in range(m)]
+
+
+def _solve_linear_gf256(mat: list[list[int]], rhs: list[int]) -> list[int] | None:
+    m = len(mat)
+    if m == 0:
+        return []
+    aug = [row[:] + [rhs[i]] for i, row in enumerate(mat)]
+    for col in range(m):
+        piv = None
+        for r in range(col, m):
+            if aug[r][col] != 0:
+                piv = r
+                break
+        if piv is None:
+            return None
+        aug[col], aug[piv] = aug[piv], aug[col]
+        inv_p = _gf256_inv(aug[col][col])
+        aug[col] = [_gf256_mul(x, inv_p) for x in aug[col]]
+        for r in range(m):
+            if r != col and aug[r][col] != 0:
+                f = aug[r][col]
+                aug[r] = [aug[r][c] ^ _gf256_mul(f, aug[col][c]) for c in range(m + 1)]
+    return [aug[i][m] for i in range(m)]
+
+
+def _pade_unit_modp(V: list[int], K: int, L: int, p: int) -> tuple[list[int], list[int]] | None:
+    M = K - L
+    if M == 0:
+        return _poly_trim(V[: K + 1]), [1]
+    mat = []
+    rhs = []
+    for k in range(L + 1, K + 1):
+        row = [(V[k - j] if 0 <= k - j < len(V) else 0) % p for j in range(1, M + 1)]
+        mat.append(row)
+        rhs.append((-V[k]) % p)
+    sol = _solve_linear_modp(mat, rhs, p)
+    if sol is None:
+        return None
+    B = [1] + sol
+    A = _poly_mul_modp(B, V, p, trunc=K + 1)
+    assert all(x == 0 for x in A[L + 1 :])
+    return _poly_trim(A[: L + 1]), _poly_trim(B)
+
+
+def _pade_unit_gf256(V: list[int], K: int, L: int) -> tuple[list[int], list[int]] | None:
+    M = K - L
+    if M == 0:
+        return _poly_trim(V[: K + 1]), [1]
+    mat = []
+    rhs = []
+    for k in range(L + 1, K + 1):
+        row = [V[k - j] if 0 <= k - j < len(V) else 0 for j in range(1, M + 1)]
+        mat.append(row)
+        rhs.append(V[k])
+    sol = _solve_linear_gf256(mat, rhs)
+    if sol is None:
+        return None
+    B = [1] + sol
+    A = _poly_mul_gf256(B, V, trunc=K + 1)
+    assert all(x == 0 for x in A[L + 1 :])
+    return _poly_trim(A[: L + 1]), _poly_trim(B)
+
+
+def _rank_modp(mat: list[list[int]], p: int) -> int:
+    rows = [r[:] for r in mat]
+    n_r = len(rows)
+    n_c = len(rows[0]) if n_r else 0
+    rank = 0
+    for col in range(n_c):
+        piv = None
+        for r in range(rank, n_r):
+            if rows[r][col] % p != 0:
+                piv = r
+                break
+        if piv is None:
+            continue
+        rows[rank], rows[piv] = rows[piv], rows[rank]
+        inv_p = pow(rows[rank][col], p - 2, p)
+        rows[rank] = [(x * inv_p) % p for x in rows[rank]]
+        for r in range(n_r):
+            if r != rank and rows[r][col] != 0:
+                f = rows[r][col]
+                rows[r] = [(rows[r][c] - f * rows[rank][c]) % p for c in range(n_c)]
+        rank += 1
+    return rank
+
+
+def check_7_audit_refinements_and_counterexamples(mutant: str | None = None):
+    # (a) Unit-denominator Pade positivization over F_10007 and GF(2^8), plus lacunary Hankel failure
+    p = 10007
+    K, J = 24, 5
+    V_fp = [1] + [pow(5, k * k + 3 * k + 1, p) for k in range(1, K + 1)]
+    for L in (0, 6, 12, 18, 24):
+        res = _pade_unit_modp(V_fp, K, L, p)
+        assert res is not None
+        A, B = res
+        C_const = _poly_mul_modp(_poly_pow_modp(V_fp, J, p, K + 1), _poly_pow_modp(B, 2 * J, p, K + 1), p, K + 1)
+        V_inv = [1]
+        # Compute V_fp^{-1} mod t^{K+1}
+        inv_s = [0] * (K + 1)
+        inv_s[0] = 1
+        for k in range(1, K + 1):
+            inv_s[k] = (-sum(V_fp[j] * inv_s[k - j] for j in range(1, k + 1))) % p
+        V_inv = inv_s
+        max_d = -1
+        for P_exp in range(-J, J + 1):
+            lhs = _poly_mul_modp(_poly_pow_modp(A, P_exp + J, p), _poly_pow_modp(B, J - P_exp, p), p)
+            max_d = max(max_d, _poly_deg(lhs))
+            vp = _poly_pow_modp(V_fp, P_exp, p, K + 1) if P_exp >= 0 else _poly_pow_modp(V_inv, -P_exp, p, K + 1)
+            rhs = _poly_mul_modp(vp, C_const, p, K + 1)
+            assert _poly_trim(lhs[: K + 1]) == _poly_trim(rhs[: K + 1])
+        assert max_d == K * J + J * abs(2 * L - K)
+
+    V_gf = [1] + [((11 * k + 5) % 255) + 1 for k in range(1, K + 1)]
+    res_gf = _pade_unit_gf256(V_gf, K, 12)
+    assert res_gf is not None
+    A_gf, B_gf = res_gf
+    for P_exp in range(-J, J + 1):
+        lhs_gf = _poly_mul_gf256(_poly_pow_gf256(A_gf, P_exp + J), _poly_pow_gf256(B_gf, J - P_exp))
+        assert _poly_deg(lhs_gf) == 120
+
+    # Lacunary discriminant series Lambda(t) = prod_{a>=1}(1-t^a)^3 mod 3 at K=24 fails L=12 over every F_{3^r}
+    lam_f3 = [1] + [0] * K
+    for a_idx in range(1, K + 1):
+        fac = [0] * (a_idx + 1)
+        fac[0] = 1
+        fac[a_idx] = 2  # -1 mod 3
+        for _ in range(3):
+            lam_f3 = _poly_mul_modp(lam_f3, fac, 3, trunc=K + 1)
+    mid_lam = _pade_unit_modp(lam_f3, K, 12, 3)
+    if mutant == "M11_assume_mid_pade_always_exists":
+        assert mid_lam is not None, "M11_assume_mid_pade_always_exists: Lambda(t) mod 3 has singular [12/12] Hankel"
+        return None
+    assert mid_lam is None
+    assert _pade_unit_modp(lam_f3, K, 9, 3) is not None
+    assert _pade_unit_modp(lam_f3, K, 15, 3) is not None
+    assert _pade_unit_modp(lam_f3, K, 24, 3) is not None
+
+    # Lacunary 1 + t^8 fails every interior 0 < L < 8
+    v_gap = [1, 0, 0, 0, 0, 0, 0, 0, 1]
+    for L_in in range(1, 8):
+        assert _pade_unit_modp(v_gap, 8, L_in, 3) is None
+    assert _pade_unit_modp(v_gap, 8, 8, 3) is not None
+
+    # (b) Method-independent Hermite lower bound M >= N_0 - K
+    N0_h, K_h = 16, 5
+    # 5 distinct nonzero nodes of multiplicity 2 -> M = 10 = N_0 - K - 1
+    lam_h = [1]
+    for node in (1, 2, 3, 4, 5):
+        lin = [(-node) % p, 1]
+        lam_h = _poly_mul_modp(lam_h, _poly_mul_modp(lin, lin, p), p)
+    assert _poly_deg(lam_h) == N0_h - K_h - 1 and lam_h[0] != 0
+    n_null = N0_h - _poly_deg(lam_h)
+    proj_cols = []
+    for j in range(n_null):
+        shifted = ([0] * j + lam_h)[: K_h + 1]
+        shifted += [0] * (K_h + 1 - len(shifted))
+        proj_cols.append(shifted)
+    proj_mat = [[proj_cols[c][r] for c in range(n_null)] for r in range(K_h + 1)]
+    hermite_rank = _rank_modp(proj_mat, p)
+    if mutant == "M12_subfloor_hermite_recovery":
+        assert hermite_rank < K_h + 1, "M12_subfloor_hermite_recovery: nullspace surjects onto k[t]/(t^{K+1})"
+        return None
+    assert hermite_rank == K_h + 1
+
+    # (c) Quadratic-E(z) floor on theta=1 digit split (alpha=9, beta=2, s=a+5d)
+    Y_chk = 16
+    quad_peak = Y_chk * (Y_chk - 1) // 2 + Y_chk * (Y_chk - 1)
+    if mutant == "M13_theta1_alpha7_quadratic_leak":
+        assert quad_peak <= 4 * Y_chk, f"M13_theta1_alpha7_quadratic_leak: quadratic E(z) peak {quad_peak} > {4 * Y_chk}"
+        return None
+    assert quad_peak > 4 * Y_chk
+    v256_th1_o = _eval_tier3_bits(256, 9.0, 0.0, False, True, 4.0, beta_win=2.0, rank_mult=5.0)
+    v256_th1_c = _eval_tier3_bits(256, 9.0, 0.0, True, True, 4.0, beta_win=2.0, rank_mult=5.0)
+    xo_th1_o = _find_crossover(lambda n: _eval_tier3_bits(n, 9.0, 0.0, False, True, 4.0, beta_win=2.0, rank_mult=5.0))
+    xo_th1_c = _find_crossover(lambda n: _eval_tier3_bits(n, 9.0, 0.0, True, True, 4.0, beta_win=2.0, rank_mult=5.0))
+    assert abs(v256_th1_o - 714.6) < 0.15 and abs(v256_th1_c - 708.6) < 0.15
+    assert (xo_th1_o, xo_th1_c) == (9888, 9728)
+
+    # (d) Exact annihilator unit-multiplier identity on E: y^2 = x^3 + 2x + 1 over F_10007 at P=(1, 2)
+    A_ec, B_ec, xP, yP = 2, 1, 1, 2
+    assert (yP * yP - (xP ** 3 + A_ec * xP + B_ec)) % p == 0
+    inv2y = pow((2 * yP) % p, p - 2, p)
+    psi: dict[int, int] = {
+        0: 0,
+        1: 1,
+        2: (2 * yP) % p,
+        3: (3 * xP ** 4 + 6 * A_ec * xP ** 2 + 12 * B_ec * xP - A_ec ** 2) % p,
+        4: (4 * yP * (xP ** 6 + 5 * A_ec * xP ** 4 + 20 * B_ec * xP ** 3 - 5 * A_ec ** 2 * xP ** 2 - 4 * A_ec * B_ec * xP - 8 * B_ec ** 2 - A_ec ** 3)) % p,
+    }
+
+    def get_psi(m_idx: int) -> int:
+        if m_idx < 0:
+            return (-get_psi(-m_idx)) % p
+        if m_idx in psi:
+            return psi[m_idx]
+        if m_idx % 2 == 1:
+            k = (m_idx - 1) // 2
+            val = (get_psi(k + 2) * pow(get_psi(k), 3, p) - get_psi(k - 1) * pow(get_psi(k + 1), 3, p)) % p
+        else:
+            k = m_idx // 2
+            val = (
+                get_psi(k)
+                * (get_psi(k + 2) * pow(get_psi(k - 1), 2, p) - get_psi(k - 2) * pow(get_psi(k + 1), 2, p))
+                * inv2y
+            ) % p
+        psi[m_idx] = val
+        return val
+
+    t_cols = (1, 3, 5)
+    chain_A = (0, 1, 3, 7)
+    S2 = sum(a * a for a in chain_A)
+    S1 = sum(chain_A)
+
+    def J_val(u: tuple[int, int, int]) -> int:
+        s_u = sum(u)
+        prod = 1
+        for j in range(3):
+            Aj = 2 * u[j] * u[j] - u[j] * s_u
+            base = get_psi(t_cols[j])
+            prod = (prod * pow(base, Aj, p)) % p if Aj >= 0 else (prod * pow(pow(base, p - 2, p), -Aj, p)) % p
+        for i in range(3):
+            for j in range(i + 1, 3):
+                e_ij = u[i] * u[j]
+                base = get_psi(t_cols[i] + t_cols[j])
+                prod = (prod * pow(base, e_ij, p)) % p if e_ij >= 0 else (prod * pow(pow(base, p - 2, p), -e_ij, p)) % p
+        return prod
+
+    def L_val_fn(u: tuple[int, int, int]) -> int:
+        prod = 1
+        for j in (1, 2):
+            ratio = (get_psi(t_cols[j] + 1) * pow(get_psi(t_cols[j]), p - 2, p)) % p
+            prod = (prod * pow(ratio, u[j], p)) % p if u[j] >= 0 else (prod * pow(pow(ratio, p - 2, p), -u[j], p)) % p
+        return prod
+
+    for v_vec in ((1, 1, 0), (2, -1, 1), (1, 2, -1)):
+        Tv = sum(v_vec[i] * t_cols[i] for i in range(3))
+        Jv = J_val(v_vec)
+        Lv = L_val_fn(v_vec)
+        assert Lv != 1
+        omega_lhs = 0
+        omega_tilde = 0
+        for j_idx in range(len(chain_A) - 1):
+            bj = chain_A[j_idx + 1] - chain_A[j_idx]
+            C_Tv = (get_psi(bj * Tv) * pow(pow(get_psi(Tv), p - 2, p), bj * bj, p)) % p
+            C_tilde = (C_Tv * pow(pow(Jv, p - 2, p), bj * bj - 1, p)) % p
+            u_sum = tuple((chain_A[j_idx + 1] + chain_A[j_idx]) * v_vec[c] + (2 if c == 0 else 0) for c in range(3))
+            W_sum = get_psi(sum(u_sum[c] * t_cols[c] for c in range(3)))
+            W_sum_tilde = (W_sum * pow(J_val(u_sum), p - 2, p)) % p
+            prod_orig = (C_Tv * W_sum) % p
+            prod_tilde = (C_tilde * W_sum_tilde) % p
+            for r_idx, Ar in enumerate(chain_A):
+                if r_idx in (j_idx, j_idx + 1):
+                    continue
+                u_r = tuple(Ar * v_vec[c] + (1 if c == 0 else 0) for c in range(3))
+                W_r = get_psi(sum(u_r[c] * t_cols[c] for c in range(3)))
+                W_r_tilde = (W_r * pow(J_val(u_r), p - 2, p)) % p
+                prod_orig = (prod_orig * W_r * W_r) % p
+                prod_tilde = (prod_tilde * W_r_tilde * W_r_tilde) % p
+            omega_lhs = (omega_lhs + prod_orig) % p
+            omega_tilde = (omega_tilde + prod_tilde) % p
+        if mutant == "M14_omit_e1_linear_multiplier_L":
+            rhs_bad = (pow(Jv, 2 * S2 - 1, p) * omega_tilde) % p
+            assert omega_lhs == rhs_bad, "M14_omit_e1_linear_multiplier_L: missing L(v)^{2*S1} factor"
+            return None
+        rhs_good = (pow(Jv, 2 * S2 - 1, p) * pow(Lv, 2 * S1, p) * omega_tilde) % p
+        assert omega_lhs == rhs_good and omega_lhs != 0
+
+    # Discrete Siegel theta saddle threshold P_bit / s ~ 58.5 and 256-bit ceiling (158.4 > 128)
+    def siegel_exp(ratio: float) -> float:
+        alpha_r = (2.0 * math.log(2.0) / (math.pi * math.sqrt(3.0))) * ratio
+        lo_t, hi_t = 1e-4, 5.0
+        for _ in range(80):
+            m1 = lo_t + (hi_t - lo_t) / 3.0
+            m2 = hi_t - (hi_t - lo_t) / 3.0
+            f1 = m1 * alpha_r + math.log(1.0 + 2.0 * sum(math.exp(-m1 * k * k) for k in range(1, 200)))
+            f2 = m2 * alpha_r + math.log(1.0 + 2.0 * sum(math.exp(-m2 * k * k) for k in range(1, 200)))
+            if f1 < f2:
+                hi_t = m2
+            else:
+                lo_t = m1
+        t_star = 0.5 * (lo_t + hi_t)
+        return t_star * alpha_r + math.log(1.0 + 2.0 * sum(math.exp(-t_star * k * k) for k in range(1, 200)))
+
+    lo_r, hi_r = 20.0, 120.0
+    for _ in range(60):
+        mid_r = 0.5 * (lo_r + hi_r)
+        if siegel_exp(mid_r) < 4.0 * math.log(2.0):
+            lo_r = mid_r
+        else:
+            hi_r = mid_r
+    siegel_ratio = 0.5 * (lo_r + hi_r)
+    assert 58.8 < siegel_ratio < 58.9, f"Unexpected Siegel saddle ratio: {siegel_ratio:.4f}"
+
+    ceil_256_c2 = _eval_tier3_bits(256, 1.0, 0.0, True, True, 0.0)
+    ceil_256_odd = _eval_tier3_bits(256, 1.0, 0.0, False, True, 0.0)
+    assert abs(ceil_256_c2 - 158.4) < 0.15 and ceil_256_c2 > 128.0
+    assert abs(ceil_256_odd - 161.4) < 0.15
+    return hermite_rank, (v256_th1_o, v256_th1_c), siegel_ratio, ceil_256_c2
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Red-witness verification suite for the release whitepaper.")
     parser.add_argument("--red", action="store_true", help="Explicitly run all checks and red-witness mutants.")
@@ -665,6 +1114,7 @@ def main() -> int:
     c4 = check_4_structural_impossibility_barriers()
     c5 = check_5_conditional_breakthrough_conjectures()
     c6 = check_6_document_hygiene_and_page_limit()
+    c7 = check_7_audit_refinements_and_counterexamples()
 
     mutants = [
         ("M1_wrong_coset_xor_shift", check_1_unphased_lattice_and_fwht),
@@ -677,6 +1127,10 @@ def main() -> int:
         ("M8_super_quadratic_contraction", check_4_structural_impossibility_barriers),
         ("M9_semaev_eta2_claimed_lhalf", check_5_conditional_breakthrough_conjectures),
         ("M10_perturbed_conj1a_weight", check_5_conditional_breakthrough_conjectures),
+        ("M11_assume_mid_pade_always_exists", check_7_audit_refinements_and_counterexamples),
+        ("M12_subfloor_hermite_recovery", check_7_audit_refinements_and_counterexamples),
+        ("M13_theta1_alpha7_quadratic_leak", check_7_audit_refinements_and_counterexamples),
+        ("M14_omit_e1_linear_multiplier_L", check_7_audit_refinements_and_counterexamples),
     ]
     rejected = 0
     for name, fn in mutants:
@@ -695,6 +1149,7 @@ def main() -> int:
         f"[PASS] Check 4 (Structural barriers): N_pts={c4[0]}, mellin_err={c4[1]:.2e}, szego_ratio={c4[2]:.3f}\n"
         f"[PASS] Check 5 (Conditional conjectures): xo_cond={c5[0]}, semaev_bits={tuple(round(v, 1) for v in c5[1])}\n"
         f"[PASS] Check 6 (Document hygiene & page limit): status={c6[0]}, pages={c6[1]}\n"
+        f"[PASS] Check 7 (Audit refinements & counterexamples): hermite_rank={c7[0]}, theta1_256=({c7[1][0]:.1f},{c7[1][1]:.1f}), siegel_P/s={c7[2]:.2f}, ceil_256={c7[3]:.1f}\n"
         f"[PASS] Red-witness mutants: {rejected}/{len(mutants)} rejected in {dt:.2f}s."
     )
     return 0

@@ -81,7 +81,7 @@ In the table below, RAM denotes a multitape random-access machine and 1-tape den
 | --- | --- | --- | --- |
 | Base Preprint | A.1-A.4, 4-10 | `2^s`-child split, `3^m` Voronoi, LLL, `p`-adic lift, epsilon-contour | `2304^s` local RAM, `D_* Y^{10}` outer 1-tape, ~38 pp |
 | [Paper 01](papers/ec-dlog-golf-01-parallelogram-ties/) | A.1, A.4 | Sharp `sum_a \|T(h,a)\| <= 3^r` iff characterization + inductive Parallelogram Tie-Recovery | `2304^s -> 576^s` local RAM |
-| [Paper 02](papers/ec-dlog-golf-02-shift-collapse/) | A.3, A.4 | Universal Shift Collapse + exact fourth-root phase cancellation + real carry-signed doubling | `576^s -> 288^s` single-target (`144^s` multi-target) |
+| [Paper 02](papers/ec-dlog-golf-02-shift-collapse/) | A.3, A.4 | Universal Shift Collapse + exact fourth-root phase cancellation + real carry-signed doubling | `576^s -> 288^s` single-shift (`144^s` batched-shift) |
 | [Paper 03](papers/ec-dlog-golf-03-lll-free-batch-voronoi/) | A.1-A.3 | Strict `2^m` Voronoi descent + LLL-free index-two batch Voronoi + tie-list-free triangular recurrences + Gray-order 1-tape bubbling (`r n^2 / 4` swaps) | `4^r` multitape / `8^r` 1-tape per table (`64^s` with Paper 02) |
 | [Paper 04](papers/ec-dlog-golf-04-unphased-binary-recursion/) | A.4 | Single-coordinate binary split + unconstrained `x = u - y` Poisson summation eliminating `rho` and `Z_tau` + 3 unphased positive-real coset mass tables | **`16^s` multitape**, **`64^s` 1-tape**, **`4^s` space**, `0` phased tables |
 | [Paper 05](papers/ec-dlog-golf-05-epsilon-free-windows/) | 8, 9 | Rational `(1/4, 7/4, 15/16)` Gaussian convolution deleting Section 9.2 + proof-only `\|j_i\| <= J` splitting + minimal damped periods `L'_i = m_i + 1` + binomial prime squeeze | `> 16,384x` window precision cut, `2d` short-box preserved, `(8h)^h` deleted, `J = 8 T ceil(log_2(2T))` |
@@ -101,7 +101,7 @@ In the table below, RAM denotes a multitape random-access machine and 1-tape den
 - `templates/dead-math-paper/`: vendored self-contained Dead Math Society LuaLaTeX class (`deadmath-paper.cls` and `lua/` modules) used by the whitepaper and all 14 follow-up papers.
 - `papers/ec-dlog-golf-01-parallelogram-ties/` through `papers/ec-dlog-golf-14-global-smolyak-unit-slopes-and-homological-synthesis/`: verified follow-up papers (`main.tex`, `main.pdf`, `verify_paper_XX.py`, `STATUS.md`, `.latexmkrc`, series `CS-DMS-2026-ECDLP-01` through `CS-DMS-2026-ECDLP-14`).
 - `reference/base-preprint-2026-12-16/`: frozen verbatim 14-file LaTeX snapshot of K. Zhang's December 16, 2026 preprint (`50ed6776ed8af0c3823a7fe0f94edb66f8f244a2`).
-- `scripts/verify_all.py`: runs all fifteen standalone verification suites in parallel (`110/110` deliberate mutants rejected across the 14 papers and whitepaper).
+- `scripts/verify_all.py`: runs all fifteen standalone verification suites in parallel (`114/114` deliberate mutants rejected across the 14 papers and whitepaper).
 - `scripts/build_iacr_submission.py`: compiles and verifies `ecdlp-lhalf-iacr-eprint.pdf` (100% embedded fonts, zero warnings) and self-contained `ecdlp-lhalf-iacr-source.zip`.
 - `scripts/generate_golf_visuals.py`, `scripts/plot_golf_pipeline.py`, `docs/figures/`: reproducible figure generators and rendered SVG, PNG, GIF, and interactive HTML charts.
 - `docs/flaw-audit-report.md`: technical soundness audit of the base December 16, 2026 preprint.
