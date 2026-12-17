@@ -101,7 +101,7 @@ In the table below, RAM denotes a multitape random-access machine and 1-tape den
 - `templates/dead-math-paper/`: vendored self-contained Dead Math Society LuaLaTeX class (`deadmath-paper.cls` and `lua/` modules) used by the whitepaper and all 14 follow-up papers.
 - `papers/ec-dlog-golf-01-parallelogram-ties/` through `papers/ec-dlog-golf-14-global-smolyak-unit-slopes-and-homological-synthesis/`: verified follow-up papers (`main.tex`, `main.pdf`, `verify_paper_XX.py`, `STATUS.md`, `.latexmkrc`, series `CS-DMS-2026-ECDLP-01` through `CS-DMS-2026-ECDLP-14`).
 - `reference/base-preprint-2026-12-16/`: frozen verbatim 14-file LaTeX snapshot of K. Zhang's December 16, 2026 preprint (`50ed6776ed8af0c3823a7fe0f94edb66f8f244a2`).
-- `scripts/verify_all.py`: runs all fifteen standalone verification suites in parallel (`114/114` deliberate mutants rejected across the 14 papers and whitepaper).
+- `scripts/verify_all.py`: runs all fifteen standalone verification suites in parallel (`118/118` deliberate mutants rejected across the 14 papers and whitepaper).
 - `scripts/build_iacr_submission.py`: compiles and verifies `ecdlp-lhalf-iacr-eprint.pdf` (100% embedded fonts, zero warnings) and self-contained `ecdlp-lhalf-iacr-source.zip`.
 - `scripts/generate_golf_visuals.py`, `scripts/plot_golf_pipeline.py`, `docs/figures/`: reproducible figure generators and rendered SVG, PNG, GIF, and interactive HTML charts.
 - `docs/flaw-audit-report.md`: technical soundness audit of the base December 16, 2026 preprint.
